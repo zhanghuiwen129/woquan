@@ -142,6 +142,13 @@ if (!empty($_SERVER['PATH_INFO'])) {
 } else {
     $uri = $_SERVER['REQUEST_URI'] ?? '/';
     $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+    // PATH_INFO 缺失兜底：部分 Web 服务器（如未开启 cgi.fix_pathinfo 的 Nginx / 某些内置服务器）
+    // 不会填充 $_SERVER['PATH_INFO']，此时 /index.php/category 会带着脚本名进入路由匹配而回退首页。
+    // 这里按 SCRIPT_NAME 精确剥离前缀（含子目录部署），与上面的 PATH_INFO 分支得到同一 $path。
+    if ($scriptName !== '' && ($path === $scriptName || strpos($path, $scriptName . '/') === 0)) {
+        $suffix = substr($path, strlen($scriptName));
+        $path = $base . ($suffix === '' ? '/' : $suffix);
+    }
 }
 
 // 后台管理是独立目录（admin/index.html），不走前端路由。
