@@ -1,0 +1,14 @@
+woquan（我圈）
+Copyright 2026 woquan
+
+本产品衍生自 Hublog，Hublog 以 Apache License 2.0 授权。
+This product is derived from Hublog, which is licensed under the Apache License, Version 2.0.
+原始许可证全文见本仓库根目录的 LICENSE 文件。
+
+Apache License 2.0 关键合规说明：
+- 本产品可在 Apache-2.0 下自由修改、再分发、闭源及商用；
+- 分发时必须保留 LICENSE 文件及原始版权声明；
+- 对本仓库中源自上游 Hublog 的文件所做的修改，已在各文件头以
+  “修改记录（Apache-2.0 要求标注变更）”注明；
+- Apache-2.0 不授予商标权，本产品不使用 “Hublog” 作为品牌名称，
+  对外品牌统一为 “我圈 / woquan”。
