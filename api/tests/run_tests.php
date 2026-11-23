@@ -154,7 +154,8 @@ $files = array_merge(
     glob(__DIR__ . '/Phase0*Test.php') ?: [],
     glob(__DIR__ . '/ChatBatchATest.php') ?: [],
     glob(__DIR__ . '/ChatBatchBTest.php') ?: [],
-    glob(__DIR__ . '/ChatBatchCTest.php') ?: []
+    glob(__DIR__ . '/ChatBatchCTest.php') ?: [],
+    glob(__DIR__ . '/FreshInstallSchemaTest.php') ?: []
 );
 sort($files);
 

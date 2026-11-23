@@ -250,7 +250,18 @@ if ($step === 'install' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($benchInner) {
                     \Hublog\Core\Migration::enableBench();
                 }
-                \Hublog\Core\Migration::run();
+                // 全新安装走终态 DDL 基线快速路径；若 Migration.php 还是旧版（未同步上传），
+                // 自动回退到原 run() 增量迁移，保证不会因为只传了 install.php 而装不上。
+                $benchFast = method_exists(\Hublog\Core\Migration::class, 'runFreshInstall')
+                    && class_exists(\Hublog\Core\FreshInstallSchema::class)
+                    && method_exists(\Hublog\Core\Database::class, 'enableSchemaSnapshot')
+                    && method_exists(\Hublog\Core\Database::class, 'disableSchemaSnapshot');
+                $benchMarks['4.x_path'] = $benchFast ? 'baseline' : 'legacy';
+                if ($benchFast) {
+                    \Hublog\Core\Migration::runFreshInstall();
+                } else {
+                    \Hublog\Core\Migration::run();
+                }
                 $benchMark('4_migration_total');
                 if ($benchInner) {
                     foreach (\Hublog\Core\Migration::benchResult() as $k => $v) {
@@ -525,7 +536,7 @@ $allWritable = !in_array(false, $dirStatus, true);
                 <h3>正在安装</h3>
                 <p class="hint">请勿关闭页面或刷新，整个过程通常需要几秒</p>
                 <div class="phase" data-phase="0"><span class="dot"></span>连接数据库并写入配置</div>
-                <div class="phase" data-phase="1"><span class="dot"></span>创建数据表与初始化（最耗时的一步）</div>
+                <div class="phase" data-phase="1"><span class="dot"></span>创建数据表与初始化</div>
                 <div class="phase" data-phase="2"><span class="dot"></span>创建管理员与站点配置</div>
                 <div class="phase" data-phase="3"><span class="dot"></span>即将完成</div>
             </div>
@@ -574,19 +585,40 @@ $allWritable = !in_array(false, $dirStatus, true);
                 if (!isset($bm[$a], $bm[$b])) return '—';
                 return number_format(max(0, (float)$bm[$b] - (float)$bm[$a]), 1) . ' ms';
             };
+            $fast = (($bm['4.x_path'] ?? '') === 'baseline');
             $timingRows = [
                 '连接数据库 / 创建库'      => $val('1_db_connect_create'),
                 '写入 config.php'          => $seg('1_db_connect_create', '2_config_written'),
                 '清理迁移状态'             => $seg('2_config_written', '3_state_reset'),
                 '<b>数据库迁移（合计）</b>' => '<b>' . $seg('3_state_reset', '4_migration_total') . '</b>',
-                '　├ 建基础表 buildFullSchema' => $val('4.x_schema_built'),
-                '　├ 66 个增量迁移循环'    => $seg('4.x_schema_built', '4.x_migrations_done'),
-                '　├ 终态契约自检 schemaDiff' => $seg('4.x_migrations_done', '4.x_schema_checked'),
-                '　└ 写入版本号等'          => $seg('4.x_schema_checked', '4.x_version_saved'),
-                '创建管理员（bcrypt）'     => $seg('4_migration_total', '5_admin_created'),
-                '站点配置 / 锁文件 / 授权ID' => $seg('5_admin_created', '6_identity_done'),
-                '<b>总耗时</b>'            => '<b>' . $val('TOTAL') . '</b>',
             ];
+            if ($fast) {
+                $timingRows['　├ 终态 DDL 基线（85 表）'] = $val('4.x_schema_built');
+                $timingRows['　├ 基础种子 settings / AI账号'] = $seg('4.x_schema_built', '4.x_base_seeded');
+                $timingRows['　├ 增量迁移补种子（快照）'] = $seg('4.x_base_seeded', '4.x_migrations_done');
+            } else {
+                $timingRows['　├ 建基础表 buildFullSchema'] = $val('4.x_schema_built');
+                $timingRows['　├ 66 个增量迁移循环'] = $seg('4.x_schema_built', '4.x_migrations_done');
+            }
+            $timingRows['　├ 终态契约自检 schemaDiff'] = $seg('4.x_migrations_done', '4.x_schema_checked');
+            $timingRows['　└ 写入版本号等'] = $seg('4.x_schema_checked', '4.x_version_saved');
+            $timingRows['创建管理员（bcrypt）'] = $seg('4_migration_total', '5_admin_created');
+            $timingRows['站点配置 / 锁文件 / 授权ID'] = $seg('5_admin_created', '6_identity_done');
+            $timingRows['<b>总耗时</b>'] = '<b>' . $val('TOTAL') . '</b>';
+            // 优化生效诊断：snap_version 存在 = 新 Database.php 已加载；否则是旧代码/OPcache 未刷新
+            $snapOn = isset($bm['4.x_snap_version']);
+            $snapStatsRaw = $snapOn ? ($bm['4.x_snap_stats'] ?? '') : '';
+            $snapStats = json_decode((string)$snapStatsRaw, true);
+            if (!$fast) {
+                $optRow = '旧迁移路径（Migration.php 未同步上传，请确认已上传并重启 PHP）';
+            } elseif ($snapOn) {
+                $optRow = '快照 ' . htmlspecialchars((string)$bm['4.x_snap_version']) . '：命中 '
+                    . (int)($snapStats['hits'] ?? 0) . '/' . (int)($snapStats['probes'] ?? 0)
+                    . ' 次探测（省掉这些 information_schema 查询）';
+            } else {
+                $optRow = '未生效（仍是旧代码，请重启 PHP 清缓存后重装）';
+            }
+            $timingRows['<b>快照优化状态</b>'] = '<b style="color:' . (($fast && $snapOn) ? '#07c160' : '#ff4d4f') . ';">' . $optRow . '</b>';
         ?>
         <div style="margin-top:26px;text-align:left;max-width:460px;margin-left:auto;margin-right:auto;">
             <div style="font-size:13px;color:#333;font-weight:600;margin-bottom:8px;">安装耗时明细（诊断用）</div>
