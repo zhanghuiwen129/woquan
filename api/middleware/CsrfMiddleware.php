@@ -115,6 +115,7 @@ class CsrfMiddleware
             '/api/cron/jobs',
             '/api/cron/archive',
             '/api/cron/circle-subscribes',
+            '/api/cron/license-heartbeat',
         ];
         $path = $request->getPath();
         foreach ($publicPaths as $prefix) {

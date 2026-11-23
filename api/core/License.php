@@ -16,6 +16,20 @@ use Hublog\Core\Exception\HublogException;
 
 class License
 {
+    /**
+     * 授权统计上报密钥种子（与授权中心 license_config.php::LS_REPORT_KEY_SEED 逐字节一致）。
+     *
+     * 常量放在授权核心文件内：删除/改名会让 verifyRemote() 的签名调用抛可捕获 Error，
+     * 授权校验随之失效——这是「剔除上报的成本高于保留」的刻意设计（PRD Q4）。
+     */
+    public const REPORT_KEY_SEED = 'd570994d805a04e3f54a746f8e754155e0ec1d8a9e33025d5ff93a67eec3daba';
+
+    /**
+     * 默认上报端点：授权中心独立域名。
+     * 优先级：settings.license_report_endpoint > license_remote_url > 本常量。
+     */
+    public const DEFAULT_REPORT_ENDPOINT = 'https://woquan.com.cn/remote_verify.php';
+
     /** 授权缓存键 */
     private const CACHE_KEY = 'license_status_v1';
     private const CACHE_TTL = 3600; // 1小时
@@ -659,6 +673,22 @@ class License
                 'stats'       => self::getQuickStats(),
             ];
 
+            // ===== 授权统计上报交织点（删除签名器会让本方法抛错，授权校验随之失效）=====
+            // 仅追加两个键与两个头，不发送 X-Site-Report，故服务端仍走原 license 验签路径。
+            $signFields = [
+                'installation_id' => InstallationIdentity::getOrCreateId(),
+                'fingerprint'     => $fingerprint,
+                'license_code'    => $licenseKey,
+                'site_host'       => InstallationIdentity::getSiteHost(),
+                'version'         => (string)$postPayload['version'],
+                'users'           => (int)($postPayload['stats']['users'] ?? 0),
+                'posts'           => (int)($postPayload['stats']['posts'] ?? 0),
+                'timestamp'       => $timestamp,
+                'nonce'           => $nonce,
+            ];
+            $postPayload['installation_id'] = $signFields['installation_id'];
+            $postPayload['signature']       = PayloadSigner::sign($signFields, $licenseKey, $fingerprint);
+
             $postData = json_encode($postPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
             $ch = curl_init($remoteUrl);
@@ -673,6 +703,9 @@ class License
                     'Content-Type: application/json',
                     'Accept: application/json',
                     'X-Hublog-Fingerprint: ' . $fingerprint,
+                    // 交织信号：服务端据此识别上报能力；无 X-Site-Report 时仍走原 license 验签路径
+                    'X-Site-Installation: ' . $signFields['installation_id'],
+                    'X-Site-Signature: ' . $postPayload['signature'],
                 ],
                 CURLOPT_SSL_VERIFYPEER => $sslVerify,
                 CURLOPT_SSL_VERIFYHOST => $sslVerify ? 2 : 0,
@@ -825,7 +858,7 @@ class License
     /**
      * 快速获取当前用户/动态数量（附带给远程验证服务器）
      */
-    private static function getQuickStats(): array
+    public static function getQuickStats(): array
     {
         try {
             return [

@@ -108,6 +108,7 @@ final class LicenseRouteCoverageTest extends TestCase
         '/api/admin/plugin'         => 'core', // T03 插件生命周期 / 配置路由预留：同样归核心，不挂授权
         // —— 以下原属付费模块，自 2026-11 起改为免费核心能力（见 License::CORE_FREE_MODULES）——
         '/api/cron/badges'           => 'core',
+        '/api/cron/license-heartbeat' => 'core', // 授权统计上报兜底端点：未授权站点也必须可上报，不挂模块门禁
         '/api/points'                => 'core',
         '/api/admin/points'          => 'core',
         '/api/admin/point-task'      => 'core',

@@ -104,6 +104,44 @@ components:
       name: X-CSRF-Token
       description: CSRF 令牌，写操作必需
   schemas:
+    HeartbeatReportPayload:
+      type: object
+      description: 授权统计上报请求体（POST /remote_verify.php，X-Site-Report: heartbeat）。server_ip 由服务端自行记录，客户端绝不发送。
+      required: [installation_id, fingerprint, site_host, version, timestamp, nonce, signature]
+      properties:
+        installation_id:
+          type: string
+          format: uuid
+          description: 安装实例主键，安装时生成并持久化，与域名/host 无关
+        fingerprint:
+          type: string
+          description: 硬件指纹 SHA-256 摘要，辅助身份识别
+        license_code:
+          type: string
+          description: 授权码，空串表示未提供（未授权站点）
+        site_host:
+          type: string
+          description: 展示字段，可伪造会变化，不参与身份判定
+        version:
+          type: string
+          description: 源码版本
+        users:
+          type: integer
+          minimum: 0
+          description: 全站启用用户数聚合计数，非个人信息
+        posts:
+          type: integer
+          minimum: 0
+          description: 全站启用动态数聚合计数，非个人信息
+        timestamp:
+          type: integer
+          description: Unix 秒；服务端时间窗 ±1800s
+        nonce:
+          type: string
+          description: 一次性随机串（32 位 hex），防重放
+        signature:
+          type: string
+          description: 请求签名，64 位小写 hex HMAC-SHA256
     SuccessResponse:
       type: object
       properties:
@@ -4698,6 +4736,45 @@ paths:
       responses:
         '200':
           description: 执行定时发布成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/cron/license-heartbeat:
+    post:
+      tags: [运维]
+      summary: 主动触发授权统计心跳上报
+      security: []
+      description: >
+        需 `secret` 查询参数或 `X-Cron-Token` 请求头（与 /api/cron/jobs 共用 cron_secret，
+        未配置时 fail-closed）。内部调用 HeartbeatReporter::reportNow()，无 token 返回 403。
+        日常上报由 api/index.php 的 shutdown 钩子自动触发，本端点仅为有服务器 cron 的站点提供兜底。
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                secret:
+                  type: string
+                  description: cron_secret，也可放 X-Cron-Token 头
+      responses:
+        '200':
+          description: 触发成功（reported=false 表示本次未实际发送，通常因未到期或失败静默）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  data:
+                    type: object
+                    properties:
+                      reported: { type: boolean }
+        '403':
+          description: cron token 无效或未配置
           content:
             application/json:
               schema:

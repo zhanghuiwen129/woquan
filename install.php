@@ -286,6 +286,14 @@ if ($step === 'install' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 @chmod($installLockFile, 0600);
 
+                // 授权统计上报：首次握手（失败完全静默，不渲染任何提示、不阻断安装完成）。
+                // getOrCreateId() 在此生成并持久化 installation_id，随后立即上报一次全量元数据。
+                try {
+                    \Hublog\Core\HeartbeatReporter::reportNow();
+                } catch (\Throwable $e) {
+                    error_log('[Hublog Install] 首次授权上报失败（已忽略）: ' . $e->getMessage());
+                }
+
                 // P1-11：安装成功后自删 install.php，阻止重复执行
                 // 如果删除失败，写入提示文件并记录日志
                 $selfDeleted = @unlink(__FILE__);

@@ -108,7 +108,7 @@
 /api/auth/refresh        /api/auth/token-refresh  /api/app/auth/wx-app-login
 /api/app/version         /api/app/config          /api/csrf
 /api/cron/scheduled      /api/cron/badges         /api/cron/jobs
-/api/cron/archive        /api/cron/circle-subscribes
+/api/cron/archive        /api/cron/circle-subscribes  /api/cron/license-heartbeat
 ```
 
 ## 4 通用约定
@@ -505,6 +505,7 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | POST | `/api/cron/scheduled` | 系统 | `secret` 或 `X-Cron-Token` | 定时发布结果 |
 | POST | `/api/cron/badges` | 系统 | `secret` 或 `X-Cron-Token` | 徽章扫描结果 |
 | POST | `/api/cron/jobs` | 系统 | `secret` 或 `X-Cron-Token` | 异步任务结果 |
+| POST | `/api/cron/license-heartbeat` | 系统 | `secret` 或 `X-Cron-Token` | `{reported:bool}`，主动触发一次授权统计心跳上报 |
 | GET | `/api/cron/jobs/status` | 系统 | — | 队列状态 |
 
 ### 6.14 补充接口
@@ -569,6 +570,39 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | GET | `/api/admin/plugin-settings-page` | 管理员 | `plugin_name*` | `text/html`；插件目录内 `settings.html`，realpath 越界校验 |
 
 示例插件 `plugins/DemoExtension/` 演示完整链路：清单 → 安装建表 `plugin_demo_notes` → 设置页开关 → `post_created` 钩子 → 升级 → 卸载（默认保留数据）。机制说明见 `docs/插件开发说明书.md` §18。
+
+### 6.17 授权统计上报（心跳通道）
+
+站点安装完成及日常请求（后台每次、前台每 5 分钟门控）会检查 `settings.license_heartbeat_last_at`，超过 `settings.license_report_interval`（默认 21600 秒）或首次安装 pending 时，经 `Cache::withLock('license_heartbeat_report')` 双重检查后补发一次。上报在响应发出后执行（PHP-FPM 先 `fastcgi_finish_request()`），失败静默、不阻断任何功能。
+
+**客户端触发端点**：`POST {上报端点}`（与远程验签同入口、同 SSRF 防护）。端点优先级 `settings.license_report_endpoint` > `settings.license_remote_url` > `License::DEFAULT_REPORT_ENDPOINT`（内置默认值为发布前占位，替换域名只需改这一处常量）。
+
+**请求头**：
+
+| 头 | 值 | 说明 |
+| --- | --- | --- |
+| `X-Site-Report` | `heartbeat` | 分支选择器；无此头走原 license 验签路径 |
+| `X-Hublog-Fingerprint` | `<fingerprint>` | 保留原授权链路头 |
+| `X-Site-Installation` | `<installation_id>` | 与 body 不一致直接拒绝 |
+| `X-Site-Timestamp` | `<timestamp>` | 与 body 不一致直接拒绝 |
+| `X-Site-Nonce` | `<nonce>` | 与 body 不一致直接拒绝 |
+| `X-Site-Signature` | `<signature>` | 优先验此值，缺失回落 body.signature |
+
+**请求体 schema**（9 个签名字段 + 签名；`server_ip` 绝不发送）：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `installation_id` | string(uuid v4) | 是 | 安装实例主键，与域名/host 无关 |
+| `fingerprint` | string(sha256) | 是 | 硬件指纹，辅助识别 |
+| `license_code` | string | 否 | 授权码，空串表示未提供 |
+| `site_host` | string | 是 | 展示字段，可伪造会变化，不参与身份判定 |
+| `version` | string | 是 | 源码版本 |
+| `users` / `posts` | int | 否 | 聚合计数，非个人信息 |
+| `timestamp` | int | 是 | Unix 秒，服务端时间窗 ±1800s |
+| `nonce` | string(32 hex) | 是 | 一次性随机串，防重放 |
+| `signature` | string(64 hex) | 是 | HMAC-SHA256 小写 hex，签名串为 `POST\n/remote_verify.php\n{timestamp}\n{nonce}\n{canonical_hash}`；密钥为 `HMAC(license_code|fingerprint, SEED)`；canonical = 标量字符串化 + `ksort(SORT_STRING)` + `json_encode(UNESCAPED_UNICODE|UNESCAPED_SLASHES)` |
+
+**响应**：沿用 `{code,message,data,signature}` 结构；成功 `data={ok:true,installation_id,auth_status,server_time}`，客户端 fire-and-forget 不验响应 RSA 签名。拒绝时 `code=400/429/500`，`data.reason` 枚举：`HB_MISSING_INSTALLATION_ID`、`HB_HEADER_MISMATCH`、`HB_SIGNATURE_INVALID`、`HB_TIMESTAMP_OUT_OF_WINDOW`、`HB_NONCE_REPLAY`、`HB_RATE_LIMITED`。授权中心按 installation_id 去重 upsert，出口 IP 由服务端 `REMOTE_ADDR` 记录。
 
 ## 7 文件上传
 

@@ -55,6 +55,21 @@ use Hublog\Core\Exception\HublogException;
 // 注册自动加载
 AutoLoader::register();
 
+// 授权统计上报钩子（P0-04/P0-09/G3）：注册 shutdown 回调，等响应完整输出后再执行。
+// - PHP-FPM：先 fastcgi_finish_request() 把响应发给客户端，再做最多 2s 的上报，页面零等待；
+// - 非 FPM：shutdown 回调天然在响应后执行，直接上报。
+// 回调最外层吞掉所有 Throwable，绝不向响应注入任何内容。
+register_shutdown_function(static function (): void {
+    if (function_exists('fastcgi_finish_request')) {
+        @fastcgi_finish_request();
+    }
+    try {
+        \Hublog\Core\HeartbeatReporter::maybeReport();
+    } catch (\Throwable $e) {
+        // 上报失败静默：仅 HeartbeatReporter 内部写 debug 日志
+    }
+});
+
 // P2-16：记录 API 访问日志（access-YYYY-MM-DD.log + 14 天轮转）
 // - startTime_ms：请求开始精确时间（在 PHP 8.2 下 microtime(true) 足够）
 // - 注册 shutdown 函数：无论 exit / HublogException / Throwable / 正常结束，都会走一次 access 日志

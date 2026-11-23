@@ -95,6 +95,8 @@ $router->group('/api', function ($router) {
     $router->post('/cron/archive', [Hublog\Controllers\JobController::class, 'archive']);
     // V96：付费圈子订阅到期清退 + 提醒（鉴权同 /cron/jobs）
     $router->post('/cron/circle-subscribes', [Hublog\Controllers\CircleSubscriptionCronController::class, 'sweep']);
+    // 授权统计上报兜底端点（鉴权同 /cron/jobs；有服务器 cron 的站点可主动触发心跳）
+    $router->post('/cron/license-heartbeat', [Hublog\Controllers\CronHeartbeatController::class, 'cron']);
 
     // 用户
     $router->get('/user/profile', [Hublog\Controllers\UserController::class, 'profile']);
