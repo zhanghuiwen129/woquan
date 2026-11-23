@@ -191,7 +191,7 @@ if ($step === 'install' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     "define('DB_PASS', '{$esc($dbPass)}');\n" .
                     "define('DB_CHARSET', 'utf8mb4');\n\n" .
                     "define('APP_NAME', '{$esc($siteName)}');\n" .
-                    "define('APP_VERSION', 'v2.16.29');\n" .
+                    "define('APP_VERSION', 'v2.17.00');\n" .
                     "define('APP_DEBUG', false);\n" .
                     "define('APP_URL', '');\n" .
                     "define('TIMEZONE', 'Asia/Shanghai');\n\n" .
@@ -311,7 +311,7 @@ if ($step === 'install' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         'installed_at' => date('Y-m-d H:i:s'),
                         'token' => bin2hex(random_bytes(16)),
                         'php_version' => PHP_VERSION,
-                        'app_version' => 'v2.16.29',
+                        'app_version' => 'v2.17.00',
                     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
                     LOCK_EX
                 );
@@ -434,7 +434,7 @@ $allWritable = !in_array(false, $dirStatus, true);
 <div class="container">
     <div class="logo">
         <h1>我圈</h1>
-        <p>轻量级多用户社区博客系统 v2.16.29</p>
+        <p>轻量级多用户社区博客系统 v2.17.00</p>
     </div>
 
     <div class="step-bar">

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: woquan API
-  version: v2.16.29
+  version: v2.17.00
   description: |
     woquan 轻量级多用户朋友圈博客系统 API 规范。
 
