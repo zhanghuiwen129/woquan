@@ -90,6 +90,19 @@ class Migration
     // V101: 扩展闭环基础设施三表（plugin_states/plugin_configs/pages）+ 协议占位种子
     private static int $currentVersion = 101;
     private static bool $checked = false;
+
+    // 安装诊断计时：默认关闭，仅 install.php 在全新安装时开启，生产请求零开销。
+    // 用于在真实部署环境（如跨境服务器）定位全新安装各阶段耗时，避免本地数据外推失真。
+    private static float $benchStart = 0.0;
+    private static array $benchTimes = [];
+    public static function enableBench(): void { self::$benchStart = microtime(true); self::$benchTimes = []; }
+    private static function benchMark(string $label): void
+    {
+        if (self::$benchStart > 0.0) {
+            self::$benchTimes[$label] = round((microtime(true) - self::$benchStart) * 1000, 1);
+        }
+    }
+    public static function benchResult(): array { return self::$benchTimes; }
     // 注意：不要写成 `private const string XXX`。类型化类常量是 PHP 8.3 才支持的语法，
     // 在 PHP 8.2 及以下会导致解析期致命错误（syntax error, unexpected identifier），
     // 且发生在类加载阶段，try/catch 完全兜不住，直接表现为整站 500 / 安装失败。
@@ -171,6 +184,7 @@ class Migration
             if ($installedVersion < 0) {
                 // ① 一次性建出 V1~V35 的基础表 + 默认配置 + ai_assistant 用户
                 self::buildFullSchema();
+                self::benchMark('schema_built');
 
                 // ② 补跑 36 到当前版本的全部增量迁移。
                 //    旧实现这里写死只跑 migrate36~43，结果 V44 之后新建的 25 张表
@@ -188,10 +202,12 @@ class Migration
                 for ($v = 36; $v <= self::$currentVersion; $v++) {
                     self::applyMigration($v);
                 }
+                self::benchMark('migrations_done');
 
                 // ③ 装完立刻用终态契约自检：223 个 catch 吞掉的 DDL 失败会在这里被兜住，
                 //    绝不把「半残库」写成已安装版本
                 $diff = self::schemaDiff();
+                self::benchMark('schema_checked');
                 if (!MigrationContract::isComplete($diff)) {
                     self::saveVersion(0);
                     throw new \RuntimeException(
@@ -209,6 +225,7 @@ class Migration
 
                 self::saveVersion(self::$currentVersion);
                 self::clearFailureMarker();
+                self::benchMark('version_saved');
                 return;
             }
 
@@ -1351,18 +1368,21 @@ class Migration
                 $id2Taken = Database::fetchColumn("SELECT id FROM users WHERE id = 2 LIMIT 1");
                 if (!$id2Taken) {
                     // id=2 未被占用，显式指定 id=2（全新安装路径）
+                    // ai_assistant 是虚拟机器人账号：密码随机生成后随即丢弃，全库无任何登录路径验证它，
+                    // 用最低 cost 只保留合法的 bcrypt 字段格式，避免安装时浪费 239ms；真人账号仍走 Auth::hashPassword(cost12)。
                     Database::getInstance()->exec(
                         "INSERT INTO `users` (`id`, `username`, `password`, `email`, `nickname`, `avatar`, `bio`, `role`, `status`, `token_version`, `created_at`, `updated_at`) VALUES (2, 'ai_assistant', "
-                        . Database::getInstance()->quote(Auth::hashPassword(bin2hex(random_bytes(16))))
+                        . Database::getInstance()->quote(password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT, ['cost' => 4]))
                         . ", 'ai_assistant@hublog.local', 'AI评论家', '/templates/moments/assets/images/default-avatar.svg', "
                         . Database::getInstance()->quote('我是 Hublog 内置的 AI 评论家，会自动对动态发表评论～')
                         . ", 'user', 1, 1, '" . self::now() . "', '" . self::now() . "')"
                     );
                 } else {
                     // id=2 已被占用（重装场景），回退到自增
+                    // 同上：机器人账号密码无人验证，最低 cost 保留合法 bcrypt 格式即可
                     Database::insert('users', [
                         'username' => 'ai_assistant',
-                        'password' => Auth::hashPassword(bin2hex(random_bytes(16))),
+                        'password' => password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT, ['cost' => 4]),
                         'email' => 'ai_assistant@hublog.local',
                         'nickname' => 'AI评论家',
                         'avatar' => '/templates/moments/assets/images/default-avatar.svg',
