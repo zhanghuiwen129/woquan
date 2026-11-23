@@ -106,6 +106,15 @@ chmod -R 755 uploads/ cache/ logs/
 
 Fork 本仓库、创建特性分支并发起 Pull Request；开发环境、必跑门禁与文档同步要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 开源协议
+## 开源协议与代码权属
 
-本项目采用 [Apache License 2.0](LICENSE) 开源协议。欢迎 Star、Fork 和提交 Issue / PR。
+本项目的授权分两层，互不冲突：
+
+| 代码范围 | 授权 | 你可以做什么 |
+| --- | --- | --- |
+| 源自 Hublog 的上游代码 | [Apache License 2.0](LICENSE) | 自由使用、修改、再分发与商用，须保留 LICENSE 与原始版权声明 |
+| 本项目新增及实质性改写的代码 | 保留所有权利 | 个人学习、研究与非商业使用不受限；**商业用途需另行取得书面许可** |
+
+分层依据来自 Apache-2.0 第 4 条：分发者可对自己的修改附加不同许可条款，同时保留上游代码的原授权。逐文件判定以各文件头的「修改记录」标注与 git 提交历史为准，概要见 [NOTICE](NOTICE)，完整模块清单与判定依据见 [代码来源与授权边界](docs/代码来源与授权边界.md)。
+
+对外品牌「我圈 / woquan」不属于上述任何一层授权，Apache-2.0 不授予商标权。欢迎 Star、Fork 和提交 Issue / PR。
