@@ -7,6 +7,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-%3E%3D5.7-4479A1.svg)
 ![Version](https://img.shields.io/badge/version-v2.16.29-brightgreen.svg)
 
+- **官网**：<https://woquan.com.cn>
 - **Gitee 仓库**：<https://gitee.com/aiwoquan/woquan>
 - **在线文档**：<https://yuechou.com.cn/guide/>（持续补充中）
 
@@ -37,13 +38,13 @@ woquan 是一套轻量、可模板化的多形态内容社区系统。同一套�
 
 | 发布动态 | 首页信息流 | 我的 |
 | :---: | :---: | :---: |
-| ![发布动态](assets/app-publish.jpg)<br>六种帖型、四档可见范围 | ![首页信息流](assets/app-home.jpg)<br>多档切换、点赞 / 评论 / 收藏 / 转发 | ![我的](assets/app-mine.jpg)<br>积分、会员、钱包入口 |
+| ![发布动态](assets/app-publish.jpg)<br>五种帖型、四档可见范围 | ![首页信息流](assets/app-home.jpg)<br>多档切换、点赞 / 评论 / 收藏 / 转发 | ![我的](assets/app-mine.jpg)<br>积分、会员、钱包入口 |
 
 Web 端提供 `moments`（兴趣社区）与 `zixunfeed`（资讯 / 博客）两套主题，可在后台切换。
 
 ## 核心特性
 
-- **动态信息流**：六种帖型、多档聚合、自动识别话题，支持点赞 / 评论 / 收藏 / 转发 / @提及。
+- **动态信息流**：五种帖型、多档聚合、自动识别话题，支持点赞 / 评论 / 收藏 / 转发 / @提及。
 - **圈子与付费社群**：圈主 / 管理员 / 成员分权，付费圈子支持包月 / 季 / 年订阅与到期清退。
 - **内容付费**：单篇买断 + 专栏订阅，余额与积分抵扣，未购买用户仅见试读。
 - **私信**：单聊 / 群聊、已读回执、消息撤回，图片压缩与视频转码，支持语音 / 视频通话。
@@ -81,10 +82,8 @@ cp config.example.php config.php
 # 3. 确保可写目录
 chmod -R 755 uploads/ cache/ logs/
 
-# 4. 导入数据库（或访问 install.php 向导）
-mysql -u root -p hublog < sql/hublog.sql
-
-# 5. 浏览器访问 http://你的域名/install.php 完成安装向导
+# 4. 浏览器访问 http://你的域名/install.php 完成安装向导
+#    向导会自动建表并写入默认配置，无需手工导入 SQL
 ```
 
 安装后在后台选择站点模式与外观，详见在线文档。
@@ -101,12 +100,11 @@ mysql -u root -p hublog < sql/hublog.sql
 - 写请求做 CSRF 校验，接口按用户 / IP 限流；用户输入多层过滤，防 XSS 与 SQL 注入。
 - 密码加密存储，上传文件做类型与内容校验。
 - 内容付费权益保护：未购买仅返回试读，订单与购买权益有防重复保护。
+- 漏洞报告与安全加固方式见 [SECURITY.md](SECURITY.md)。
 
 ## 贡献指南
 
-1. Fork 本仓库并创建特性分支（`git checkout -b feature/xxx`）。
-2. 提交变更（`git commit -m 'feat: xxx'`），保持提交信息清晰。
-3. 推送到你的 Fork，并在 Gitee 发起 Pull Request。
+Fork 本仓库、创建特性分支并发起 Pull Request；开发环境、必跑门禁与文档同步要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 开源协议
 
