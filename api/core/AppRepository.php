@@ -203,6 +203,8 @@ class AppRepository
             'username', 'nickname', 'email', 'email_verified', 'avatar', 'cover', 'bio', 'password',
             'oauth_id', 'realname_verified', 'realname_verified_at', 'status', 'account_state', 'deleted_at',
             'token_version', 'updated_at',
+            // B) 直接标识字段：必须与 AppController 的匿名化数组同步放行，否则注销后仍留存
+            'phone', 'phone_verified_at', 'gender', 'birthday', 'region', 'user_tags', 'last_active_at',
         ];
         foreach (array_keys($userUpdates) as $column) {
             if (!is_string($column) || !preg_match('/^[a-z_]+$/', $column) || !in_array($column, $allowed, true)) {

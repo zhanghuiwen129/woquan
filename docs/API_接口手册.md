@@ -349,7 +349,7 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | POST | `/api/user/phone/verify` | 登录 | `phone*`、`code*` | 绑定结果 |
 | GET | `/api/user/online` | 登录 | `user_id` | 在线状态 |
 | PUT | `/api/user/alive` | 登录 | — | 心跳结果 |
-| GET | `/api/user/export-data` | 登录 | `format`(`json`) | 个人数据导出 |
+| GET | `/api/user/export-data` | 登录 | `format`(`json`，仅支持 json；csv 返回 400) | 个人数据导出（结构化 JSON 包，不含密码/令牌；csv/zip 暂未实现） |
 | POST | `/api/user/frame` | 登录 | `frame*` | 设置结果 |
 | GET | `/api/follow/stats` | 公开 | `username` | `{following_count,followers_count,following,followers}` |
 | GET | `/api/follow/followers` | 公开 | `username`、`page`、`limit`(≤50) | `{list,pagination}` |

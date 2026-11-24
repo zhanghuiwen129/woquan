@@ -699,8 +699,12 @@ SQL);
 
     private function originalExportProfile(int $id): ?array
     {
+        // R9：补齐个人资料与隐私字段；仍不含 password / password_hash / 任何 token 字段
         return $this->one(
-            "SELECT id, username, nickname, email, avatar, bio, role, status, created_at FROM users WHERE id = ?",
+            "SELECT id, username, nickname, email, avatar, bio, role, status, created_at,
+                    phone, birthday, gender, region, user_tags, privacy_home, allow_search,
+                    hide_online, allow_stranger_msg, allow_mention
+             FROM users WHERE id = ?",
             [$id]
         );
     }
