@@ -147,6 +147,7 @@ CREATE TABLE `circles` (
     `pay_type`        INTEGER NOT NULL DEFAULT 0,
     `removed_at`      TEXT    DEFAULT NULL,
     `post_count`      INTEGER NOT NULL DEFAULT 0,
+    `post_review`     INTEGER NOT NULL DEFAULT 0,
     `updated_at`      TEXT    DEFAULT NULL
 );
 CREATE TABLE `favorites` (

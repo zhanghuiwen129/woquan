@@ -561,6 +561,7 @@ class AppController extends BaseController
             'realname_verified'   => 0,
             'realname_verified_at' => null,
             'status'              => 0,
+            'account_state'       => 2, // V102：用户主动注销
             'deleted_at'          => Helper::now(),
             'token_version'       => (int)$user['token_version'] + 1,
             'updated_at'          => Helper::now()

@@ -487,7 +487,7 @@ class PostRepository
     public static function findCircleForPost(int $circleId): ?array
     {
         return Database::fetchOne(
-            "SELECT id, owner_id, status, post_permission, limited, removed_at, pay_type FROM circles WHERE id = ? LIMIT 1",
+            "SELECT id, owner_id, status, post_permission, limited, removed_at, pay_type, post_review FROM circles WHERE id = ? LIMIT 1",
             [$circleId]
         );
     }

@@ -452,7 +452,8 @@ class UserController extends BaseController
             return $error;
         }
 
-        UserRepository::updateUserStatus($id, $status, \Hublog\Core\Helper::now());
+        // V102：同步维护 account_state（封禁=1 / 解封=0），与 status 二义性拆分对齐
+        UserRepository::updateUserStatus($id, $status, \Hublog\Core\Helper::now(), $status === 0 ? 1 : 0);
         \Hublog\Core\Auth::clearUserCache($id);
         $this->clearCache('user_profile_');
 
@@ -508,6 +509,15 @@ class UserController extends BaseController
             if ($id === 1 && $role !== 'admin') {
                 return Response::error('超级管理员角色不可修改', 403);
             }
+            // V103：角色变更审计（before 为旧角色）
+            if ((string)($user['role'] ?? '') !== $role) {
+                \Hublog\Core\MemberChangeAudit::record(
+                    $id, \Hublog\Core\MemberChangeAudit::TYPE_ROLE_CHANGE,
+                    (string)($user['role'] ?? ''), $role,
+                    (int)($currentUser['id'] ?? 0), (string)($currentUser['username'] ?? ''),
+                    '后台修改角色', '', 'admin', (string)$id
+                );
+            }
             $data['role'] = $role;
         }
 
@@ -521,6 +531,8 @@ class UserController extends BaseController
                 return Response::error('不能禁用当前登录账号', 403);
             }
             $data['status'] = $status;
+            // V102：与 updateStatus 同口径同步 account_state（封禁=1 / 解封=0）
+            $data['account_state'] = $status === 0 ? 1 : 0;
         }
 
         // 密码：留空不修改，至少 6 位。取出哈希与其余字段分开走——改密必须同事务递增版本 + 撤销全部 refresh_token
