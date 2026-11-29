@@ -27,28 +27,25 @@ use Hublog\Core\Exception\HublogException;
 class CsrfMiddleware
 {
     /**
-     * 判断当前请求是否**完全不依赖 Cookie 鉴权**（纯 Bearer JWT，无 CSRF 攻击面）
+     * 判断当前请求是否**显式携带 Bearer JWT**（无 CSRF 攻击面）
+     *
+     * 安全依据：CSRF 依赖浏览器自动携带的凭证（Cookie）。Authorization 头不会被
+     * 浏览器跨站自动附加，攻击者也无法为受害者伪造该头（跨域携带 Authorization
+     * 会触发 CORS 预检，且攻击者拿不到受害者的 token）。同时 Auth::requestToken()
+     * 以 Bearer 优先——只要 Bearer 存在，Cookie 就不参与认证决策。因此「带 Bearer
+     * 且带 hublog_token Cookie」的 App WebView 请求依然是纯 Bearer 语义。
+     *
+     * ⚠️ 历史坑（2026-11-29）：旧实现要求「有 Bearer 且无任何认证 Cookie」才放行。
+     * App 登录时后端下发 httpOnly hublog_token Cookie，WebView 之后每次请求自动带上，
+     * 于是带 Bearer 的心跳/通知已读写请求不再被判为纯 Bearer；前端 request.js 有 token
+     * 时按约定不附 CSRF token → Csrf::verify(null) 失败 → 403「CSRF验证失败」。
+     * 注意 X-Client-Type: app 的豁免分支（hasNoAuthCookies）仍保留 Cookie 检查，
+     * 防止「带受害者 hublog_token + 伪造 X-Client-Type」的跨站请求绕过 CSRF。
      */
     private static function isPureBearer(Request $request): bool
     {
-        $authHeader = $request->getHeader('authorization');
-        $hasBearer  = is_string($authHeader) && stripos($authHeader, 'Bearer ') === 0;
-        if (!$hasBearer) {
-            return false;
-        }
-
-        // 还得保证 Cookie 里**没有任何会话状态**：否则攻击者可以利用现有 Cookie 会话做 CSRF
-        // 安全修复：纳入真实 JWT httpOnly Cookie（Auth::AUTH_COOKIE），用常量引用避免名单再次漂移。
-        // 缺它时「带 hublog_token 的浏览器请求 + 伪造 X-Client-Type: app」会被误判为纯 Bearer 放行。
-        $sensitiveCookies = ['PHPSESSID', 'user_token', 'hublog_uid', 'remember_web', 'csrf_guest_subject', Auth::AUTH_COOKIE];
-        foreach ($sensitiveCookies as $k) {
-            if (isset($_COOKIE[$k]) && is_string($_COOKIE[$k]) && $_COOKIE[$k] !== '') {
-                // csrf_guest_subject 只是 CSRF 自己的绑定指纹，不是认证 Cookie——仍然通过
-                if ($k === 'csrf_guest_subject') continue;
-                return false;
-            }
-        }
-        return true;
+        $token = $request->getBearerToken();
+        return $token !== null && $token !== '';
     }
 
     /**
@@ -110,6 +107,10 @@ class CsrfMiddleware
             '/api/app/auth/wx-app-login',
             '/api/app/version',
             '/api/app/config',
+            // App 启动即上报 launch 埋点；uni.request 不持久化 Cookie，guest CSRF token
+            // 绑定的 csrf_guest_subject 在 App 端会丢失，导致打开 App 就弹「CSRF验证失败」。
+            // 该接口控制器本身允许匿名、只写 JSONL/日志表，无会话副作用，故列入公开路径。
+            '/api/app/track',
             '/api/csrf',
             // V65/V82/V94：定时调度入口 —— 外部 cron 从服务器侧打，没有浏览器/用户会话可带，
             // 鉴权交给各控制器自己的 cron_secret token 校验（未配 token 时一律 403）。
