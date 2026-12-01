@@ -475,7 +475,7 @@ export function loadFeatureSwitches(data) {
     });
 }
 
-// ===== 前台主题卡片（P1 主题系统）—— V175 已迁至 plugins.js「扩展管理」页 =====
+// ===== 前台主题卡片（P1 主题系统）—— V175 已迁至 plugins.js「外观管理」页 =====
 
 export async function loadSettings() {
     try {
