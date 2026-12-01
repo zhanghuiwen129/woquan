@@ -2,7 +2,7 @@
 // reports.js — 举报管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, renderPagination, request, showToast } from './core.js';
+import { escapeHtml, registerActions, renderPagination, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -60,7 +60,7 @@ export async function loadReports(page = 1) {
 }
 
 export async function resolveReport(id, status) {
-    if (!confirm(status === 1 ? '确认将该举报标记为「已处理」？' : '确认将该举报标记为「已驳回」？')) return;
+    if (!await confirmModal(status === 1 ? '确认将该举报标记为「已处理」？' : '确认将该举报标记为「已驳回」？')) return;
     try {
         await request('/admin/reports/resolve', { method: 'PUT', body: { id, status } });
         showToast(status === 1 ? '已标记为已处理' : '已驳回');

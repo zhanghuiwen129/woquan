@@ -2,7 +2,7 @@
 // nav-ui.js — 外壳交互：页面切换、侧边栏分组、移动端菜单
 // 由 V166 后台拆分脚本从 admin/index.html 切出；B1 起导航类动作改为 data-action 委托（与源文件不再逐字节一致）
 // ============================================================
-import { registerActions, BASE_URL, showToast, request } from './core.js';
+import { registerActions, BASE_URL, closeTopModal, showToast, request } from './core.js';
 import { checkVersion, loadDashboard } from './dashboard.js';
 
 
@@ -56,7 +56,7 @@ let navToken = 0;
 // no-cache 头的 nginx/Apache vhost）下的启发式缓存拿到旧片段。
 // 同时也用于动态 import 的页面模块版本号——否则浏览器会复用无 query 的旧模块缓存，
 // 改了 badges.js / settings.js 等也不生效（之前点菜单空白的同类隐患）。
-const PAGE_VER = '202611251';
+const PAGE_VER = '202612021';
 
 // 页面容器清单（29 页）：标题文案 + 容器 id 一一对应。
 // 隐藏页面必须用这份显式清单，不能用 id 前缀匹配——'page-title'（标题 h1）
@@ -198,6 +198,7 @@ export function syncActivePage(page) {
 }
 
 export function showPage(page) {
+    closeTopModal(); // 切换页面时收起弹窗，避免 body.modal-open 残留锁住滚动
     // 站点模式：被关模块拦在最前，不挂载片段、不改导航高亮。
     // 圈主角色限制生效时走角色白名单，不受模块开关影响。
     if (roleAllowedPages === null && !modulePageVisible(page)) {

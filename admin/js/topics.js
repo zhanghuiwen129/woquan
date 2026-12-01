@@ -2,7 +2,7 @@
 // topics.js — 话题管理 + 精华 / 推荐位
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -72,11 +72,11 @@ export function openTopicForm() {
     document.getElementById('topic-description').value = '';
     document.getElementById('topic-status').checked = true;
     document.getElementById('topic-form-title').textContent = '添加话题';
-    document.getElementById('topic-form').classList.remove('hidden');
+    openModal(document.getElementById('topic-form'));
 }
 
 export function closeTopicForm() {
-    document.getElementById('topic-form').classList.add('hidden');
+    closeModal(document.getElementById('topic-form'));
 }
 
 export function editTopic(id) {
@@ -100,7 +100,7 @@ export function editTopic(id) {
     document.getElementById('topic-description').value = topic.description;
     document.getElementById('topic-status').checked = topic.status === 1;
     document.getElementById('topic-form-title').textContent = '编辑话题';
-    document.getElementById('topic-form').classList.remove('hidden');
+    openModal(document.getElementById('topic-form'));
 }
 
 export async function saveTopic() {
@@ -125,7 +125,7 @@ export async function saveTopic() {
 }
 
 export async function deleteTopic(id) {
-    if (!confirm('确定删除该话题？')) return;
+    if (!await confirmModal('确定删除该话题？')) return;
     try {
         await request('/admin/topics?id=' + id, {method:'DELETE'});
         showToast('删除成功');

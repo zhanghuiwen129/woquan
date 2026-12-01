@@ -2,7 +2,7 @@
 // badges.js — 徽章管理：图标字体、授予、冻结、台账
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, renderPagination, request, showToast } from './core.js';
+import { escapeHtml, registerActions, renderPagination, request, showToast, confirmModal, promptModal } from './core.js';
 import { loadGodMarks } from './posts.js';
 import { BADGE_ART, BADGE_ART_BY_NAME, badgeArtSrc } from './badge-art.js';
 
@@ -320,7 +320,7 @@ export async function toggleBadge(id, status) {
 
 /** 手动触发一次全站扫描：立刻按当前数据重算所有用户的统计/限时徽章 */
 export async function runBadgeScan() {
-    if (!confirm('将立即全站重算徽章解锁状态（用户较多时需要一点时间），确定执行？')) return;
+    if (!await confirmModal('将立即全站重算徽章解锁状态（用户较多时需要一点时间），确定执行？')) return;
     const btn = event && event.target;
     const oldText = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '扫描中...'; }
@@ -359,16 +359,16 @@ export async function loadUserBadges(page = 1) {
 }
 
 export async function grantBadge(userId, badgeId) {
-    const remark = prompt('授予备注（可留空）') || '';
+    const remark = await promptModal('授予备注（可留空）') || '';
     try { await request('/admin/user-badge-grant', { method: 'POST', body: { user_id: userId, badge_id: badgeId, remark } }); showToast('已授予'); await loadUserBadges(); } catch (e) { showToast(e.message); }
 }
 export async function freezeBadge(userId, badgeId) {
-    const reason = prompt('冻结原因（可留空）') || '';
+    const reason = await promptModal('冻结原因（可留空）') || '';
     try { await request('/admin/user-badge-freeze', { method: 'POST', body: { user_id: userId, badge_id: badgeId, reason } }); showToast('已冻结'); await loadUserBadges(); } catch (e) { showToast(e.message); }
 }
 export async function revokeBadge(userId, badgeId) {
-    if (!confirm('回收后该徽章将从用户身上移除，确定？')) return;
-    const reason = prompt('回收原因（可留空）') || '';
+    if (!await confirmModal('回收后该徽章将从用户身上移除，确定？')) return;
+    const reason = await promptModal('回收原因（可留空）') || '';
     try { await request('/admin/user-badge-revoke', { method: 'POST', body: { user_id: userId, badge_id: badgeId, reason } }); showToast('已回收'); await loadUserBadges(); } catch (e) { showToast(e.message); }
 }
 

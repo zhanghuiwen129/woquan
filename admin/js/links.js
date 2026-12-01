@@ -2,7 +2,7 @@
 // links.js — 友情链接
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -38,7 +38,7 @@ export function openFriendLinkForm() {
     document.getElementById('friend-link-sort-order').value = '0';
     document.getElementById('friend-link-status').checked = true;
     document.getElementById('friend-link-form-title').textContent = '添加友情链接';
-    document.getElementById('friend-link-form').classList.remove('hidden');
+    openModal(document.getElementById('friend-link-form'));
 }
 
 export function editFriendLink(id, name, url, description, sortOrder, status) {
@@ -50,11 +50,11 @@ export function editFriendLink(id, name, url, description, sortOrder, status) {
     document.getElementById('friend-link-sort-order').value = sortOrder;
     document.getElementById('friend-link-status').checked = status === 1;
     document.getElementById('friend-link-form-title').textContent = '编辑友情链接';
-    document.getElementById('friend-link-form').classList.remove('hidden');
+    openModal(document.getElementById('friend-link-form'));
 }
 
 export function closeFriendLinkForm() {
-    document.getElementById('friend-link-form').classList.add('hidden');
+    closeModal(document.getElementById('friend-link-form'));
 }
 
 export async function saveFriendLink() {
@@ -79,7 +79,7 @@ export async function saveFriendLink() {
 }
 
 export async function deleteFriendLink(id) {
-    if (!confirm('确定删除该友情链接？')) return;
+    if (!await confirmModal('确定删除该友情链接？')) return;
     try {
         await request('/admin/friend-links?id=' + id, { method: 'DELETE' });
         showToast('删除成功');

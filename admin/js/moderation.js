@@ -2,7 +2,7 @@
 // moderation.js — 内容治理：敏感词、命中记录、禁言
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { currentPage, escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, currentPage, escapeHtml, openModal, registerActions, request, showToast, confirmModal, promptModal } from './core.js';
 import { loadUsers } from './users.js';
 
 
@@ -69,11 +69,11 @@ export function openWordForm() {
     document.getElementById('sw-scene').value = '';
     document.getElementById('sw-status').checked = true;
     document.getElementById('sw-form-title').textContent = '添加敏感词';
-    document.getElementById('sw-form').classList.remove('hidden');
+    openModal(document.getElementById('sw-form'));
 }
 
 export function closeWordForm() {
-    document.getElementById('sw-form').classList.add('hidden');
+    closeModal(document.getElementById('sw-form'));
 }
 
 export async function editWord(id) {
@@ -89,8 +89,7 @@ export async function editWord(id) {
         document.getElementById('sw-scene').value = w.scene || '';
         document.getElementById('sw-status').checked = Number(w.status) === 1;
         document.getElementById('sw-form-title').textContent = '编辑敏感词';
-        document.getElementById('sw-form').classList.remove('hidden');
-        document.getElementById('sw-form').scrollIntoView({behavior:'smooth', block:'nearest'});
+        openModal(document.getElementById('sw-form'));
     } catch(e) { showToast(e.message); }
 }
 
@@ -114,7 +113,7 @@ export async function saveWord() {
 }
 
 export async function deleteWord(id) {
-    if (!confirm('确定删除这个敏感词？')) return;
+    if (!await confirmModal('确定删除这个敏感词？')) return;
     try {
         await request('/admin/sensitive-words?id=' + id, { method: 'DELETE' });
         showToast('已删除');
@@ -123,7 +122,7 @@ export async function deleteWord(id) {
 }
 
 export function toggleImportBox() {
-    document.getElementById('sw-import').classList.toggle('hidden');
+    openModal(document.getElementById('sw-import'));
 }
 
 export async function importWords() {
@@ -141,7 +140,7 @@ export async function importWords() {
         });
         showToast(`导入完成：新增 ${data.added} 个，跳过 ${data.skipped} 个`);
         document.getElementById('sw-import-text').value = '';
-        document.getElementById('sw-import').classList.add('hidden');
+        closeModal(document.getElementById('sw-import'));
         await loadSensitiveWords();
     } catch(e) { showToast(e.message); }
 }
@@ -171,7 +170,7 @@ export async function loadFilterLogs(page) {
 
 /** 全站禁言：弹窗问时长（小时），0/取消则不处理 */
 export async function muteUserPrompt(userId) {
-    const hours = prompt('禁言时长（小时，可填小数，例如 0.5 = 30 分钟）：', '24');
+    const hours = await promptModal('禁言时长（小时，可填小数，例如 0.5 = 30 分钟）：', '24');
     if (hours === null) return;
     const h = parseFloat(hours);
     if (!h || h <= 0) { showToast('时长必须大于 0'); return; }
@@ -183,7 +182,7 @@ export async function muteUserPrompt(userId) {
 }
 
 export async function unmuteUserAction(userId) {
-    if (!confirm('确定解除该用户的禁言？')) return;
+    if (!await confirmModal('确定解除该用户的禁言？')) return;
     try {
         await request('/admin/users/unmute', { method: 'POST', body: { user_id: userId } });
         showToast('已解除禁言');

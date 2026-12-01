@@ -3,7 +3,7 @@
 // 连接唯一的应用中心：市场浏览 / 购买码激活 / 在线安装 / 完整性校验。
 // 遵循全站 data-action 委托模式，API 统一走 core.js 的 request()。
 // ============================================================
-import { registerActions, request, showToast, escapeHtml } from './core.js';
+import { registerActions, request, showToast, escapeHtml, confirmModal } from './core.js';
 
 const API = '/api/admin/appcenter';
 
@@ -171,7 +171,7 @@ async function loadInstalled() {
 
 async function uninstallApp(type, slug) {
     if (!type || !slug) return;
-    if (!confirm('确定卸载 ' + slug + ' 吗？卸载前会自动备份到 cache 目录。')) return;
+    if (!await confirmModal('确定卸载 ' + slug + ' 吗？卸载前会自动备份到 cache 目录。')) return;
     try {
         const res = await request(API + '/uninstall', { method: 'POST', body: { type, slug } });
         showToast('已卸载：' + slug + '（备份：' + (res.backup || '-') + '）', 3500);

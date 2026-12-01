@@ -2,7 +2,7 @@
 // license.js — 授权管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { escapeHtml, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -29,6 +29,19 @@ registerActions({
     'license-save-settings': () => licenseSaveSettings(),
     // B6 委托化：验签模式切换（原 onchange 直调）
     'toggle-license-verify-mode': () => toggleLicenseVerifyMode(),
+    // V107 合同签署
+    'license-contract-cancel': () => licenseContractClose(),
+    'license-contract-clear-sign': () => _contractResetSign(),
+    'license-contract-submit': () => licenseContractSubmit(),
+});
+
+// 签署表单变化 → 更新提交按钮可用态（事件委托，禁内联）
+document.addEventListener('input', (e) => {
+    if (!e.target?.id) return;
+    if (['license-contract-signer'].includes(e.target.id)) _contractUpdateSubmit();
+});
+document.addEventListener('change', (e) => {
+    if (e.target?.id === 'license-contract-agree') _contractUpdateSubmit();
 });
 
 // P1-2 懒加载：upgrade-form 元素在 page-upgrade 片段内（不在本页），顶层绑定会因
@@ -123,11 +136,13 @@ export function renderLicenseStatus(status) {
         ? '<span class="badge badge-success" style="padding:4px 12px;font-size:13px;">已授权</span>'
         : '<span class="badge badge-danger" style="padding:4px 12px;font-size:13px;">未授权</span>';
 
-    // 状态细节：改为「一行式」展示——每条细节本身只占一行（标签 + 内容同行），
-    // 多条细节在同一行里平铺并用竖线分隔，避免之前每条「标题一行 + 内容一行」把状态卡撑成高高两行。
+    // 状态细节：标签 + 内容同行，多条细节平铺并用竖线分隔；
+    // 内容过长时允许自动换行，避免长文件列表把状态卡撑破。
     const detailItems = [];
+    // 细节行允许在窄屏/长内容时换行（如文件完整性校验失败会列出多个文件路径），
+    // 强制 nowrap 会让这一整行撑破 .card 并横向溢出浏览器窗口。
     const detailRow = (label, html) => detailItems.push(
-        `<div style="white-space:nowrap;font-size:14px;"><span style="color:var(--text-muted);font-size:13px;margin-right:6px;">${label}</span>${html}</div>`
+        `<div style="font-size:14px;overflow-wrap:anywhere;"><span style="color:var(--text-muted);font-size:13px;margin-right:6px;">${label}</span>${html}</div>`
     );
 
     // 客户信息
@@ -172,7 +187,7 @@ export function renderLicenseStatus(status) {
         // 直接 escapeHtml(对象) 会渲染成 [object Object]，这里统一取字段
         const issuesList = (status.integrity_issues || []).map(f => {
             const txt = (f && typeof f === 'object') ? (f.file + '：' + (f.issue || '文件校验异常')) : String(f || '');
-            return `<code style="background:var(--surface-2);padding:2px 6px;border-radius:3px;margin:2px;display:inline-block;">${escapeHtml(txt)}</code>`;
+            return `<code class="license-issue-chip">${escapeHtml(txt)}</code>`;
         }).join(' ');
         detailRow('文件完整性校验失败', `<span style="color:var(--danger);">${issuesList}</span>`);
     }
@@ -296,23 +311,247 @@ export function toggleLicenseVerifyMode(mode) {
     }
 }
 
+// ============ V107：授权电子合同（手写签名 + 签署激活） ============
+let _contractCtx = null;          // 签名 canvas 上下文
+let _contractPreview = null;      // 当前预览数据
+let _contractHasInk = false;      // 是否有有效笔画
+let _contractSignType = 'mouse';  // 输入方式 touch/pen/mouse
+let _contractDrawing = false;
+
+/** 合同模板关键条款（含全部【特别注意】，与合同条款文本一致） */
+const LICENSE_CONTRACT_NOTICES = [
+    { id: '2.7', title: '按现状交付 / 自担运维', text: '授权标的按现状交付，甲方不担保适配或效果；部署、配置、测试、运维、数据备份均由乙方自行负责。' },
+    { id: '5.4', title: '品牌不授权', text: '「我圈 / woquan」品牌名、Logo 与文档不属于授权范围，乙方须以自有品牌运营。' },
+    { id: '6', title: '禁止转让 / 转授权', text: '授权为非独占、不可转让、不可转授权，乙方不得转售、出租、再分发或绕过授权校验。' },
+    { id: '8.2', title: '甲方责任边界', text: '甲方仅提供软件工具，不参与乙方运营；除故意或重大过失外，不对乙方运营行为负责。' },
+    { id: '8.4', title: '责任上限与间接损失排除', text: '甲方不对间接损失、可得利益、数据损失、第三方索赔负责，累计赔偿不超过本次实付授权费。' },
+    { id: '8.6', title: '乙方赔偿义务', text: '乙方违约致甲方向第三方赔偿、被处罚或被索赔的，应全额赔偿甲方损失及律师费等维权支出。' },
+    { id: '9.3', title: '违约通知与补救前置', text: '乙方主张甲方违约须先书面通知并给予 15 日补救期，未经该程序不得主张赔偿或解除。' },
+    { id: '11.2', title: '管辖地', text: '争议协商不成，由甲方所在地有管辖权的人民法院管辖。' },
+    { id: '11.4', title: '维权费用自担', text: '乙方向甲方主张权利的费用由其自行承担，甲方不承担乙方律师费、诉讼费（生效裁判另有确定除外）。' },
+    { id: '12.3', title: '证据效力边界', text: '手写签名图像 + 勾选 + 验真码构成证据链，但不是司法鉴定级电子签名，不宣称可靠电子签名全部要件。' },
+];
+
+/** 档位标准价表（与后端 ContractService::TIER_PRICES 一致） */
+const LICENSE_TIERS = [
+    { type: 'trial', name: '试用版', price: '免费' },
+    { type: 'personal', name: '个人版', price: '¥299 / 永久' },
+    { type: 'business', name: '商业版', price: '¥1999 / 年' },
+    { type: 'enterprise', name: '企业版', price: '面议' },
+];
+
+function _contractResetSign() {
+    _contractHasInk = false;
+    const canvas = document.getElementById('license-sign-canvas');
+    if (!canvas || !_contractCtx) return;
+    _contractCtx.clearRect(0, 0, canvas.width, canvas.height);
+    const ph = document.getElementById('license-sign-placeholder');
+    if (ph) ph.classList.remove('hidden');
+    const st = document.getElementById('license-sign-status');
+    if (st) { st.textContent = '未签名'; st.style.color = 'var(--danger)'; }
+    _contractUpdateSubmit();
+}
+
+function _contractInitCanvas() {
+    const canvas = document.getElementById('license-sign-canvas');
+    if (!canvas) return;
+    // 裸全局引用：审计器禁止 window.X 白名单外调用，devicePixelRatio 是浏览器全局
+    const dpr = devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(320, rect.width || 600);
+    const h = 180;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + 'px';
+    _contractCtx = canvas.getContext('2d');
+    _contractCtx.scale(dpr, dpr);
+    _contractCtx.lineWidth = 2.4;
+    _contractCtx.lineCap = 'round';
+    _contractCtx.lineJoin = 'round';
+    _contractCtx.strokeStyle = '#1a1a1a';
+    _contractCtx.fillStyle = '#1a1a1a';
+
+    // 统一 Pointer Events：触屏手指/触控笔 + PC 鼠标
+    const pos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        _contractDrawing = true;
+        _contractSignType = (e.pointerType === 'touch') ? 'touch' : (e.pointerType === 'pen') ? 'pen' : 'mouse';
+        const p = pos(e);
+        _contractCtx.beginPath();
+        _contractCtx.moveTo(p.x, p.y);
+        _contractCtx.lineTo(p.x + 0.1, p.y + 0.1);
+        _contractCtx.stroke();
+        _contractHasInk = true;
+        const ph = document.getElementById('license-sign-placeholder');
+        if (ph) ph.classList.add('hidden');
+        const st = document.getElementById('license-sign-status');
+        if (st) { st.textContent = '已签名'; st.style.color = 'var(--success)'; }
+        _contractUpdateSubmit();
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+        if (!_contractDrawing) return;
+        e.preventDefault();
+        const p = pos(e);
+        _contractCtx.lineTo(p.x, p.y);
+        _contractCtx.stroke();
+    });
+    const end = (e) => {
+        if (!_contractDrawing) return;
+        _contractDrawing = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', (e) => { if (_contractDrawing) end(e); });
+}
+
+function _contractUpdateSubmit() {
+    const btn = document.getElementById('license-contract-submit');
+    if (!btn) return;
+    const signer = (document.getElementById('license-contract-signer')?.value || '').trim();
+    const agreed = document.getElementById('license-contract-agree')?.checked === true;
+    btn.disabled = !(_contractHasInk && signer !== '' && agreed);
+}
+
+/** 渲染合同摘要 + 条款 + 价表 */
+function _contractRender(data) {
+    const p = data.payload || {};
+    const fmt = (v, fallback) => (v === null || v === undefined || v === '' ? fallback : String(v));
+    const summary = document.getElementById('license-contract-summary');
+    if (summary) {
+        summary.innerHTML = `
+            <div class="license-contract-summary-grid">
+                <span>乙方：${escapeHtml(fmt(p.customer_name, '未填写'))}</span>
+                <span>邮箱：${escapeHtml(fmt(p.customer_email, '未填写'))}</span>
+                <span>授权类型：${escapeHtml(fmt(data.body?.tier_name, p.type || '未填写'))}</span>
+                <span>绑定域名：${escapeHtml(fmt(p.domain, '不绑定'))}</span>
+                <span>期限：${escapeHtml(fmt(p.expires_at, '永久'))}</span>
+                <span>最大用户：${escapeHtml(fmt(p.max_users, '不限'))}</span>
+                <span>最大动态：${escapeHtml(fmt(p.max_posts, '不限'))}</span>
+                <span>费用：${escapeHtml(fmt(data.body?.tier_price, '面议'))}</span>
+            </div>`;
+    }
+
+    const terms = document.getElementById('license-contract-terms');
+    if (terms) {
+        const noticesHtml = LICENSE_CONTRACT_NOTICES.map(n => `
+            <div class="license-notice">
+                <div class="license-notice-title">${escapeHtml(n.id)}　${escapeHtml(n.title)}　<span class="license-notice-tag">特别注意</span></div>
+                <div class="license-notice-text">${escapeHtml(n.text)}</div>
+            </div>`).join('');
+        terms.innerHTML = `
+            <div class="license-contract-intro">
+                甲方授予乙方源码软件商业使用许可。合同编号：<code>${escapeHtml(data.contract_no || '')}</code>　模板版本：<code>${escapeHtml(data.template_version || '')}</code>。
+                下列条款中标注「特别注意」的部分与乙方有重大利害关系，已加粗并默认展开，请重点阅读。
+            </div>
+            ${noticesHtml}
+            <div class="license-contract-note">完整条款以本合同正文为准，签署后固化快照不可变更；终端用户不是本合同当事人。</div>`;
+    }
+
+    const tbody = document.querySelector('#license-contract-tiers tbody');
+    if (tbody) {
+        tbody.innerHTML = LICENSE_TIERS.map(t => {
+            const active = t.type === (data.body?.purchased_tier || p.type);
+            return `<tr class="${active ? 'purchased-tier' : ''}">
+                <td>${escapeHtml(t.type)}</td><td>${escapeHtml(t.name)}</td><td>${escapeHtml(t.price)}</td>
+                <td>${active ? '<strong style="color:#d32f2f;">★ 本次购买</strong>' : ''}</td></tr>`;
+        }).join('');
+    }
+}
+
+export async function licenseContractOpen(preview) {
+    _contractPreview = preview;
+    const modal = document.getElementById('license-contract-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    _contractRender(preview);
+    // 预填乙方名称/邮箱
+    const p = preview.payload || {};
+    const c = document.getElementById('license-contract-customer');
+    const e = document.getElementById('license-contract-email');
+    if (c && !c.value) c.value = p.customer_name || '';
+    if (e && !e.value) e.value = p.customer_email || '';
+    _contractResetSign();
+    // 弹窗展开后初始化 canvas（此时尺寸可见）
+    requestAnimationFrame(() => _contractInitCanvas());
+}
+
+export function licenseContractClose() {
+    const modal = document.getElementById('license-contract-modal');
+    if (modal) modal.classList.add('hidden');
+    _contractPreview = null;
+}
+
 export async function licenseActivate() {
     // 去除所有空白字符（含换行、Tab、零宽空格），不止 trim 首尾。
-    // 授权码是纯 base64 + 一个 '.'，里面不应有任何空白；
-    // 用户从 IM/邮件/IDE 复制时常被自动换行，trim 保留中间空白会让后端 base64_decode 严格模式失败。
     const raw = document.getElementById('license-key-input').value;
     const key = raw.replace(/\s+/g, '');
     if (!key) { showToast('请输入授权码'); return; }
     try {
-        const status = await request('/admin/license/activate', {method:'POST', body:{license_key: key}});
-        showToast('激活操作已完成');
+        // V107：先预览合同 → 弹出签署窗；实际激活在签署提交后执行
+        const preview = await request('/admin/license/contract-preview', {method:'POST', body:{license_key: key}});
+        await licenseContractOpen(preview);
+    } catch(e) {
+        // 授权码无效 → 不弹窗，直接报错（合规提示义务）
+        showToast(e.message || '授权码无效或无法解析');
+    }
+}
+
+export async function licenseContractSubmit() {
+    const btn = document.getElementById('license-contract-submit');
+    if (!btn || btn.disabled) { showToast('请先手写签名、填写姓名并勾选同意'); return; }
+    if (!_contractPreview) { showToast('合同预览已失效，请重新激活'); return; }
+    const raw = document.getElementById('license-key-input').value;
+    const key = raw.replace(/\s+/g, '');
+    const canvas = document.getElementById('license-sign-canvas');
+    if (!canvas || !_contractHasInk) { showToast('请先在签名区手写签名'); return; }
+
+    btn.disabled = true;
+    btn.textContent = '签署中...';
+    try {
+        // 记录已显著提示条款（甲方举证材料）
+        const notices = LICENSE_CONTRACT_NOTICES.map(n => n.id);
+        const body = {
+            license_key: key,
+            signature_data_url: canvas.toDataURL('image/png'),
+            signature_input_type: _contractSignType,
+            signer_name: (document.getElementById('license-contract-signer')?.value || '').trim(),
+            customer_name: (document.getElementById('license-contract-customer')?.value || '').trim(),
+            customer_email: (document.getElementById('license-contract-email')?.value || '').trim(),
+            paid_amount: (document.getElementById('license-contract-paid')?.value || '').trim(),
+            pay_method: (document.getElementById('license-contract-paymethod')?.value || '').trim(),
+            pay_voucher: (document.getElementById('license-contract-voucher')?.value || '').trim(),
+            viewed_notices: notices,
+            notice_expanded: notices,
+        };
+        const confirm = await request('/admin/license/contract-confirm', {method:'POST', body});
+        // 带一次性 token 激活
+        const status = await request('/admin/license/activate', {
+            method:'POST',
+            body:{
+                license_key: key,
+                contract_no: confirm.contract_no,
+                contract_token: confirm.token,
+            }
+        });
+        showToast(confirm.reused ? '已签署，激活完成' : '合同已签署，激活成功');
         renderLicenseStatus(status);
         document.getElementById('license-key-input').value = '';
-    } catch(e) { showToast(e.message); }
+        licenseContractClose();
+    } catch(e) {
+        showToast(e.message || '签署/激活失败');
+        btn.disabled = false;
+        btn.textContent = '签署并激活';
+    }
 }
 
 export async function licenseDeactivate() {
-    if (!confirm('确定要取消当前授权吗？取消后站点将按未授权策略运行。')) return;
+    if (!await confirmModal('确定要取消当前授权吗？取消后站点将按未授权策略运行。')) return;
     try {
         await request('/admin/license/deactivate', {method:'POST'});
         showToast('授权已取消');

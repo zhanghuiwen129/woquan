@@ -2,7 +2,7 @@
 // points.js — 积分中心：任务、流水、调整、会员授予
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 import { loadFinance, pointsLogsCurrentPage, renderFinancePagination } from './finance.js';
 
 
@@ -85,11 +85,11 @@ export function openPointTaskForm(id) {
             document.getElementById('pt-status').value = t.status == 1 ? '1' : '0';
         }
     }
-    document.getElementById('point-task-form').classList.remove('hidden');
+    openModal(document.getElementById('point-task-form'));
 }
 
 export function closePointTaskForm() {
-    document.getElementById('point-task-form').classList.add('hidden');
+    closeModal(document.getElementById('point-task-form'));
     pointTaskEditingId = 0;
 }
 
@@ -116,7 +116,7 @@ export async function doPointTaskSave() {
 }
 
 export async function doPointTaskDelete(id, title) {
-    if (!confirm('确认删除任务「' + title + '」？用户进度会一并清掉，已发出的积分不会收回。')) return;
+    if (!await confirmModal('确认删除任务「' + title + '」？用户进度会一并清掉，已发出的积分不会收回。')) return;
     try {
         await request('/admin/point-task-delete', { method: 'POST', body: { id: id } });
         showToast('已删除');
@@ -130,7 +130,7 @@ export async function doPointsAdjust() {
     const remark = document.getElementById('points-remark').value.trim();
     if (!userId || userId <= 0) { showToast('用户ID必填'); return; }
     if (!delta || isNaN(delta)) { showToast('积分数量不合法'); return; }
-    if (!confirm('确认对用户 #' + userId + (delta >= 0 ? ' 增加 ' : ' 扣除 ') + Math.abs(delta) + ' 积分？')) return;
+    if (!await confirmModal('确认对用户 #' + userId + (delta >= 0 ? ' 增加 ' : ' 扣除 ') + Math.abs(delta) + ' 积分？')) return;
     try {
         await request('/admin/points-adjust', { method: 'POST', body: { user_id: userId, points: delta, remark: remark } });
         showToast('已调整');
@@ -146,7 +146,7 @@ export async function doWalletAdjust() {
     const remark = document.getElementById('wallet-remark').value.trim();
     if (!userId || userId <= 0) { showToast('用户ID必填'); return; }
     if (!amount || isNaN(amount)) { showToast('金额不合法'); return; }
-    if (!confirm('确认对用户 #' + userId + (amount >= 0 ? ' 充值 ' : ' 扣款 ') + Math.abs(amount) + ' 元？（会写进钱包流水）')) return;
+    if (!await confirmModal('确认对用户 #' + userId + (amount >= 0 ? ' 充值 ' : ' 扣款 ') + Math.abs(amount) + ' 元？（会写进钱包流水）')) return;
     try {
         await request('/admin/wallet-adjust', { method: 'POST', body: { user_id: userId, amount: amount, remark: remark } });
         showToast('已调整');
@@ -161,7 +161,7 @@ export async function doGrantVip() {
     const level = parseInt(document.getElementById('grant-level').value, 10);
     const days = parseInt(document.getElementById('grant-days').value, 10);
     if (!userId || userId <= 0) { showToast('用户ID必填'); return; }
-    if (!confirm('确认给用户 #' + userId + ' 开通 Lv' + level + ' 会员 ' + days + ' 天？')) return;
+    if (!await confirmModal('确认给用户 #' + userId + ' 开通 Lv' + level + ' 会员 ' + days + ' 天？')) return;
     try {
         await request('/admin/grant-vip', { method: 'POST', body: { user_id: userId, level: level, days: days } });
         showToast('已开通');

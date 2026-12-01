@@ -195,6 +195,8 @@ i[data-icon] { display: inline-block; width: 1em; height: 1em; }
     font-size: 11px; color: var(--sidebar-muted); line-height: 1.8;
 }
 .sidebar-foot .ico { width: 13px; height: 13px; color: var(--primary-2); margin-right: 5px; }
+.sidebar-foot .sidebar-powered { color: var(--primary-2); font-weight: 600; text-decoration: none; }
+.sidebar-foot .sidebar-powered:hover { text-decoration: underline; }
 
 /* === 主内容区 === */
 .main { margin-left: 248px; flex: 1; padding: 26px 30px 48px; min-width: 0; max-width: 1720px; }
@@ -334,7 +336,7 @@ tbody tr:last-child td { border-bottom: none; }
 .table-posts td[data-full] a { color: inherit; text-decoration: none; }
 
 /* 附件管理表：固定布局，文件名/动态列超长截断，避免撑爆后续列 */
-.table-attachments { table-layout: fixed; min-width: 980px; width: 100%; }
+.table-attachments { table-layout: fixed; min-width: 1040px; width: 100%; }
 .table-attachments th, .table-attachments td { vertical-align: middle; padding: 10px 8px; }
 .table-attachments td[data-label="文件名"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table-attachments td[data-label="所属动态"] { overflow: hidden; }
@@ -348,18 +350,18 @@ tbody tr:last-child td { border-bottom: none; }
     background: var(--surface-2); border: 1px solid var(--border);
     overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch;
 }
-.post-status-tab, .setting-tab, .ext-tab, .finance-tab, .setting-subtab {
+.post-status-tab, .setting-tab, .ext-tab, .finance-tab, .setting-subtab, .content-pay-tab {
     flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 14px; border: 1px solid transparent; border-radius: 8px;
     background: transparent; cursor: pointer; font-family: inherit;
     font-size: 12.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.5;
     -webkit-tap-highlight-color: transparent; transition: all .18s;
 }
-.post-status-tab .ico, .setting-tab .ico, .ext-tab .ico, .finance-tab .ico { width: 15px; height: 15px; }
-.post-status-tab:hover, .setting-tab:hover, .ext-tab:hover, .finance-tab:hover, .setting-subtab:hover {
+.post-status-tab .ico, .setting-tab .ico, .ext-tab .ico, .finance-tab .ico, .content-pay-tab .ico { width: 15px; height: 15px; }
+.post-status-tab:hover, .setting-tab:hover, .ext-tab:hover, .finance-tab:hover, .setting-subtab:hover, .content-pay-tab:hover {
     color: var(--primary-2); background: var(--surface-3);
 }
-.post-status-tab.active, .setting-tab.active, .ext-tab.active, .finance-tab.active, .setting-subtab.active {
+.post-status-tab.active, .setting-tab.active, .ext-tab.active, .finance-tab.active, .setting-subtab.active, .content-pay-tab.active {
     color: #fff; font-weight: 600; background: var(--grad);
     box-shadow: 0 4px 14px var(--btn-glow);
 }
@@ -515,6 +517,33 @@ textarea.form-input { resize: vertical; line-height: 1.6; }
 .search-bar input:focus, .search-bar select:focus { outline: none; border-color: var(--primary); }
 .search-bar .btn { flex: none; }
 
+/* === 内容管理筛选栏 === */
+.post-filter-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    gap: 8px; margin-bottom: 10px;
+}
+.post-filter-grid > select, .post-filter-grid > input {
+    min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px; font-family: inherit;
+    background: var(--input-bg); color: var(--text); -webkit-appearance: none;
+}
+.post-filter-grid > select:focus, .post-filter-grid > input:focus {
+    outline: none; border-color: var(--primary);
+}
+.post-result-bar {
+    display: flex; justify-content: flex-end; align-items: center;
+    margin: -4px 0 10px; font-size: 12.5px; color: var(--text-muted);
+}
+.column-sort {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 0; border: 0; background: transparent; color: inherit;
+    font: inherit; cursor: pointer;
+}
+.column-sort:hover { color: var(--primary-2); }
+.column-sort span { color: var(--primary); min-width: 10px; }
+.badge-warn { background: rgba(251, 191, 36, .14); color: var(--warn); border-color: rgba(251, 191, 36, .25); }
+.badge-info { background: var(--notice-bg); color: var(--info); border-color: var(--notice-border); }
+
 /* === 移动端顶部导航 === */
 .mobile-header {
     display: none; position: fixed; top: 0; left: 0; right: 0; height: 56px;
@@ -561,8 +590,14 @@ textarea.form-input { resize: vertical; line-height: 1.6; }
 .license-card-title { margin: 0 0 16px 0 !important; font-size: 15px; font-weight: 650; color: var(--text); }
 .license-status-body { font-size: 13.5px; line-height: 1.8; }
 .license-detail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
-.license-detail > div { flex: 0 0 auto; min-width: 0; }
+/* 长细节（文件完整性校验失败会列出多个路径）必须能收缩并换行，否则撑破卡片横向溢出 */
+.license-detail > div { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .license-detail-sep { color: var(--border-strong); flex: 0 0 auto; }
+.license-issue-chip {
+    display: inline-block; max-width: 100%; margin: 2px; padding: 2px 6px;
+    border-radius: 3px; background: var(--surface-2);
+    white-space: normal; overflow-wrap: anywhere;
+}
 .license-loading { text-align: center; padding: 20px; color: var(--text-muted); }
 .license-hint {
     display: flex; align-items: flex-start; gap: 9px;
@@ -638,6 +673,7 @@ textarea.form-input { resize: vertical; line-height: 1.6; }
     .search-bar { flex-direction: column; gap: 8px; align-items: stretch; }
     .search-bar input, .search-bar select { width: 100%; flex: none; }
     .search-bar .btn { width: 100%; padding: 11px; }
+    .post-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .toolbar { flex-direction: column; align-items: stretch; }
     .toolbar > .form-input, .toolbar > input, .toolbar > select { width: 100%; flex: none; }
     .toolbar .btn { width: 100%; }
@@ -671,7 +707,7 @@ textarea.form-input { resize: vertical; line-height: 1.6; }
     .form-input { font-size: 16px; padding: 12px; }
     .form-group label { font-size: 13.5px; }
     .tab-bar, .post-status-tabs, .setting-subtabs { gap: 4px; padding: 4px; }
-    .setting-tab, .ext-tab, .finance-tab, .post-status-tab, .setting-subtab { padding: 9px 12px; font-size: 12.5px; }
+    .setting-tab, .ext-tab, .finance-tab, .post-status-tab, .setting-subtab, .content-pay-tab { padding: 9px 12px; font-size: 12.5px; }
     #posts-batch-bar { flex-direction: column; align-items: stretch !important; }
     #posts-batch-bar > span { text-align: center; margin-bottom: 6px; }
     #posts-batch-bar .btn { width: 100%; }
@@ -704,4 +740,87 @@ textarea.form-input { resize: vertical; line-height: 1.6; }
     .header h1 { font-size: 16px; }
     .nav-item { padding: 12px 20px; font-size: 14px; }
     .header-actions .admin-badge span { display: none; }
+}
+
+/* ============================================================
+   通用弹窗（表单 / 图片预览共用）
+   ============================================================ */
+body.modal-open { overflow: hidden; }
+.admin-modal { display: none; position: fixed; inset: 0; z-index: 300; align-items: center; justify-content: center; padding: 24px; }
+.admin-modal.active { display: flex; }
+.admin-modal-backdrop { position: absolute; inset: 0; background: rgba(2, 6, 16, .68); backdrop-filter: blur(3px); }
+.admin-modal-dialog { position: relative; display: flex; flex-direction: column; width: min(560px, 100%); max-height: calc(100vh - 48px); background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, .45); overflow: hidden; }
+.admin-modal-dialog.admin-modal-wide { width: min(820px, 100%); }
+.admin-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); flex: none; }
+.admin-modal-head h3 { margin: 0 !important; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.admin-modal-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-secondary); cursor: pointer; transition: background .15s, color .15s; }
+.admin-modal-x:hover { background: var(--surface-2); color: var(--text); }
+.admin-modal-x .ico { width: 18px; height: 18px; }
+.admin-modal-body { padding: 20px; overflow-y: auto; flex: 1 1 auto; }
+.admin-modal-foot { display: flex; gap: 12px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); flex: none; }
+.admin-confirm-text { font-size: 14px; line-height: 1.75; color: var(--text-secondary); word-break: break-word; }
+.admin-modal-preview { display: flex; align-items: center; justify-content: center; min-height: 180px; padding: 12px; border-radius: 8px; background: var(--surface-2); }
+.admin-modal-preview img { display: block; max-width: 100%; max-height: min(70vh, 640px); object-fit: contain; border-radius: 6px; }
+@media (max-width: 768px) {
+    .admin-modal { padding: 10px; }
+    .admin-modal-dialog { width: 100%; max-height: calc(100vh - 20px); border-radius: 10px; }
+    .admin-modal-head, .admin-modal-foot { padding: 12px 16px; }
+    .admin-modal-body { padding: 16px; }
+    .admin-modal-foot .btn { flex: 1; }
+}
+
+/* 附件列表缩略图 */
+.attachment-thumb { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text-muted); overflow: hidden; vertical-align: middle; }
+.attachment-thumb .ico { width: 20px; height: 20px; }
+.attachment-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.attachment-thumb[data-action] { cursor: zoom-in; }
+.attachment-thumb[data-action]:hover { border-color: var(--primary); }
+
+/* 评论管理：正文 Markdown 图片 / 评论配图缩略图 */
+.table-comments td { vertical-align: middle; }
+.table-comments .comment-rich { overflow-wrap: anywhere; line-height: 1.6; }
+.table-comments .comment-inline-img { display: block; max-width: 100px; max-height: 72px; margin: 4px 0; border: 1px solid var(--border); border-radius: 5px; object-fit: cover; cursor: zoom-in; }
+.table-comments .comment-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+.comment-thumb { position: relative; display: inline-flex; flex: none; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-2); overflow: hidden; cursor: zoom-in; }
+.comment-thumb:hover { border-color: var(--primary); }
+.comment-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.comment-thumb-more { font-size: 12px; color: var(--text-muted); }
+.comment-post-cell { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.comment-post-cell > span:last-child { overflow-wrap: anywhere; }
+
+/* V107：授权电子合同签署弹窗 */
+.license-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.license-modal.hidden { display: none; }
+.license-modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+.license-modal-panel { position: relative; width: min(880px, 100%); max-height: 92vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 10px; box-shadow: 0 18px 60px rgba(0,0,0,.3); overflow: hidden; }
+.license-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.license-modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+.license-modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+.license-contract-summary { padding: 12px 14px; margin-bottom: 16px; background: var(--surface-2); border-radius: 6px; border-left: 3px solid var(--info); }
+.license-contract-summary-grid { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; }
+.license-contract-terms { font-size: 13px; line-height: 1.7; }
+.license-contract-intro, .license-contract-note { padding: 10px 12px; margin-bottom: 12px; background: var(--surface-2); border-radius: 6px; }
+.license-contract-note { color: var(--text-muted); font-size: 12px; }
+.license-notice { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: 6px; }
+.license-notice-title { font-weight: 650; color: var(--text); }
+.license-notice-text { margin-top: 4px; color: var(--text-secondary); }
+.license-notice-tag { font-size: 11px; font-weight: 600; color: var(--danger); border: 1px solid var(--danger); border-radius: 3px; padding: 1px 5px; margin-left: 6px; }
+.license-tier-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+.license-tier-table th, .license-tier-table td { padding: 8px 10px; border: 1px solid var(--border); text-align: left; }
+.license-tier-table th { background: var(--surface-2); }
+.license-tier-table tr.purchased-tier td { color: #d32f2f; font-weight: 700; background: rgba(211,47,47,.06); }
+.license-contract-form { margin-top: 16px; }
+.license-sign-wrap { position: relative; border: 1px solid var(--border-strong); border-radius: 6px; background: #fff; overflow: hidden; }
+.license-sign-canvas { display: block; width: 100%; height: 180px; touch-action: none; cursor: crosshair; }
+.license-sign-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #bbb; font-size: 15px; pointer-events: none; }
+.license-sign-placeholder.hidden { display: none; }
+.license-sign-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.license-sign-status { font-size: 12px; }
+.license-contract-agree { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; font-size: 13px; line-height: 1.6; cursor: pointer; }
+.license-contract-agree input { margin-top: 3px; }
+@media print {
+    .license-modal { position: static; display: block; padding: 0; }
+    .license-modal-backdrop, .license-modal-head button, .license-modal-foot, .license-contract-form { display: none !important; }
+    .license-modal-panel { max-height: none; box-shadow: none; }
+    .license-tier-table tr.purchased-tier td, .license-tier-table strong { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

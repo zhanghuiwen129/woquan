@@ -2,7 +2,7 @@
 // settings.js — 系统设置：开关、导航排序、站点封面
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { escapeHtml, registerActions, request, showToast, alertModal, confirmModal } from './core.js';
 import { refreshCronTip } from './cron.js';
 import { switchSmsProvider } from './realname.js';
 import { renderWatermarkImage, toggleWatermarkFields } from './watermark.js';
@@ -262,7 +262,7 @@ async function applySitePreset(mode) {
     const info = (siteCatalog.modes || []).find(m => m.key === mode);
     const label = info ? info.label : mode;
     const onCount = siteCatalog.modules.filter(m => siteFlags[m.key] === 1).length;
-    const ok = confirm(
+    const ok = await confirmModal(
         '切换到「' + label + '」将立即生效：开启 ' + onCount + ' 个模块、关闭其余模块，' +
         '并调整前台发布类型与导航；已发布内容不会被删除。确定继续吗？');
     if (!ok) {
@@ -395,7 +395,7 @@ async function doSaveSiteMode() {
 }
 
 async function saveSiteMode(needConfirm) {
-    if (needConfirm && !confirm(
+    if (needConfirm && !await confirmModal(
         '保存后将立即改变后台菜单的可见模块' +
         (document.getElementById('site-mode-guard')?.value === 'on' ? '，并启用线上 API 拦截' : '') +
         '。\n切换只改开关、不会删除任何数据，确定继续吗？')) return;
@@ -407,7 +407,7 @@ async function saveSiteMode(needConfirm) {
 /** 一键回滚：填入全开并直接提交（写入全 1 即回到升级前状态） */
 async function resetSiteMode() {
     if (!siteCatalog) return;
-    if (!confirm('恢复全部模块？15 个开关将全部开启，运行层拦截档位保持不变。')) return;
+    if (!await confirmModal('恢复全部模块？15 个开关将全部开启，运行层拦截档位保持不变。')) return;
     siteCatalog.modules.forEach(m => { siteFlags[m.key] = 1; });
     syncSiteCheckboxes();
     syncSitePresetActive();
@@ -715,7 +715,7 @@ export function collectFeatureSwitches() {
         if (el && el.checked) types.push(k);
     });
     if (tools.length === 0 || types.length === 0) {
-        alert('工具栏和帖子类型至少要保留一个，否则用户没有任何方式发布内容。');
+        await alertModal('工具栏和帖子类型至少要保留一个，否则用户没有任何方式发布内容。');
         return null;
     }
     return { post_tools: tools.join(','), post_types: types.join(',') };
@@ -915,7 +915,7 @@ export async function uploadCoverNow(file, input) {
 }
 
 export async function removeHomepageCover() {
-    if (!confirm('确定要移除首页封面吗？')) return;
+    if (!await confirmModal('确定要移除首页封面吗？')) return;
     try {
         await request('/admin/settings', { method: 'PUT', body: { homepage_cover: '' } });
         showToast('封面已移除');

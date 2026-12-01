@@ -2,7 +2,7 @@
 // activities.js — 活动管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast, toLocalInputValue } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, toLocalInputValue, confirmModal } from './core.js';
 
 
 
@@ -101,7 +101,7 @@ export async function openActivityForm() {
     document.getElementById('activity-form-title').textContent = '创建活动';
     await ensureActivityCircles(0);
     onActivityTypeChange();
-    document.getElementById('activity-form').classList.remove('hidden');
+    openModal(document.getElementById('activity-form'));
 }
 
 export async function editActivity(a) {
@@ -120,11 +120,11 @@ export async function editActivity(a) {
     await ensureActivityCircles(a.circle_id);
     onActivityTypeChange();
     onActivityModeChange();
-    document.getElementById('activity-form').classList.remove('hidden');
+    openModal(document.getElementById('activity-form'));
 }
 
 export function closeActivityForm() {
-    document.getElementById('activity-form').classList.add('hidden');
+    closeModal(document.getElementById('activity-form'));
 }
 
 export async function saveActivity() {
@@ -153,7 +153,7 @@ export async function saveActivity() {
 }
 
 export async function deleteActivity(id) {
-    if (!confirm('确定删除该活动？\n\n该活动的报名记录会一并删除，且无法恢复。')) return;
+    if (!await confirmModal('确定删除该活动？\n\n该活动的报名记录会一并删除，且无法恢复。')) return;
     try {
         await request('/admin/activities?id=' + id, { method: 'DELETE' });
         showToast('删除成功');
