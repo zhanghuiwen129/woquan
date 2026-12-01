@@ -66,7 +66,7 @@ final class HeartbeatReporter
             }
 
             // M-1：心跳上报正确性依赖互斥——锁竞争时跳过本次，避免并发重复上报产生重复台账。
-            Cache::withLock(self::LOCK_KEY, static function () use ($now, $interval): bool {
+            Cache::withLock(self::LOCK_KEY, static function () use ($interval): bool {
                 // 锁内二次检查：并发请求中只有第一个真正发 HTTP
                 if (!self::isDue(time(), $interval)) {
                     return false;

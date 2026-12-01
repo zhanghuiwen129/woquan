@@ -1,6 +1,6 @@
 <?php
 /**
- * Hublog 增量数据库迁移方法集合 (V98 - V105)
+ * Hublog 增量数据库迁移方法集合 (V98 - V107)
  *
  * 由 api/core/Migration.php 拆分而来，主迁移类 Hublog\Core\Migration
  * 通过 `use MigrationBatchC5` 引入这些方法，旧版本升级时仍按版本号顺序执行；
@@ -1035,5 +1035,97 @@ trait MigrationBatchC5
         }
 
         self::log('V106 完成');
+    }
+
+    // ==================== V107：授权电子合同表 ====================
+
+    /**
+     * V107 —— 授权电子合同表 license_contracts。
+     *
+     * 授权激活前需手写签署电子合同，合同正文以 body_json 固化不可变快照，
+     * body_hash = SHA-256(canonical_json(body_json)) 作为验真码；
+     * status（生命周期）与 sync_status（同步状态）两列正交，
+     * 断网时本地签署放行激活并标 pending，联网后由心跳补偿归档（fail-open）。
+     *
+     * 唯一键 uk_contract_no 保证合同号全局唯一；
+     * uk_license_jti 保证同一授权实例同一 jti 至多一份合同（数据库层兜底幂等）。
+     * 手写签名 PNG 不写进 body_json，落盘后仅把哈希/路径/输入方式写入快照。
+     *
+     * DDL 集中定义为字符串字面量，供 scripts/build_migration_contract.php 扫描器抓取；
+     * 末尾做 information_schema 硬自检，缺失即抛异常，绝不静默推进版本号。
+     */
+    private static function migrate107(): void
+    {
+        self::log('开始 V107：授权电子合同表 license_contracts');
+        $db = Database::getInstance();
+
+        $ddl = "CREATE TABLE IF NOT EXISTS `license_contracts` (
+            `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            `license_id` int(10) unsigned NOT NULL COMMENT '关联 licenses.id',
+            `jti` varchar(64) NOT NULL COMMENT '授权码 payload.jti，合同身份键',
+            `contract_no` varchar(96) NOT NULL COMMENT '合同编号：CTR-<jti>',
+            `template_version` varchar(16) NOT NULL DEFAULT 'v1.0' COMMENT '合同模板版本，条款与档位价表随之固化',
+            `status` enum('draft','effective','void') NOT NULL DEFAULT 'draft' COMMENT '合同生命周期',
+            `sync_status` enum('pending','archived') NOT NULL DEFAULT 'pending' COMMENT '同步状态，与 status 正交',
+            `body_json` json NOT NULL COMMENT '签署时固化的不可变合同快照（含条款/费用/证据）',
+            `body_hash` char(64) NOT NULL COMMENT 'SHA-256(canonical_json(body_json))，验真码',
+            `signer_name` varchar(128) NOT NULL COMMENT '签署人姓名',
+            `signer_email` varchar(255) DEFAULT NULL COMMENT '签署人邮箱（payload 为空时用户补填）',
+            `signer_ip` varchar(64) DEFAULT NULL COMMENT '签署 IP（服务端采集，合同中明示）',
+            `signer_ua` varchar(512) DEFAULT NULL COMMENT '签署 User-Agent（服务端采集，合同中明示）',
+            `signed_at` datetime NOT NULL COMMENT '服务端签署时间（秒）',
+            `receipt` text COMMENT '授权中心 RSA 回执 JSON',
+            `last_sync_at` datetime DEFAULT NULL COMMENT '最近一次同步尝试时间',
+            `sync_retry_count` int(10) unsigned NOT NULL DEFAULT 0 COMMENT '补偿重试次数',
+            `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            `deleted_at` datetime DEFAULT NULL COMMENT '软删除时间（作废不物理删）',
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uk_contract_no` (`contract_no`),
+            UNIQUE KEY `uk_license_jti` (`license_id`, `jti`),
+            KEY `idx_status_sync` (`status`, `sync_status`),
+            KEY `idx_signed_at` (`signed_at`),
+            KEY `idx_signer_email` (`signer_email`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='源码授权电子合同表'";
+
+        try {
+            $exists = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'license_contracts'"
+            );
+            if ($exists === 0) {
+                $db->exec($ddl);
+                self::log('V107：license_contracts 表已创建');
+            } else {
+                self::log('V107：license_contracts 表已存在，跳过');
+            }
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V107 license_contracts] ' . $e->getMessage());
+            throw $e;
+        }
+
+        // ---------- 收尾硬自检：表 + 两个唯一键必须真实存在 ----------
+        try {
+            $tables = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'license_contracts'"
+            );
+            $indexes = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'license_contracts'
+                   AND INDEX_NAME IN ('uk_contract_no','uk_license_jti')"
+            );
+            if ($tables !== 1 || $indexes !== 2) {
+                throw new \RuntimeException(
+                    'V107 自检失败，缺失: ' . ($tables !== 1 ? 'license_contracts 表 ' : '') . '唯一键 uk_contract_no/uk_license_jti'
+                );
+            }
+            self::log('V107 verify：license_contracts / uk_contract_no / uk_license_jti 均已就绪');
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V107 verify] ' . $e->getMessage());
+            throw $e;
+        }
+
+        self::log('V107 完成');
     }
 }

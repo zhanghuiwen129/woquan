@@ -20,6 +20,11 @@
     <testsuites>
         <testsuite name="Hublog API">
             <directory>tests</directory>
+            <!-- 手工 E2E CLI 脚本（非 PHPUnit TestCase，文件底部 exit(0) 会静默终止整个套件）。
+                 门禁请跑 HeartbeatGateTest；需要真实上报联调时显式执行：
+                 HEARTBEAT_E2E=1 php api/tests/HeartbeatReportingQATest.php -->
+            <exclude>tests/HeartbeatReportingQATest.php</exclude>
+            <exclude>tests/HeartbeatReportingTest.php</exclude>
         </testsuite>
     </testsuites>
     <!-- V165：PHPUnit 10 起路径过滤从 <coverage><include> 迁到 <source><include>，

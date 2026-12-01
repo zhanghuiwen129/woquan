@@ -100,11 +100,20 @@ class AdminRepository
      *
      * 状态 -1 表示不过滤；keyword 用 PHP 真值判断（原代码 `if ($keyword)`，
      * 字符串 '0' 为假，改成 !== '' 会改变行为，必须保持一致）。
+     * 新增筛选项默认不过滤，旧调用方（含行为测试）的 SQL 与结果不变。
      *
      * @return array{0:string,1:array<int,mixed>}
      */
-    private static function adminPostsWhere(int $status, string $keyword, int $categoryId): array
-    {
+    private static function adminPostsWhere(
+        int $status,
+        string $keyword,
+        int $categoryId,
+        string $author = '',
+        string $postType = '',
+        int $auditState = -1,
+        string $dateFrom = '',
+        string $dateTo = ''
+    ): array {
         $where = 'WHERE 1=1';
         $params = [];
         if ($status >= 0) {
@@ -122,34 +131,96 @@ class AdminRepository
             $where .= ' AND p.category_id = ?';
             $params[] = $categoryId;
         }
+        if ($author !== '') {
+            $where .= ' AND (u.username LIKE ? OR u.nickname LIKE ?)';
+            $kw = "%{$author}%";
+            $params[] = $kw;
+            $params[] = $kw;
+        }
+        if ($postType !== '' && preg_match('/^[a-zA-Z0-9_-]{1,20}$/', $postType)) {
+            $where .= ' AND p.post_type = ?';
+            $params[] = $postType;
+        }
+        if (in_array($auditState, [0, 1, 2], true)) {
+            $where .= ' AND p.audit_state = ?';
+            $params[] = $auditState;
+        }
+        if (self::validDate($dateFrom)) {
+            $where .= ' AND p.created_at >= ?';
+            $params[] = $dateFrom . ' 00:00:00';
+        }
+        if (self::validDate($dateTo)) {
+            $where .= ' AND p.created_at < ?';
+            $params[] = date('Y-m-d', strtotime($dateTo . ' +1 day')) . ' 00:00:00';
+        }
         return [$where, $params];
+    }
+
+    /** 日期范围筛选只接受合法 Y-m-d，避免非法值进入 SQL */
+    private static function validDate(string $date): bool
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
+            return false;
+        }
+        return checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+    }
+
+    /**
+     * posts() —— 列表排序白名单。默认 pinned_first 保持历史调用方口径不变；
+     * 后台页面由控制器显式传 id_desc 等选项，杜绝排序字段拼接注入。
+     */
+    private static function adminPostsOrder(string $sort): string
+    {
+        $map = [
+            'pinned_first' => 'p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC',
+            'id_desc'      => 'p.id DESC',
+            'id_asc'       => 'p.id ASC',
+            'created_desc' => 'p.created_at DESC, p.id DESC',
+            'created_asc'  => 'p.created_at ASC, p.id ASC',
+        ];
+        return $map[$sort] ?? $map['pinned_first'];
     }
 
     /**
      * posts() —— 后台动态列表。
-     * 字段清单/顺序、JOIN、ORDER BY、LIMIT ?, ? 与 HEAD 原文一致；
-     * 末尾追加 p.post_type 仅用于遵守 posts 行查询铁律，不改动原有列。
+     * 字段清单/顺序、JOIN、LIMIT ?, ? 与 HEAD 原文一致；排序改为白名单可选，
+     * 默认 pinned_first 仍等于 HEAD 原文。p.audit_state 为后台筛选/徽章追加列，
+     * 末尾 p.post_type 仅用于遵守 posts 行查询铁律，不改动原有列顺序。
      */
     public static function fetchAdminPosts(
         int $status,
         string $keyword,
         int $categoryId,
         int $offset,
-        int $limit
+        int $limit,
+        string $sort = 'pinned_first',
+        string $author = '',
+        string $postType = '',
+        int $auditState = -1,
+        string $dateFrom = '',
+        string $dateTo = ''
     ): array {
-        [$where, $params] = self::adminPostsWhere($status, $keyword, $categoryId);
+        [$where, $params] = self::adminPostsWhere($status, $keyword, $categoryId, $author, $postType, $auditState, $dateFrom, $dateTo);
         return Database::fetchAll(
-            "SELECT p.id, p.user_id, p.category_id, p.title, p.content, p.images, p.videos, p.status, p.is_pinned, p.pinned_at, p.created_at, u.username, u.nickname, u.avatar, c.name AS category_name, p.post_type
+            "SELECT p.id, p.user_id, p.category_id, p.title, p.content, p.images, p.videos, p.status, p.is_pinned, p.pinned_at, p.created_at, u.username, u.nickname, u.avatar, c.name AS category_name, p.audit_state, p.post_type
              FROM posts p INNER JOIN users u ON p.user_id = u.id LEFT JOIN categories c ON p.category_id = c.id {$where}
-             ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC LIMIT ?, ?",
+             ORDER BY " . self::adminPostsOrder($sort) . " LIMIT ?, ?",
             array_merge($params, [$offset, $limit])
         );
     }
 
     /** posts() —— 与列表共用 WHERE 的分页计数 */
-    public static function countAdminPosts(int $status, string $keyword, int $categoryId): int
-    {
-        [$where, $params] = self::adminPostsWhere($status, $keyword, $categoryId);
+    public static function countAdminPosts(
+        int $status,
+        string $keyword,
+        int $categoryId,
+        string $author = '',
+        string $postType = '',
+        int $auditState = -1,
+        string $dateFrom = '',
+        string $dateTo = ''
+    ): int {
+        [$where, $params] = self::adminPostsWhere($status, $keyword, $categoryId, $author, $postType, $auditState, $dateFrom, $dateTo);
         return (int)Database::fetchColumn(
             "SELECT COUNT(*) FROM posts p INNER JOIN users u ON p.user_id = u.id LEFT JOIN categories c ON p.category_id = c.id {$where}",
             $params
@@ -278,12 +349,13 @@ WHERE p.id = ? AND p.status = 1 AND p.visibility = 'public' LIMIT 1",
     /**
      * comments() —— 后台评论列表。
      * 与公开评论查询不同：INNER JOIN posts 且带 u.username/u.nickname/u.avatar/post_content。
-     * posts 行追加 post_type 遵守铁律。
+     * posts 行追加 post_type 遵守铁律；评论自身图片以 comment_image/comment_images 别名返回
+     * （不能叫 images，避免与后台 posts 列表字段集混淆）。
      */
     public static function fetchAdminComments(int $offset, int $limit): array
     {
         return Database::fetchAll(
-            "SELECT c.id, c.content, c.created_at, c.post_id, u.username, u.nickname, u.avatar, p.content as post_content, p.post_type
+            "SELECT c.id, c.content, c.image AS comment_image, c.images AS comment_images, c.created_at, c.post_id, u.username, u.nickname, u.avatar, p.content as post_content, p.post_type
              FROM comments c INNER JOIN users u ON c.user_id = u.id INNER JOIN posts p ON c.post_id = p.id
              ORDER BY c.created_at DESC LIMIT ?, ?",
             [$offset, $limit]

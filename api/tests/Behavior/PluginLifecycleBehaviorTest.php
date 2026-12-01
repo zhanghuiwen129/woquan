@@ -117,13 +117,8 @@ SQL);
                 'path' => 'SmartSummary/Plugin.php',
             ],
         ];
-        // T05 新增示例插件 DemoExtension（唯一允许新增的插件目录）。兼容红线是
-        // 「5 个内置插件的 scanAll 输出逐字不变」，故仅剔除示例插件后再严格比对。
-        $builtins = array_values(array_filter(
-            Plugin::scanAll(),
-            static fn(array $item): bool => ($item['name'] ?? '') !== 'DemoExtension'
-        ));
-        $this->assertSame($expected, $builtins, '5 个内置插件的 scanAll 输出必须零差异');
+        // 兼容红线：5 个内置插件的 scanAll 输出逐字不变。
+        $this->assertSame($expected, Plugin::scanAll(), '5 个内置插件的 scanAll 输出必须零差异');
     }
 
     /** setEnabled 写 DB + 清缓存后仍从 DB 重建 */

@@ -542,6 +542,11 @@ $router->group('/api/admin', function ($router) {
     $router->post('/license/save-settings', [Hublog\Controllers\AdminLicenseController::class, 'licenseSaveSettings']);
     $router->post('/license/test-remote', [Hublog\Controllers\AdminLicenseController::class, 'licenseTestRemote']);
     $router->post('/license/sync-revoked', [Hublog\Controllers\AdminLicenseController::class, 'licenseSyncRevoked']);
+    // V107：授权电子合同（签署预览 / 手写签名确认 / 历史查询 / 签名图像）
+    $router->get('/license/contract-preview', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractPreview']);
+    $router->post('/license/contract-confirm', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractConfirm']);
+    $router->get('/license/contracts', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContracts']);
+    $router->get('/license/contract-signature', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractSignature']);
     // V38 新增：私信管理
     $router->get('/chat/conversations', [Hublog\Controllers\AdminChatController::class, 'chatConversations']);
     $router->get('/chat/messages', [Hublog\Controllers\AdminChatController::class, 'chatMessages']);
@@ -563,6 +568,7 @@ $router->group('/api/admin', function ($router) {
     // V97：内容付费后台管理（定价 / 专栏 / 条目 / 订单 / 赠送权益）
     $router->get('/content-pay/orders', [Hublog\Controllers\AdminContentPayController::class, 'orders']);
     $router->get('/content-pay/columns', [Hublog\Controllers\AdminContentPayController::class, 'columns']);
+    $router->get('/content-pay/products', [Hublog\Controllers\AdminContentPayController::class, 'products']);
     $router->post('/content-pay/product', [Hublog\Controllers\AdminContentPayController::class, 'saveProduct']);
     $router->post('/content-pay/column', [Hublog\Controllers\AdminContentPayController::class, 'saveColumn']);
     $router->post('/content-pay/item', [Hublog\Controllers\AdminContentPayController::class, 'saveItem']);

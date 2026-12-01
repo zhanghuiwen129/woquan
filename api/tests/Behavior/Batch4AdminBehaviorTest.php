@@ -80,6 +80,7 @@ CREATE TABLE `posts` (
     `images`      TEXT    DEFAULT NULL,
     `videos`      TEXT    DEFAULT NULL,
     `status`      INTEGER NOT NULL DEFAULT 1,
+    `audit_state` INTEGER NOT NULL DEFAULT 0,
     `is_pinned`   INTEGER NOT NULL DEFAULT 0,
     `pinned_at`   TEXT    DEFAULT NULL,
     `view_count`  INTEGER NOT NULL DEFAULT 0,
@@ -95,6 +96,8 @@ CREATE TABLE `comments` (
     `parent_id`  INTEGER DEFAULT NULL,
     `content`    TEXT    DEFAULT NULL,
     `is_ai`      INTEGER NOT NULL DEFAULT 0,
+    `image`      TEXT    DEFAULT NULL,
+    `images`     TEXT    DEFAULT NULL,
     `created_at` TEXT    DEFAULT NULL
 );
 CREATE TABLE `likes` (
@@ -255,6 +258,48 @@ SQL);
         $this->assertSame([4, 1, 3, 2, 5], array_column(AdminRepository::fetchAdminPosts(-1, '', 0, 0, 20), 'id'));
     }
 
+    public function testAdminPostsSortOptionsAndExtendedFilters(): void
+    {
+        $this->seed('users', ['id' => 1, 'username' => 'alice', 'nickname' => '爱丽丝', 'status' => 1]);
+        foreach ([
+            [1, 'normal', 1, 0, '2026-03-01 10:00:00'],
+            [2, 'poll',   0, 1, '2026-02-01 10:00:00'],
+            [3, 'normal', 0, 0, '2026-04-01 10:00:00'],
+            [4, 'poll',   1, 0, '2026-01-01 10:00:00'],
+        ] as [$id, $type, $status, $audit, $created]) {
+            $this->seed('posts', [
+                'id' => $id, 'user_id' => 1, 'post_type' => $type,
+                'title' => 'post-' . $id, 'status' => $status,
+                'audit_state' => $audit, 'created_at' => $created,
+            ]);
+        }
+
+        $ids = function (string $sort, array $extra = []): array {
+            return array_column(
+                AdminRepository::fetchAdminPosts(-1, '', 0, 0, 20, $sort, ...$extra),
+                'id'
+            );
+        };
+
+        // 排序白名单：默认置顶优先口径不变，新增 ID/时间正倒序，非法值回退
+        $this->assertSame([3, 1, 2, 4], $ids('pinned_first'));
+        $this->assertSame([4, 3, 2, 1], $ids('id_desc'));
+        $this->assertSame([1, 2, 3, 4], $ids('id_asc'));
+        $this->assertSame([3, 1, 2, 4], $ids('created_desc'));
+        $this->assertSame([4, 2, 1, 3], $ids('created_asc'));
+        $this->assertSame([3, 1, 2, 4], $ids('1; DROP TABLE posts'));
+
+        // 扩展筛选：作者 / 帖型 / 审核状态 / 日期范围，且与分页计数共用 WHERE
+        $this->assertSame([4, 3, 2, 1], $ids('id_desc', ['爱丽丝']));
+        $this->assertSame([], $ids('id_desc', ['不存在']));
+        $this->assertSame([4, 2], $ids('id_desc', ['', 'poll']));
+        $this->assertSame([2], $ids('id_desc', ['', '', 1]));
+        $this->assertSame([1], $ids('id_desc', ['', '', -1, '2026-03-01', '2026-03-31']));
+        $this->assertSame(1, AdminRepository::countAdminPosts(-1, '', 0, '', '', -1, '2026-03-01', '2026-03-31'));
+        // 非法日期不得进入 SQL
+        $this->assertSame([4, 3, 2, 1], $ids('id_desc', ['', '', -1, '2026-99-99']));
+    }
+
     public function testPostStatusCountsAndWritesMatchOriginal(): void
     {
         foreach ([[1, 1], [2, 1], [3, 1], [4, 0], [5, 0], [6, 2]] as [$id, $status]) {
@@ -378,6 +423,8 @@ SQL);
         // 两者都查 posts/users，但字段集完全不同，任一方法串用都会在这里 FAIL。
         $this->assertArrayHasKey('post_content', $commentRow);
         $this->assertArrayHasKey('post_type', $commentRow);
+        $this->assertArrayHasKey('comment_image', $commentRow);
+        $this->assertArrayHasKey('comment_images', $commentRow);
         $this->assertArrayNotHasKey('category_name', $commentRow);
         $this->assertArrayNotHasKey('images', $commentRow);
         $this->assertArrayHasKey('category_name', $postRow);
@@ -574,7 +621,7 @@ SQL);
             $where .= ' AND p.category_id = ?';
             $params[] = $categoryId;
         }
-        $listSql = "SELECT p.id, p.user_id, p.category_id, p.title, p.content, p.images, p.videos, p.status, p.is_pinned, p.pinned_at, p.created_at, u.username, u.nickname, u.avatar, c.name AS category_name FROM posts p INNER JOIN users u ON p.user_id = u.id LEFT JOIN categories c ON p.category_id = c.id {$where} ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC";
+        $listSql = "SELECT p.id, p.user_id, p.category_id, p.title, p.content, p.images, p.videos, p.status, p.is_pinned, p.pinned_at, p.created_at, u.username, u.nickname, u.avatar, c.name AS category_name, p.audit_state FROM posts p INNER JOIN users u ON p.user_id = u.id LEFT JOIN categories c ON p.category_id = c.id {$where} ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC";
         $stmt = $this->pdo()->prepare($listSql . ' LIMIT ?, ?');
         $stmt->execute(array_merge($params, [$offset, $limit]));
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -622,7 +669,7 @@ SQL);
     /** AdminController::comments() 传给 paginate() 的 listSql 原文 */
     private function originalAdminComments(int $offset, int $limit): array
     {
-        $sql = "SELECT c.id, c.content, c.created_at, c.post_id, u.username, u.nickname, u.avatar, p.content as post_content FROM comments c INNER JOIN users u ON c.user_id = u.id INNER JOIN posts p ON c.post_id = p.id ORDER BY c.created_at DESC";
+        $sql = "SELECT c.id, c.content, c.image AS comment_image, c.images AS comment_images, c.created_at, c.post_id, u.username, u.nickname, u.avatar, p.content as post_content FROM comments c INNER JOIN users u ON c.user_id = u.id INNER JOIN posts p ON c.post_id = p.id ORDER BY c.created_at DESC";
         $stmt = $this->pdo()->prepare($sql . ' LIMIT ?, ?');
         $stmt->execute([$offset, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

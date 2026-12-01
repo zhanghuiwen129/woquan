@@ -101,7 +101,6 @@ final class SeoInjector
      * siteKeywords, siteDescription, siteIcp, statsCode, executionTime。
      * $route 键：postDetail, categoryDetail, isUnknownPath, searchQuery。
      *
-     * @param array<string, mixed> $env
      * @param array<string, mixed> $route
      * @return array{html: string, derived: array{pageBase: string, themeOpts: ?array}}
      */
@@ -468,9 +467,9 @@ final class SeoInjector
             foreach ($themeSchema as $f) {
                 $optKey = $f['key'];
                 $val = $themeOpts[$optKey] ?? null;
-                $cssVar = $f['cssVar'];
-                $cssRule = $f['cssRule'];
-                $cssUnit = $f['cssUnit'];
+                $cssVar = $f['cssVar'] ?? '';
+                $cssRule = $f['cssRule'] ?? '';
+                $cssUnit = $f['cssUnit'] ?? '';
 
                 // 1) :root 变量：color 走 hex 白名单；数字走整数白名单（可带 px 单位）
                 if ($cssVar !== '' && preg_match('/^--[a-zA-Z0-9-]+$/', $cssVar) && $val !== null) {
@@ -495,6 +494,61 @@ final class SeoInjector
             $headInject = ($styleExtra !== '' ? '<style>' . $styleExtra . '</style>' : '')
                 . '<script>window.__THEME_OPTIONS__=' . $optsJson . ';</script>';
             $html = str_ireplace('<head>', '<head>' . $headInject, $html);
+
+            // 通用文本占位符 {{THEME_OPT_<KEY>}}：让主题把后台可改的文案/数字/开关
+            // 直接写进模板首屏，管理员改设置后服务端直出即生效，无需改模板代码。
+            // 必须在 SSR 渲染前完成（index.php 中 inject() 先于 SsrRenderer::render()），
+            // 且只识别 THEME_OPT_ 一类，绝不碰 {{SSR_*}} / {{POST_*}}。
+            $optIndex = [];
+            foreach ($themeSchema as $f) {
+                $optIndex[strtoupper($f['key'])] = $f;
+            }
+            $html = preg_replace_callback('/\{\{THEME_OPT_([A-Z0-9_]+)\}\}/',
+                static function (array $m) use ($optIndex, $themeOpts): string {
+                    $token = $m[1];
+                    // _ATTR 后缀专供 switch：输出 HTML 属性片段（如 ' hidden'），
+                    // 用于 <section{{THEME_OPT_SHOW_QA_ATTR}}> 这类服务端显隐，不靠 JS。
+                    $isAttr = str_ends_with($token, '_ATTR');
+                    $key = $isAttr ? substr($token, 0, -5) : $token;
+                    $field = $optIndex[$key] ?? null;
+                    if ($field === null) {
+                        return ''; // 未在 settings.json 声明的 key 一律清空，绝不裸露占位符
+                    }
+                    $val = $themeOpts[$field['key']] ?? $field['default'];
+                    if ($field['type'] === 'switch') {
+                        return ($isAttr && !$val) ? ' hidden' : '';
+                    }
+                    if ($field['type'] === 'color') {
+                        $s = (string)$val;
+                        return preg_match('/^#[0-9a-fA-F]{3,6}$/', $s) ? $s : (string)$field['default'];
+                    }
+                    if ($field['type'] === 'number') {
+                        return (string)(int)$val;
+                    }
+                    if ($field['type'] === 'image') {
+                        $s = trim((string)$val);
+                        if ($s !== '' && preg_match('#^(https?://|/)[^\s"\'<>]+$#i', $s) && mb_strlen($s) <= 500) {
+                            return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+                        }
+                        return '';
+                    }
+                    if ($field['type'] === 'select') {
+                        $allowed = array_column($field['options'], 'value');
+                        $s = (string)$val;
+                        return in_array($s, $allowed, true)
+                            ? htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
+                            : (string)$field['default'];
+                    }
+                    // text / textarea：存库时 normalizeOptionValue 已 purify 一次（& → &amp; 等实体），
+                    // 这里若直接 htmlspecialchars 会把 &amp; 再转成 &amp;amp;，浏览器显示成字面 "&amp;"。
+                    // 先 purify 兜底（防御绕过后台直接写库的脏值），再 html_entity_decode 还原为原始字符，
+                    // 最后统一 htmlspecialchars —— 实体只被编码一次，文本节点/属性值都安全。
+                    $s = Security::purify((string)$val);
+                    $limit = $field['type'] === 'textarea' ? 2000 : 200;
+                    $s = mb_substr($s, 0, $limit);
+                    $s = html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                }, $html) ?? $html;
         }
 
         return [

@@ -32,6 +32,8 @@ final class AdminJsAuditor
         'prompt', 'getComputedStyle', 'requestAnimationFrame', 'setTimeout', 'setInterval',
         'clearTimeout', 'clearInterval', 'addEventListener', 'encodeURIComponent',
         'decodeURIComponent', 'history', 'navigator', 'atob', 'btoa',
+        // 只读排版指标：签名 canvas 按设备像素比放大，避免高分屏模糊
+        'devicePixelRatio',
         // vendor 经典脚本全局库（admin/vendor/ 下的非模块化第三方库）
         'Vditor',
     ];
