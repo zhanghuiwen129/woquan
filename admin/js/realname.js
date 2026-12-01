@@ -2,7 +2,7 @@
 // realname.js — 实名认证
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { escapeHtml, registerActions, request, showToast, confirmModal, promptModal } from './core.js';
 
 
 
@@ -66,11 +66,11 @@ export function renderRnPagination(data) {
 export async function reviewRealname(id, action) {
     let reason = '';
     if (action === 'reject') {
-        reason = prompt('请输入驳回原因（用户可见）', '姓名与身份证号不一致') || '';
+        reason = await promptModal('请输入驳回原因（用户可见）', '姓名与身份证号不一致') || '';
     } else if (action === 'revoke') {
-        if (!confirm('确定撤销该用户的实名认证？')) return;
+        if (!await confirmModal('确定撤销该用户的实名认证？')) return;
     } else if (action === 'approve') {
-        if (!confirm('确认通过该用户的实名认证？请核对信息真实性。')) return;
+        if (!await confirmModal('确认通过该用户的实名认证？请核对信息真实性。')) return;
     }
     try {
         await request('/admin/realname/review', { method: 'POST', body: { id, action, reason } });

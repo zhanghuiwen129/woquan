@@ -2,7 +2,7 @@
 // ai.js — AI 助手 / Ollama
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { API_BASE, registerActions, request, showToast, token } from './core.js';
+import { API_BASE, registerActions, request, showToast, token, confirmModal } from './core.js';
 
 // B4b 委托化：静态 Ollama 检测 / 一键安装 / AI 调用测试
 registerActions({
@@ -43,7 +43,7 @@ export async function installOllama() {
     const btn = document.getElementById('btn-ollama-install');
     const logBox = document.getElementById('ollama-install-log');
 
-    if (!confirm(model ? `确认一键安装 Ollama 并拉取模型「${model}」？\n\n安装过程可能需要 3-10 分钟，请勿关闭页面。` : '确认一键安装 Ollama？\n\n安装过程可能需要几分钟，请勿关闭页面。')) {
+    if (!await confirmModal(model ? `确认一键安装 Ollama 并拉取模型「${model}」？\n\n安装过程可能需要 3-10 分钟，请勿关闭页面。` : '确认一键安装 Ollama？\n\n安装过程可能需要几分钟，请勿关闭页面。')) {
         return;
     }
 

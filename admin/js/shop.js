@@ -2,7 +2,7 @@
 // shop.js — 积分商城：商品、订单、发货、折扣卡
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -130,7 +130,7 @@ export function openShopProductForm(type) {
     document.getElementById('shop-p-status').checked = true;
     document.getElementById('shop-product-form-title').textContent =
         '上架' + (SHOP_TYPE_LABEL[type || 'coupon'] || '商品');
-    document.getElementById('shop-product-form').classList.remove('hidden');
+    openModal(document.getElementById('shop-product-form'));
     syncShopProductType();
     document.getElementById('shop-p-title').focus();
 }
@@ -157,12 +157,12 @@ export function editShopProduct(id) {
     document.getElementById('shop-p-sort').value = p.sort || 0;
     document.getElementById('shop-p-status').checked = Number(p.status) === 1;
     document.getElementById('shop-product-form-title').textContent = '编辑商品（ID ' + id + '）';
-    document.getElementById('shop-product-form').classList.remove('hidden');
+    openModal(document.getElementById('shop-product-form'));
     syncShopProductType();
 }
 
 export function closeShopProductForm() {
-    document.getElementById('shop-product-form').classList.add('hidden');
+    closeModal(document.getElementById('shop-product-form'));
 }
 
 export async function saveShopProduct() {
@@ -197,7 +197,7 @@ export async function saveShopProduct() {
 }
 
 export async function deleteShopProduct(id) {
-    if (!confirm('确认下架该商品？\n已购买用户的订单与已发出的折扣卡不受影响。')) return;
+    if (!await confirmModal('确认下架该商品？\n已购买用户的订单与已发出的折扣卡不受影响。')) return;
     try {
         await request('/admin/shop-product-delete', { method: 'POST', body: { id } });
         showToast('已下架');

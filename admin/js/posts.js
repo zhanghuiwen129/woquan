@@ -2,7 +2,7 @@
 // posts.js — 内容管理：动态列表、批量操作、神评台账
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { currentPage, escapeHtml, registerActions, renderPagination, request, showToast } from './core.js';
+import { currentPage, escapeHtml, registerActions, renderPagination, request, showToast, confirmModal } from './core.js';
 import { flattenCategories } from './categories.js';
 
 
@@ -35,32 +35,81 @@ export async function loadPostCategoryOptions() {
     } catch(e) {}
 }
 
+/** 列头点击切换排序；与排序下拉同步 */
+export function sortPosts(field) {
+    const sel = document.getElementById('post-sort');
+    if (!sel) return;
+    const prefix = field === 'id' ? 'id' : 'created';
+    sel.value = sel.value === prefix + '_desc' ? prefix + '_asc' : prefix + '_desc';
+    loadPosts(1);
+}
+
+/** 一键清空全部筛选条件，回到 ID 降序 */
+export function resetPostFilters() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('post-search', ''); set('post-category', ''); set('post-author', ''); set('post-type', '');
+    set('post-audit', '-1'); set('post-sort', 'id_desc'); set('post-limit', '15');
+    set('post-date-from', ''); set('post-date-to', '');
+    postStatusFilter = -1;
+    document.querySelectorAll('#post-status-tabs .post-status-tab').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.status) === -1);
+    });
+    clearPostSelection();
+    loadPosts(1);
+}
+
+function updateSortIndicators(sort) {
+    ['id', 'created'].forEach(prefix => {
+        const el = document.getElementById('sort-arrow-' + prefix);
+        if (!el) return;
+        el.textContent = sort === prefix + '_asc' ? '↑' : (sort === prefix + '_desc' ? '↓' : '');
+    });
+}
+
 export async function loadPosts(page=1) {
     currentPage.posts = page;
     try {
-        const keyword = document.getElementById('post-search')?.value || '';
-        const categoryId = document.getElementById('post-category')?.value || '';
-        const data = await request(`/admin/posts?page=${page}&limit=15&keyword=${encodeURIComponent(keyword)}&category_id=${encodeURIComponent(categoryId)}&status=${postStatusFilter}`);
+        const val = (id) => document.getElementById(id)?.value ?? '';
+        const params = new URLSearchParams({
+            page: String(page),
+            limit: val('post-limit') || '15',
+            keyword: val('post-search'),
+            category_id: val('post-category'),
+            status: String(postStatusFilter),
+            sort: val('post-sort') || 'id_desc',
+            author: val('post-author'),
+            post_type: val('post-type'),
+            audit_state: val('post-audit') || '-1',
+            date_from: val('post-date-from'),
+            date_to: val('post-date-to')
+        });
+        const data = await request('/admin/posts?' + params.toString());
         // 状态页签数量统计（后端 status_counts，统计失败时保持 0）
         const sc = data.status_counts || {};
         const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? 0; };
         setText('post-count-all', sc.all);
         setText('post-count-published', sc.published);
         setText('post-count-restricted', sc.restricted);
+        setText('post-total', '共 ' + (data.pagination?.total ?? 0) + ' 条');
+        updateSortIndicators(params.get('sort'));
         // 供「编辑」按钮取原始内容：列表接口已返回 content/title/category_id
         postCache = {};
         data.list.forEach(p => { postCache[p.id] = p; });
-        document.getElementById('posts-table').innerHTML = data.list.map(p=>`
-            <tr><td data-label="选择"><input type="checkbox" class="post-checkbox" value="${p.id}" data-change="update-post-selection" ${selectedPostIds.has(p.id)?'checked':''}></td><td data-label="ID">${p.id}</td><td data-label="作者">${escapeHtml(p.nickname)}</td><td data-label="分类">${p.category_name ? escapeHtml(p.category_name) : '<span style="color:var(--text-muted);">未分类</span>'}</td><td data-label="内容" data-full><a href="/p/${p.id}" target="_blank" rel="noopener" title="点击在前台查看文章详情">${escapeHtml(p.display)}</a></td>
-            <td data-label="状态"><span class="badge ${p.status===1?'badge-success':'badge-danger'}">${p.status===1?'正常':'下架'}</span></td>
+        // 逐行渲染列表（状态徽章 + 置顶 / 时间 / 操作）
+        document.getElementById('posts-table').innerHTML = data.list.map(p=>{
+            const audit = Number(p.audit_state || 0);
+            const auditTag = audit === 1 ? '<span class="badge badge-warn">待审</span>'
+                : (audit === 2 ? '<span class="badge badge-info">已通过</span>' : '');
+            return `<tr><td data-label="选择"><input type="checkbox" class="post-checkbox" value="${p.id}" data-change="update-post-selection" ${selectedPostIds.has(p.id)?'checked':''}></td><td data-label="ID">${p.id}</td><td data-label="作者">${escapeHtml(p.nickname)}</td><td data-label="分类">${p.category_name ? escapeHtml(p.category_name) : '<span style="color:var(--text-muted);">未分类</span>'}</td><td data-label="内容" data-full><a href="/p/${p.id}" target="_blank" rel="noopener" title="点击在前台查看文章详情">${escapeHtml(p.display)}</a></td>
+            <td data-label="状态"><span class="badge ${p.status===1?'badge-success':'badge-danger'}">${p.status===1?'正常':'下架'}</span>${auditTag}</td>
             <td data-label="置顶">${p.is_pinned ? '<span class="badge badge-danger">已置顶</span>' : '<span class="badge badge-success">未置顶</span>'}</td>
             <td data-label="发布时间">${(p.created_at || '').slice(0, 10)}<br><span style="color:var(--text-muted);">${(p.created_at || '').slice(11, 16)}</span></td>
             <td data-label="操作" data-actions>
                 <button class="btn btn-primary" data-action="edit-post" data-id="${p.id}">编辑</button>
                 <button class="btn btn-default" data-action="update-post-status" data-id="${p.id}" data-status="${p.status===1?0:1}">${p.status===1?'下架':'上架'}</button>
                 <button class="btn ${p.is_pinned?'btn-danger':'btn-primary'}" data-action="pin-post" data-id="${p.id}" data-value="${p.is_pinned?0:1}">${p.is_pinned?'取消':'置顶'}</button>
-            </td></tr>
-        `).join('') || '<tr><td colspan="9" style="text-align:center;padding:40px;">暂无数据</td></tr>';
+            </td></tr>`;
+        }).join('') || '<tr><td colspan="9" style="text-align:center;padding:40px;">暂无数据</td></tr>';
         renderPagination('posts-pagination', data.pagination, loadPosts);
         updateBatchBar();
     } catch(e) { showToast(e.message); }
@@ -238,7 +287,7 @@ export async function batchPosts(action) {
     const ids = Array.from(selectedPostIds);
     if (ids.length === 0) { showToast('请先选择动态'); return; }
     const actionNames = {delete:'删除',hide:'隐藏',show:'显示',pin:'置顶',unpin:'取消置顶'};
-    if (!confirm(`确认对选中的 ${ids.length} 条动态执行「批量${actionNames[action]}」操作？`)) return;
+    if (!await confirmModal(`确认对选中的 ${ids.length} 条动态执行「批量${actionNames[action]}」操作？`)) return;
     try {
         await request('/admin/posts/batch', {method:'POST', body:{ids, action}, timeout: 120000}); // 批量操作放宽到 2 分钟
         showToast('批量操作成功');
@@ -277,7 +326,7 @@ export async function loadGodMarks(page = 1) {
 }
 
 export async function deleteGodMark(id) {
-    if (!confirm('确认撤销这条神评标记？\n撤销后会立即重算被评作者的神评类徽章（次数不足将自动冻结）。')) return;
+    if (!await confirmModal('确认撤销这条神评标记？\n撤销后会立即重算被评作者的神评类徽章（次数不足将自动冻结）。')) return;
     try {
         await request('/admin/badge-god-marks?id=' + id, { method: 'DELETE' });
         showToast('已撤销');
@@ -296,6 +345,8 @@ registerActions({
     // B4b 委托化：静态状态页签 / 搜索 / 批量操作 / 编辑弹窗
     'filter-posts-by-status': (d) => filterPostsByStatus(+d.status),
     'load-posts': () => loadPosts(),
+    'reset-post-filters': () => resetPostFilters(),
+    'sort-posts': (d) => sortPosts(String(d.sort)),
     'batch-posts': (d) => batchPosts(d.value),
     'clear-post-selection': () => clearPostSelection(),
     'save-post-edit': () => savePostEdit(),

@@ -2,7 +2,7 @@
 // circles.js — 圈子管理：成员、移交、入圈申请
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { BASE_URL, escapeHtml, escapeJs, registerActions, request, showToast } from './core.js';
+import { BASE_URL, closeModal, escapeHtml, escapeJs, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 // B3 委托化：圈子管理动作注册（模板串 onclick → data-action）
 registerActions({
@@ -117,13 +117,13 @@ export function openCircleForm() {
     document.getElementById('circle-pay-amount').value = '0';
     onCirclePayTypeChange();
     document.getElementById('circle-form-title').textContent = '添加圈子';
-    document.getElementById('circle-form').classList.remove('hidden');
+    openModal(document.getElementById('circle-form'));
     document.getElementById('circle-members-panel').classList.add('hidden');
     document.getElementById('circle-requests-panel')?.classList.add('hidden');
 }
 
 export function closeCircleForm() {
-    document.getElementById('circle-form').classList.add('hidden');
+    closeModal(document.getElementById('circle-form'));
 }
 
 /** V67：付费方式一变，只显示对应的那组输入，别让管理员填了个用不上的价格 */
@@ -156,7 +156,7 @@ export function editCircle(id) {
     document.getElementById('circle-pay-days').value = circle.pay_days ?? 0;
     onCirclePayTypeChange();
     document.getElementById('circle-form-title').textContent = '编辑圈子';
-    document.getElementById('circle-form').classList.remove('hidden');
+    openModal(document.getElementById('circle-form'));
     document.getElementById('circle-members-panel').classList.add('hidden');
     document.getElementById('circle-requests-panel')?.classList.add('hidden');
     // 拉详情补全 owner_id（用公开的 /circles/detail 接口，无需 admin 权限）
@@ -207,7 +207,7 @@ export async function saveCircle() {
 }
 
 export async function deleteCircle(id) {
-    if (!confirm('删除圈子将清除所有成员关系，圈内动态会回归全站信息流（保留不删除）。确定删除？')) return;
+    if (!await confirmModal('删除圈子将清除所有成员关系，圈内动态会回归全站信息流（保留不删除）。确定删除？')) return;
     try {
         await request('/admin/circles?id=' + id, {method:'DELETE'});
         showToast('删除成功');
@@ -220,7 +220,7 @@ export function openCircleMembersPanel(circleId, circleName) {
     membersCurrentPage = 1;
     document.getElementById('members-circle-name').textContent = circleName || ('#' + circleId);
     document.getElementById('circle-members-panel').classList.remove('hidden');
-    document.getElementById('circle-form').classList.add('hidden');
+    closeModal(document.getElementById('circle-form'));
     document.getElementById('circle-requests-panel')?.classList.add('hidden');
     loadCircleMembers();
 }
@@ -272,7 +272,7 @@ export async function loadCircleMembers(page) {
 // V50：设置成员角色（任命/取消管理员）
 export async function setCircleMemberRole(userId, role) {
     if (!membersCurrentCircleId) return;
-    if (!confirm(role === 'admin' ? '确认将该成员设为管理员？' : '确认取消该成员的管理员身份？')) return;
+    if (!await confirmModal(role === 'admin' ? '确认将该成员设为管理员？' : '确认取消该成员的管理员身份？')) return;
     try {
         await request('/admin/circles/members/role', {method:'POST', body:{
             circle_id: membersCurrentCircleId,
@@ -287,7 +287,7 @@ export async function setCircleMemberRole(userId, role) {
 // V50：转让圈主
 export async function transferCircleOwner(newOwnerId) {
     if (!membersCurrentCircleId) return;
-    if (!confirm('确认将圈主转让给该成员？转让后您将不再是圈主。')) return;
+    if (!await confirmModal('确认将圈主转让给该成员？转让后您将不再是圈主。')) return;
     try {
         await request('/admin/circles/transfer', {method:'POST', body:{
             circle_id: membersCurrentCircleId,
@@ -323,7 +323,7 @@ export async function loadCirclePendingRequests(circleId, page) {
         document.getElementById('requests-circle-name').textContent = name;
         document.getElementById('circle-requests-panel').classList.remove('hidden');
         document.getElementById('circle-members-panel').classList.add('hidden');
-        document.getElementById('circle-form').classList.add('hidden');
+        closeModal(document.getElementById('circle-form'));
         document.getElementById('circle-requests-table').innerHTML = list.map(r => `
             <tr>
                 <td data-label="用户ID">${r.user_id}</td>
@@ -370,7 +370,7 @@ export async function approveCircleRequest(userId) {
 
 export async function rejectCircleRequest(userId) {
     if (!currentRequestsCircleId) return;
-    if (!confirm('确认拒绝该申请？')) return;
+    if (!await confirmModal('确认拒绝该申请？')) return;
     try {
         await request('/admin/circles/requests/reject', {method:'POST', body:{
             circle_id: currentRequestsCircleId, user_id: userId
@@ -397,7 +397,7 @@ export function renderMembersPagination(data) {
 
 export async function removeCircleMember(userId) {
     if (!membersCurrentCircleId) return;
-    if (!confirm('确定将该成员移出圈子？')) return;
+    if (!await confirmModal('确定将该成员移出圈子？')) return;
     try {
         await request('/admin/circles/members?circle_id=' + membersCurrentCircleId + '&user_id=' + userId, {method:'DELETE'});
         showToast('移除成功');
@@ -409,7 +409,7 @@ export async function removeCircleMember(userId) {
 /** 圈子限流 / 解除限流 / 下架 / 恢复 */
 export async function moderateCircle(circleId, action) {
     const tips = { limit: '限制该圈子发言？成员仍可浏览，但不能发帖/评论。', unlimit: '恢复该圈子的发言权限？', remove: '下架该圈子？下架后列表与详情页都不再展示。', restore: '恢复该圈子的展示？' };
-    if (!confirm(tips[action] || '确定执行该操作？')) return;
+    if (!await confirmModal(tips[action] || '确定执行该操作？')) return;
     try {
         const data = await request('/admin/circles/moderate', { method: 'POST', body: { circle_id: circleId, action } });
         showToast(data && data.message ? data.message : '操作成功');

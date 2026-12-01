@@ -2,7 +2,7 @@
 // dashboard.js — 数据概览 + 系统升级
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { BASE_URL, escapeHtml, registerActions, request, showToast } from './core.js';
+import { BASE_URL, escapeHtml, registerActions, request, showToast, confirmModal } from './core.js';
 
 // B4b 委托化：静态重新检测版本 / 立即升级 / 执行回滚
 registerActions({
@@ -109,7 +109,7 @@ export async function doUpgrade() {
         showToast('请选择升级包');
         return;
     }
-    if (!confirm('升级前系统会自动备份数据库与代码文件，确定继续吗？')) return;
+    if (!await confirmModal('升级前系统会自动备份数据库与代码文件，确定继续吗？')) return;
 
     const btn = document.getElementById('btn-upgrade');
     const result = document.getElementById('upgrade-result');
@@ -135,7 +135,7 @@ export async function doUpgrade() {
 }
 
 export async function doRollback() {
-    if (!confirm('确定要回滚到最近一次升级前的备份吗？当前数据将被覆盖。')) return;
+    if (!await confirmModal('确定要回滚到最近一次升级前的备份吗？当前数据将被覆盖。')) return;
 
     const btn = document.getElementById('btn-rollback');
     const result = document.getElementById('rollback-result');

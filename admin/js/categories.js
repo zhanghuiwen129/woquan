@@ -2,7 +2,7 @@
 // categories.js — 分类管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -50,11 +50,11 @@ export function openCategoryForm() {
     document.getElementById('category-status').checked = true;
     document.getElementById('category-form-title').textContent = '添加分类';
     renderCategoryParentOptions();
-    document.getElementById('category-form').classList.remove('hidden');
+    openModal(document.getElementById('category-form'));
 }
 
 export function closeCategoryForm() {
-    document.getElementById('category-form').classList.add('hidden');
+    closeModal(document.getElementById('category-form'));
 }
 
 export function renderCategoryParentOptions(excludeId = null) {
@@ -79,7 +79,7 @@ export async function editCategory(id) {
         document.getElementById('category-form-title').textContent = '编辑分类';
         renderCategoryParentOptions(cat.id);
         document.getElementById('category-parent_id').value = cat.parent_id || '';
-        document.getElementById('category-form').classList.remove('hidden');
+        openModal(document.getElementById('category-form'));
     } catch(e) { showToast(e.message); }
 }
 
@@ -105,7 +105,7 @@ export async function saveCategory() {
 }
 
 export async function deleteCategory(id) {
-    if (!confirm('确定删除该分类？')) return;
+    if (!await confirmModal('确定删除该分类？')) return;
     try {
         await request('/admin/categories?id=' + id, { method: 'DELETE' });
         showToast('删除成功');

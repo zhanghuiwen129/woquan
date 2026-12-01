@@ -3,7 +3,7 @@
 // V175：主题卡片自 settings.js 迁入（主题属「可插拔外观包」，与插件同级管理）
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { escapeHtml, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -91,7 +91,7 @@ export async function uninstallPlugin(name) {
         showToast(e.message || '无法获取卸载确认信息', 'error');
         return;
     }
-    if (tokenFromServer && !window.confirm('该插件声明了卸载时删除自建表，删除后数据不可恢复。确认继续？')) {
+    if (tokenFromServer && !await confirmModal('该插件声明了卸载时删除自建表，删除后数据不可恢复。确认继续？')) {
         return;
     }
     try {
@@ -361,7 +361,7 @@ async function saveThemeOptions() {
 
 /** 一键恢复当前主题的全部外观选项为 schema 默认值 */
 async function resetThemeOptions() {
-    if (!confirm('确定将当前主题的所有外观设置恢复为默认值吗？')) return;
+    if (!await confirmModal('确定将当前主题的所有外观设置恢复为默认值吗？')) return;
     const options = {};
     _themeOptionFields.forEach(f => { options[f.key] = f.default; });
     try {

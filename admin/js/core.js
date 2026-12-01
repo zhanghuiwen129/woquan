@@ -89,6 +89,131 @@ export async function request(url, opts={}) {
 
 export function showToast(msg, ms) { const t=document.getElementById('toast'); t.textContent=msg; t.style.opacity=1; setTimeout(()=>t.style.opacity=0, ms||2000); }
 
+// ============================================================
+// 通用弹窗（后台全站复用）
+// 两种用法：
+//   1) 已有 DOM 弹窗（页面里的表单）：openModal(el) / closeModal(el)
+//   2) 临时内容：showModal({ title, content, footer, wide }) → 返回弹窗节点
+//      content/footer 是 HTML 字符串，外部数据务必先 escapeHtml。
+// 遮罩点击、右上角关闭、Escape 由统一监听处理，业务脚本无需重复绑定；
+// 临时弹窗关闭时自动从 DOM 移除，不残留监听器。
+// ============================================================
+export function openModal(el) {
+    if (!el) return;
+    // 页面片段的 .card 带 backdrop-filter，会给 position:fixed 后代建立包含块，
+    // 弹窗挂在里面时会按卡片高度居中而不是按视口，顶部被裁掉。统一提升到 body。
+    if (el.parentElement !== document.body) document.body.appendChild(el);
+    document.querySelectorAll('.admin-modal.active').forEach(m => { if (m !== el) closeModal(m); });
+    el.classList.add('active');
+    document.body.classList.add('modal-open');
+    const focusable = el.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [data-modal-autofocus]');
+    if (focusable) setTimeout(() => { try { focusable.focus(); } catch (e) {} }, 0);
+}
+
+export function closeModal(el) {
+    if (!el) return;
+    // 确认/输入类弹窗用 Promise 等待结果；点遮罩、×、Esc 关闭时统一按取消处理
+    if (el.__modalResolveRef && !el.__modalSettled) {
+        el.__modalSettled = true;
+        el.__modalResolveRef(el.__modalCancelValue);
+    }
+    el.classList.remove('active');
+    if (!document.querySelector('.admin-modal.active')) document.body.classList.remove('modal-open');
+    if (el.hasAttribute('data-modal-dynamic')) el.remove();
+}
+
+export function closeTopModal() {
+    const list = document.querySelectorAll('.admin-modal.active');
+    if (list.length) closeModal(list[list.length - 1]);
+}
+
+/** 用同一套结构创建临时弹窗（不挂到页面 HTML 里，关闭即销毁） */
+export function createModal({ title = '', content = '', footer = '', wide = false, className = '' } = {}) {
+    const el = document.createElement('div');
+    el.className = 'admin-modal' + (className ? ' ' + className : '');
+    el.setAttribute('data-modal-dynamic', '');
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `
+        <div class="admin-modal-backdrop" data-modal-close></div>
+        <div class="admin-modal-dialog${wide ? ' admin-modal-wide' : ''}">
+            <div class="admin-modal-head">
+                <h3 class="admin-modal-title"></h3>
+                <button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button>
+            </div>
+            <div class="admin-modal-body"></div>
+            ${footer ? '<div class="admin-modal-foot"></div>' : ''}
+        </div>`;
+    el.querySelector('.admin-modal-title').innerHTML = title;
+    el.querySelector('.admin-modal-body').innerHTML = content;
+    if (footer) el.querySelector('.admin-modal-foot').innerHTML = footer;
+    document.body.appendChild(el);
+    return el;
+}
+
+export function showModal(options) {
+    const el = createModal(options);
+    openModal(el);
+    return el;
+}
+
+// 替代浏览器原生 confirm/prompt/alert 的统一弹窗接口，均返回 Promise。
+// 关闭（遮罩 / × / Esc）一律按取消处理，调用方 await 后即可继续原流程。
+function modalText(message) {
+    return '<div class="admin-confirm-text">' + escapeHtml(String(message)).replace(/\r?\n/g, '<br>') + '</div>';
+}
+function modalFooter(okText, cancelText, danger, withCancel) {
+    let html = '<button class="btn ' + (danger ? 'btn-danger' : 'btn-primary') + '" data-modal-ok>' + escapeHtml(okText) + '</button>';
+    if (withCancel) html += '<button class="btn btn-default" data-modal-close>' + escapeHtml(cancelText) + '</button>';
+    return html;
+}
+function bindModalResult(el, readValue) {
+    const resolve = el.__modalResolveRef;
+    el.querySelector('[data-modal-ok]').addEventListener('click', () => {
+        el.__modalSettled = true;
+        resolve(readValue ? readValue(el) : true);
+        closeModal(el);
+    });
+}
+export function confirmModal(message, options = {}) {
+    const { title = '请确认', okText = '确定', cancelText = '取消', danger = false } = options;
+    return new Promise(resolve => {
+        const el = showModal({ title: escapeHtml(title), content: modalText(message), footer: modalFooter(okText, cancelText, danger, true) });
+        el.__modalResolveRef = resolve;
+        el.__modalCancelValue = false;
+        bindModalResult(el);
+    });
+}
+export function promptModal(message, defaultValue = '', options = {}) {
+    const { title = '请输入', okText = '确定', cancelText = '取消' } = options;
+    return new Promise(resolve => {
+        const content = modalText(message)
+            + '<input type="text" class="form-input" data-modal-input value="' + escapeHtml(String(defaultValue == null ? '' : defaultValue)) + '" style="margin-top:12px;">';
+        const el = showModal({ title: escapeHtml(title), content, footer: modalFooter(okText, cancelText, false, true) });
+        el.__modalResolveRef = resolve;
+        el.__modalCancelValue = null;
+        bindModalResult(el, node => node.querySelector('[data-modal-input]').value);
+    });
+}
+export function alertModal(message, options = {}) {
+    const { title = '提示', okText = '知道了' } = options;
+    return new Promise(resolve => {
+        const el = showModal({ title: escapeHtml(title), content: modalText(message), footer: modalFooter(okText, '', false, false) });
+        el.__modalResolveRef = resolve;
+        el.__modalCancelValue = undefined;
+        bindModalResult(el);
+    });
+}
+
+document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-modal-close]');
+    if (trigger) closeModal(trigger.closest('.admin-modal'));
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTopModal();
+});
+
 export function escapeJs(str) {
     return str.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n').replace(/\r/g,'\\r');
 }

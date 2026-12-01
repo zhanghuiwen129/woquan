@@ -2,7 +2,7 @@
 // app-versions.js — App 版本管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 
 
@@ -44,7 +44,7 @@ export function openAppVersionForm() {
     document.getElementById('app-version-download').value = '';
     document.getElementById('app-version-status').checked = true;
     document.getElementById('app-version-form-title').textContent = '发布新版本';
-    document.getElementById('app-version-form').classList.remove('hidden');
+    openModal(document.getElementById('app-version-form'));
 }
 
 export function editAppVersion(id, platform, code, name, updateType, changelog, downloadUrl, status) {
@@ -58,11 +58,11 @@ export function editAppVersion(id, platform, code, name, updateType, changelog, 
     document.getElementById('app-version-download').value = downloadUrl;
     document.getElementById('app-version-status').checked = status === 1;
     document.getElementById('app-version-form-title').textContent = '编辑版本';
-    document.getElementById('app-version-form').classList.remove('hidden');
+    openModal(document.getElementById('app-version-form'));
 }
 
 export function closeAppVersionForm() {
-    document.getElementById('app-version-form').classList.add('hidden');
+    closeModal(document.getElementById('app-version-form'));
 }
 
 export async function saveAppVersion() {
@@ -88,7 +88,7 @@ export async function saveAppVersion() {
 }
 
 export async function deleteAppVersion(id) {
-    if (!confirm('确定删除该版本记录？')) return;
+    if (!await confirmModal('确定删除该版本记录？')) return;
     try {
         await request('/admin/app-versions?id=' + id, { method: 'DELETE' });
         showToast('删除成功');

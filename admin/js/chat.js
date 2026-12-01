@@ -2,7 +2,7 @@
 // chat.js — 私信管理：会话、消息、删除台账、清理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { API_BASE, registerActions, request, showToast, token } from './core.js';
+import { API_BASE, registerActions, request, showToast, token, confirmModal } from './core.js';
 
 
 
@@ -138,7 +138,7 @@ export async function loadChatConversations(page = 1) {
 }
 
 export async function chatDeleteConv(id) {
-    if (!confirm('确定要下架整个会话吗？会话将从用户端隐藏。\n\n注意：消息不会物理删除，仍可在「删除审计」中查询、导出。')) return;
+    if (!await confirmModal('确定要下架整个会话吗？会话将从用户端隐藏。\n\n注意：消息不会物理删除，仍可在「删除审计」中查询、导出。')) return;
     try {
         const r = await request('/admin/chat/conversation', { method: 'DELETE', body: { id } });
         showToast(`已下架会话，${r.deleted_messages} 条消息转为不可见（记录保留）`);
@@ -234,7 +234,7 @@ export function chatCheckAllMsgs(el) {
 }
 
 export async function chatDeleteMsg(id) {
-    if (!confirm('确定要下架这条消息吗？\n\n消息不会物理删除，可在「删除审计」里查到原文。')) return;
+    if (!await confirmModal('确定要下架这条消息吗？\n\n消息不会物理删除，可在「删除审计」里查到原文。')) return;
     try {
         await request('/admin/chat/message', { method: 'DELETE', body: { id } });
         showToast('已下架（记录保留）');
@@ -243,7 +243,7 @@ export async function chatDeleteMsg(id) {
 }
 
 export async function chatRestoreMsg(id) {
-    if (!confirm('确定要恢复这条消息吗？恢复后所有会话成员都能看到它。')) return;
+    if (!await confirmModal('确定要恢复这条消息吗？恢复后所有会话成员都能看到它。')) return;
     try {
         await request('/admin/chat/restore', { method: 'POST', body: { id } });
         showToast('已恢复');
@@ -253,7 +253,7 @@ export async function chatRestoreMsg(id) {
 
 export async function chatMsgBatchDelete() {
     if (!chatSelectedMsgIds.size) { showToast('请先勾选要下架的消息'); return; }
-    if (!confirm(`确定要下架选中的 ${chatSelectedMsgIds.size} 条消息吗？\n\n记录仍会保留，可随时恢复或导出。`)) return;
+    if (!await confirmModal(`确定要下架选中的 ${chatSelectedMsgIds.size} 条消息吗？\n\n记录仍会保留，可随时恢复或导出。`)) return;
     try {
         const r = await request('/admin/chat/batch-delete', { method: 'POST', body: { ids: Array.from(chatSelectedMsgIds) }, timeout: 300000 }); // 批量删除放宽到 5 分钟
         showToast(`已下架 ${r.deleted_messages} 条消息（记录保留）`);
@@ -334,7 +334,7 @@ export async function loadChatDeletions(page = 1) {
 }
 
 export async function chatCleanupExpired() {
-    if (!confirm('确定要清理过期消息吗？\n\n消息会被标记为「已删」并从用户端隐藏，但记录与原文仍保留，可在「删除审计」中查询。')) return;
+    if (!await confirmModal('确定要清理过期消息吗？\n\n消息会被标记为「已删」并从用户端隐藏，但记录与原文仍保留，可在「删除审计」中查询。')) return;
     try {
         const days = parseInt(document.getElementById('chat-cleanup-days').value) || 90;
         const types = [];
@@ -347,7 +347,7 @@ export async function chatCleanupExpired() {
 }
 
 export async function chatCleanupOrphan() {
-    if (!confirm('确定要扫描并清理孤儿文件吗？')) return;
+    if (!await confirmModal('确定要扫描并清理孤儿文件吗？')) return;
     try {
         const r = await request('/admin/chat/cleanup-orphan', { method: 'POST', body: {}, timeout: 300000 }); // 孤儿文件扫描放宽到 5 分钟
         const el = document.getElementById('chat-orphan-result');

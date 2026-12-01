@@ -2,7 +2,7 @@
 // users.js — 用户管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { currentPage, escapeHtml, registerActions, renderPagination, request, showToast } from './core.js';
+import { currentPage, escapeHtml, registerActions, renderPagination, request, showToast, confirmModal } from './core.js';
 import { muteUserPrompt, unmuteUserAction } from './moderation.js';
 
 
@@ -70,11 +70,11 @@ export async function saveUserEdit() {
 }
 
 export async function updateUserStatus(id, status) {
-    if(!confirm('确定操作？')) return;
+    if(!await confirmModal('确定操作？')) return;
     try { await request('/admin/users/status', {method:'PUT', body:{id,status}}); loadUsers(currentPage.users); showToast('操作成功'); } catch(e){ showToast(e.message); }
 }
 export async function deleteUser(id) {
-    if(!confirm('确定删除？此操作不可恢复！')) return;
+    if(!await confirmModal('确定删除？此操作不可恢复！')) return;
     try { await request('/admin/users?id='+id, {method:'DELETE'}); loadUsers(currentPage.users); showToast('删除成功'); } catch(e){ showToast(e.message); }
 }
 

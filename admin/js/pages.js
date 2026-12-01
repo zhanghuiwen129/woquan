@@ -5,7 +5,7 @@
 // registerActions 把动作挂到全站唯一监听表；重复 import 会 Object.assign 覆盖同名键，
 // 幂等无副作用。Vditor 未加载时降级为原生 textarea（与 posts.js 同口径）。
 // ============================================================
-import { escapeHtml, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
 
 let pageRows = [];
 let pageVditor = null;
@@ -89,13 +89,13 @@ export function openPageForm() {
     document.getElementById('pages-sort-order').value = '0';
     document.getElementById('pages-status').checked = false;
     document.getElementById('pages-form-title').textContent = '新建单页';
-    document.getElementById('pages-form').classList.remove('hidden');
+    openModal(document.getElementById('pages-form'));
     document.getElementById('pages-preview').classList.add('hidden');
     initPageVditor('');
 }
 
 export function closePageForm() {
-    document.getElementById('pages-form').classList.add('hidden');
+    closeModal(document.getElementById('pages-form'));
 }
 
 export function editPage(id) {
@@ -110,7 +110,7 @@ export function editPage(id) {
     document.getElementById('pages-sort-order').value = String(p.sort_order || 0);
     document.getElementById('pages-status').checked = Number(p.status) === 1;
     document.getElementById('pages-form-title').textContent = '编辑单页 #' + p.id;
-    document.getElementById('pages-form').classList.remove('hidden');
+    openModal(document.getElementById('pages-form'));
     document.getElementById('pages-preview').classList.add('hidden');
     initPageVditor(String(p.content || ''));
 }
@@ -147,7 +147,7 @@ export async function savePage() {
 
 export async function deletePage(id) {
     const numericId = Number(id);
-    if (!numericId || !window.confirm('确认删除该单页？删除后公开接口立即返回 404。')) return;
+    if (!numericId || !await confirmModal('确认删除该单页？删除后公开接口立即返回 404。')) return;
     try {
         await request('/admin/pages', { method: 'DELETE', body: { id: numericId } });
         showToast('删除成功');
@@ -204,6 +204,7 @@ export function closePagePreview() {
 }
 
 registerActions({
+    'edit-page': (ds) => editPage(ds.id),
     'open-page-form': () => openPageForm(),
     'close-page-form': () => closePageForm(),
     'save-page': () => savePage(),

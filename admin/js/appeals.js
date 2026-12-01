@@ -2,7 +2,7 @@
 // appeals.js — 申诉管理（App 我的-设置-我的申诉记录 提交的申诉）
 // 后端：GET /api/admin/appeals、POST /api/admin/appeal-handle
 // ============================================================
-import { escapeHtml, registerActions, renderPagination, request, showToast, BASE_URL } from './core.js';
+import { escapeHtml, registerActions, renderPagination, request, showToast, BASE_URL, promptModal } from './core.js';
 
 // ============ 申诉管理 ============
 export let appealState = { status: '', category: '', keyword: '', page: 1 };
@@ -116,7 +116,7 @@ export async function handleAppeal(id, status) {
             ? '处理备注（将随系统通知发给申诉人，必填）：'
             : '驳回理由（将随系统通知发给申诉人，必填）：';
         const def = status === 'resolved' ? '经核实，已恢复相关内容/账号，感谢反馈。' : '经核实，原处理无误，感谢理解。';
-        const input = prompt(tip, def);
+        const input = await promptModal(tip, def);
         if (input === null) return; // 用户取消
         if (input.trim() === '') { showToast(status === 'resolved' ? '解决时必须填写处理备注' : '驳回时必须填写驳回理由'); return; }
         note = input.trim();
