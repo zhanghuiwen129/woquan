@@ -70,7 +70,7 @@
         "api/core/MigrationBatchC2.php": 671,
         "api/core/MigrationBatchC3.php": 752,
         "api/core/MigrationBatchC4.php": 789,
-        "api/core/MigrationBatchC5.php": 1131,
+        "api/core/MigrationBatchC5.php": 1152,
         "api/core/MigrationHistory.php": 1139,
         "api/core/ModerationRepository.php": 328,
         "api/core/ModuleCatalog.php": 411,

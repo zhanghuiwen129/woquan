@@ -1097,7 +1097,25 @@ trait MigrationBatchC5
                 $db->exec($ddl);
                 self::log('V107：license_contracts 表已创建');
             } else {
-                self::log('V107：license_contracts 表已存在，跳过');
+                // 幂等补偿：表已存在但唯一键可能缺失（并发建表 / 旧版残缺表 / DDL 部分生效）。
+                // 缺哪个补哪个，避免自检因中间状态把版本永久卡在 106。
+                self::log('V107：license_contracts 表已存在，检查并补偿唯一键');
+                $indexRows = Database::fetchAll(
+                    "SELECT INDEX_NAME FROM information_schema.STATISTICS
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'license_contracts'"
+                );
+                $have = [];
+                foreach ($indexRows as $row) {
+                    $have[(string)($row['INDEX_NAME'] ?? '')] = true;
+                }
+                if (!isset($have['uk_contract_no'])) {
+                    $db->exec('ALTER TABLE `license_contracts` ADD UNIQUE KEY `uk_contract_no` (`contract_no`)');
+                    self::log('V107：补建 uk_contract_no');
+                }
+                if (!isset($have['uk_license_jti'])) {
+                    $db->exec('ALTER TABLE `license_contracts` ADD UNIQUE KEY `uk_license_jti` (`license_id`, `jti`)');
+                    self::log('V107：补建 uk_license_jti');
+                }
             }
         } catch (\Throwable $e) {
             error_log('[Hublog Migration V107 license_contracts] ' . $e->getMessage());
@@ -1110,8 +1128,10 @@ trait MigrationBatchC5
                 "SELECT COUNT(*) FROM information_schema.TABLES
                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'license_contracts'"
             );
+            // 注意：STATISTICS 是「每个索引列一行」，uk_license_jti 由 (license_id,jti) 两列组成，
+            // COUNT(*) 会返回 3 而非 2。必须按 INDEX_NAME 去重后再判断，否则多列唯一键会被误判缺失。
             $indexes = (int)Database::fetchColumn(
-                "SELECT COUNT(*) FROM information_schema.STATISTICS
+                "SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS
                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'license_contracts'
                    AND INDEX_NAME IN ('uk_contract_no','uk_license_jti')"
             );

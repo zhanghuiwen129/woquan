@@ -537,6 +537,14 @@ class AdminSettingsController extends AdminController
             'nav_items_order' => $settings['nav_items_order'] ?? 'home,search,messages,favorites,profile',
             'site_language' => $settings['site_language'] ?? 'zh-CN',
             'allow_language_switch' => ($settings['allow_language_switch'] ?? '0') === '1',
+            // 会员档位与价格是公开的营销信息：游客也能看到「各档多少钱一年」。
+            // 与 PaymentController::vipInfo 同源（settings vip_price_1/2/3，默认 20/50/180），
+            // 但不暴露 vip_level/balance/coupons 等用户私有字段，也不受 finance 门禁。
+            'vip_plans' => [
+                ['level' => 1, 'days' => 30, 'price' => (float)($settings['vip_price_1'] ?? 20)],
+                ['level' => 2, 'days' => 90, 'price' => (float)($settings['vip_price_2'] ?? 50)],
+                ['level' => 3, 'days' => 365, 'price' => (float)($settings['vip_price_3'] ?? 180)],
+            ],
             'license' => \Hublog\Core\License::getPublicStatus(),
             'theme_options' => Theme::mergeOptions(
                 Theme::optionsSchema($theme),
