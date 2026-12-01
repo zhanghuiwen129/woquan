@@ -5,7 +5,7 @@
  * 三件事：
  *   1. 两个接口的方法集 / 参数 / 返回类型与设计逐字对齐（防止契约被无意改写）；
  *   2. 两个适配器 final + 实现接口 + 方法签名镜像接口（防止委托漏方法）；
- *   3. 零运行时改动证据：静态调用点计数与四个高压文件哈希冻结。
+ *   3. 零运行时改动证据：静态调用点计数与七个高压文件哈希冻结。
  *
  * 注意：本文件刻意不出现字面量形式的静态调用点，否则会污染被冻结的计数。
  */
@@ -58,7 +58,7 @@ final class StaticAdapterContractTest extends TestCase
     ];
 
     /**
-     * 四个高压文件的基线 sha1（本轮零修改的证据）。
+     * 七个高压文件的基线 sha1（本轮零修改的证据）。
      * 存 LF 归一化后的哈希（与 HEAD blob 一致），不存 Windows CRLF 工作区哈希——
      * 否则 core.autocrlf=true 的本机绿灯、Linux CI（LF 检出）必红。
      */
@@ -66,7 +66,11 @@ final class StaticAdapterContractTest extends TestCase
         'api/core/Database.php' => '0d51967f819ee2c5223ee7949e032babe6668b91',
         'api/core/Cache.php' => 'dd393284225da394bd3eed9da780188e4d26fb79',
         'api/core/License.php' => 'df0eb53967ba6a72980420530eea039b3a2ab301',
-        'api/core/MigrationBatchC.php' => '4e989a810c9f6e5867d72514aebc21cd73ce9f9e',
+        'api/core/MigrationBatchC1.php' => 'a2e0aa623adbbcb415cd2b14143505b83df42495',
+        'api/core/MigrationBatchC2.php' => '6300c1c6b21ca11ba094df173024efacd6b93586',
+        'api/core/MigrationBatchC3.php' => '59f24a19f575d2688bf53748db2c93349ed21b07',
+        'api/core/MigrationBatchC4.php' => '40064e658f119ad2b5bd60353e3b1295f346eff0',
+        'api/core/MigrationBatchC5.php' => 'd55ff179ae5919f19f56db209222d7f29e5c614e',
     ];
 
     public function testAutoloadExposesBothInterfacesAndBothAdapters(): void
@@ -125,8 +129,8 @@ final class StaticAdapterContractTest extends TestCase
     public function testStaticCallSitesRemainFrozen(): void
     {
         $needles = [
-            'Database' . '::' => 1938,
-            'Cache' . '::' => 408,
+            'Database' . '::' => 2010,
+            'Cache' . '::' => 419,
         ];
         $counts = array_fill_keys(array_keys($needles), 0);
         $iterator = new RecursiveIteratorIterator(

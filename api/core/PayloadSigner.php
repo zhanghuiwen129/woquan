@@ -98,4 +98,33 @@ final class PayloadSigner
 
         return hash_hmac('sha256', $stringToSign, self::deriveKey($licenseCode, $fingerprint));
     }
+
+    /**
+     * 合同归档回传签名（V107）：与心跳签名串完全独立，禁止复用 9 字段白名单。
+     *
+     * 签名字段固定 6 个：contract_no / body_hash / signer / signed_at / timestamp / nonce。
+     * 签名串前缀用 "contract_sign" 与心跳的 PATH 隔离，避免两类包互认；
+     * 密钥仍复用 deriveKey()（同一站点授权码 + 指纹），seed 常量不改。
+     *
+     * B 端 remote_verify.php 的 contract_sign 分支须逐字节复现此公式。
+     */
+    public const CONTRACT_SIGNED_FIELDS = [
+        'contract_no', 'body_hash', 'signer', 'signed_at', 'timestamp', 'nonce',
+    ];
+
+    public static function signContract(array $fields, string $licenseCode, string $fingerprint): string
+    {
+        $picked = [];
+        foreach (self::CONTRACT_SIGNED_FIELDS as $name) {
+            $picked[$name] = ($name === 'timestamp')
+                ? (int)($fields[$name] ?? 0)
+                : (string)($fields[$name] ?? '');
+        }
+        $stringToSign = "POST\n"
+            . 'contract_sign' . "\n"
+            . (string)$picked['timestamp'] . "\n"
+            . (string)$picked['nonce'] . "\n"
+            . hash('sha256', self::canonical($picked));
+        return hash_hmac('sha256', $stringToSign, self::deriveKey($licenseCode, $fingerprint));
+    }
 }

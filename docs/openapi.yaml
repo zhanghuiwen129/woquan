@@ -1933,6 +1933,48 @@ paths:
       tags: [管理员]
       summary: 帖子列表
       security: [BearerAuth: []]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: integer, default: -1 }
+          description: -1 全部；1 已发布；0 已下架/受限
+        - name: keyword
+          in: query
+          schema: { type: string }
+          description: 标题/内容/用户名模糊搜索
+        - name: category_id
+          in: query
+          schema: { type: integer }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [id_desc, id_asc, created_desc, created_asc, pinned_first], default: id_desc }
+          description: 排序方式；默认 ID 降序，非法值回退置顶优先
+        - name: author
+          in: query
+          schema: { type: string }
+          description: 作者用户名/昵称模糊筛选
+        - name: post_type
+          in: query
+          schema: { type: string }
+          description: 帖型（normal/poll/question/team/checkin）
+        - name: audit_state
+          in: query
+          schema: { type: integer, enum: [-1, 0, 1, 2], default: -1 }
+          description: 审核状态；-1 全部、0 正常、1 待审、2 已通过
+        - name: date_from
+          in: query
+          schema: { type: string, format: date }
+          description: 发布时间起（含）
+        - name: date_to
+          in: query
+          schema: { type: string, format: date }
+          description: 发布时间止（含）
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, maximum: 50 }
       responses:
         '200': { description: 动态列表 }
 
@@ -3000,6 +3042,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SuccessResponse'
+
+  /api/admin/license/contract-preview:
+    get:
+      tags: [管理员]
+      summary: 预览授权合同正文
+      security: [BearerAuth: []]
+      parameters:
+        - in: query
+          name: license_key
+          required: true
+          schema: { type: string }
+          description: 授权码
+      responses:
+        '200': { description: 合同载荷、正文、哈希与合同编号 }
+
+  /api/admin/license/contract-confirm:
+    post:
+      tags: [管理员]
+      summary: 确认并签署授权合同
+      security: [BearerAuth: [], CsrfToken: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [license_key, signature_data_url]
+              properties:
+                license_key: { type: string, description: 授权码 }
+                signature_data_url: { type: string, description: 手写签名 PNG data URL }
+                signature_input_type: { type: string, description: 签名输入方式 }
+      responses:
+        '200': { description: 签署成功，返回一次性确认 token }
+
+  /api/admin/license/contracts:
+    get:
+      tags: [管理员]
+      summary: 查询授权合同列表
+      security: [BearerAuth: []]
+      parameters:
+        - in: query
+          name: license_key
+          required: false
+          schema: { type: string }
+          description: 授权码；不传则返回全部合同
+      responses:
+        '200': { description: 合同列表（合同号/状态/签署人/签名哈希） }
+
+  /api/admin/license/contract-signature:
+    get:
+      tags: [管理员]
+      summary: 读取合同签名图片
+      security: [BearerAuth: []]
+      parameters:
+        - in: query
+          name: contract_no
+          required: true
+          schema: { type: string }
+          description: 合同编号
+      responses:
+        '200':
+          description: 签名 PNG 二进制
+          content:
+            image/png:
+              schema: { type: string, format: binary }
 
   /api/admin/mail/test:
     post:
@@ -5874,103 +5981,164 @@ paths:
       tags: [站点]
       summary: 查询内容商品与解锁状态
       security: [BearerAuth: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 查询内容商品与解锁状态成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/content-pay/column:
     get:
       tags: [站点]
       summary: 查询专栏信息与条目
       security: [BearerAuth: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 查询专栏信息与条目成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/content-pay/buy:
     post:
       tags: [站点]
       summary: 购买解锁内容
       security: [BearerAuth: [], CsrfToken: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 购买解锁内容成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/content-pay/orders:
     get:
       tags: [站点]
       summary: 我的内容订单
       security: [BearerAuth: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 我的内容订单成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/content-pay/entitlements:
     get:
       tags: [站点]
       summary: 我的已解锁权益
       security: [BearerAuth: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 我的已解锁权益成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/admin/content-pay/products:
+    get:
+      tags: [管理员]
+      summary: 内容商品列表（定价页回显/编辑）
+      security: [BearerAuth: []]
+      responses:
+        '200':
+          description: 商品列表成功，含目标标题与销量
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/admin/content-pay/orders:
     get:
       tags: [管理员]
       summary: 全站内容订单
       security: [BearerAuth: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 全站内容订单成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/admin/content-pay/columns:
     get:
       tags: [管理员]
       summary: 专栏列表
       security: [BearerAuth: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 专栏列表成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/admin/content-pay/product:
     post:
       tags: [管理员]
       summary: 内容定价 upsert
       security: [BearerAuth: [], CsrfToken: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 内容定价 upsert成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/admin/content-pay/column:
     post:
       tags: [管理员]
       summary: 专栏 upsert
       security: [BearerAuth: [], CsrfToken: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 专栏 upsert成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/admin/content-pay/item:
     post:
       tags: [管理员]
       summary: 专栏条目 upsert
       security: [BearerAuth: [], CsrfToken: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 专栏条目 upsert成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
     delete:
       tags: [管理员]
       summary: 删除专栏条目
       security: [BearerAuth: [], CsrfToken: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 删除专栏条目成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
 
   /api/admin/content-pay/grant:
     post:
       tags: [管理员]
       summary: 免费赠送内容权益
       security: [BearerAuth: [], CsrfToken: []]
-      responses:/n        '200':
+      responses:
+        '200':
           description: 免费赠送内容权益成功
-          content:/n            application/json:/n              schema:/n                $ref: '#/components/schemas/SuccessResponse'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'

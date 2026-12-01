@@ -258,25 +258,43 @@ class AdminLicenseController extends AdminController
      */
     public function licenseActivate(Request $request): Response
     {
-        $this->requireAdmin($request);
+        $admin = $this->requireAdmin($request);
         $licenseKey = $request->getString('license_key');
         if (empty($licenseKey)) {
             return Response::error('授权码不能为空', 400);
         }
+
+        // V107：合同签署是激活的服务端硬门槛（local/remote 两路都不可绕过）
+        $guard = \Hublog\Core\ContractService::guardActivation(
+            $licenseKey,
+            $request->getString('contract_token'),
+            $request->getString('contract_no'),
+            (string)($admin['id'] ?? '')
+        );
+        if (!$guard['ok']) {
+            return Response::error($guard['error'], 400);
+        }
+        $contract = $guard['contract'];
+
         try {
             $status = \Hublog\Core\License::activateLicense($licenseKey);
             if ($status['authorized']) {
-                // 激活即上报（确定性首次握手）：不再只依赖 api/index.php 的 shutdown 回调
-                // ——那个回调有 5 分钟前台门控与失败退避，激活后若站点无后续请求或处于
-                // 退避窗口，心跳会迟发甚至迟迟不到，表现为「授权中心后台看不到站点」。
-                // 这里在授权码已落库、缓存已失效后显式同步上报一次；reportNow() 内部
-                // fire-and-forget（2s 超时、全吞异常），其成功会写 last_at 并清 pending，
-                // 使后续 maybeReport 自然按 6 小时间隔走，不会重复轰炸。
-                // 上报失败也绝不改变激活结果——激活成功与否只由本地/远程验签决定。
+                // 激活即上报（确定性首次握手）：reportNow() 内部 fire-and-forget，
+                // 失败也绝不改变激活结果——激活只由本地/远程验签决定。
                 try {
                     \Hublog\Core\HeartbeatReporter::reportNow();
                 } catch (\Throwable $e) {
                     // 静默：上报失败仅由 HeartbeatReporter 自身写 debug 日志
+                }
+                // V107：激活成功 → 合同转 effective，由心跳补偿异步归档（fail-open，不阻断激活）
+                try {
+                    if (!empty($contract) && !empty($contract['id'])) {
+                        \Hublog\Core\ContractRepository::markEffective((int)$contract['id']);
+                        // 立即尝试归档（fail-open：失败仅留 pending，由心跳/后台补偿，不阻断激活）
+                        \Hublog\Core\ContractSyncService::syncPending();
+                    }
+                } catch (\Throwable $e) {
+                    error_log('[Contract] markEffective/sync failed: ' . $e->getMessage());
                 }
                 return Response::success($status, '授权激活成功');
             }
@@ -505,5 +523,4 @@ class AdminLicenseController extends AdminController
         }
         return Response::success($data, '同步未完成：' . (string)($result['reason'] ?? '未知原因'));
     }
-
 }

@@ -18,7 +18,7 @@ namespace Hublog\Core;
 final class FreshInstallSchema
 {
     /** 基线对应的 schema 版本，必须与 Migration::$currentVersion 一致 */
-    public const SCHEMA_VERSION = 106;
+    public const SCHEMA_VERSION = 107;
 
     /** @var array<string,string> 表名 => CREATE TABLE IF NOT EXISTS 语句 */
     public const STATEMENTS = array (
@@ -671,6 +671,34 @@ final class FreshInstallSchema
       KEY `idx_domain` (`domain`),
       KEY `idx_status_expire` (`status`,`expires_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'授权码记录表\'',
+      'license_contracts' => 'CREATE TABLE IF NOT EXISTS `license_contracts` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `license_id` int(10) unsigned NOT NULL COMMENT \'关联 licenses.id\',
+      `jti` varchar(64) NOT NULL COMMENT \'授权码 payload.jti，合同身份键\',
+      `contract_no` varchar(96) NOT NULL COMMENT \'合同编号：CTR-<jti>\',
+      `template_version` varchar(16) NOT NULL DEFAULT \'v1.0\' COMMENT \'合同模板版本，条款与档位价表随之固化\',
+      `status` enum(\'draft\',\'effective\',\'void\') NOT NULL DEFAULT \'draft\' COMMENT \'合同生命周期\',
+      `sync_status` enum(\'pending\',\'archived\') NOT NULL DEFAULT \'pending\' COMMENT \'同步状态，与 status 正交\',
+      `body_json` json NOT NULL COMMENT \'签署时固化的不可变合同快照（含条款/费用/证据）\',
+      `body_hash` char(64) NOT NULL COMMENT \'SHA-256(canonical_json(body_json))，验真码\',
+      `signer_name` varchar(128) NOT NULL COMMENT \'签署人姓名\',
+      `signer_email` varchar(255) DEFAULT NULL COMMENT \'签署人邮箱（payload 为空时用户补填）\',
+      `signer_ip` varchar(64) DEFAULT NULL COMMENT \'签署 IP（服务端采集，合同中明示）\',
+      `signer_ua` varchar(512) DEFAULT NULL COMMENT \'签署 User-Agent（服务端采集，合同中明示）\',
+      `signed_at` datetime NOT NULL COMMENT \'服务端签署时间（秒）\',
+      `receipt` text COMMENT \'授权中心 RSA 回执 JSON\',
+      `last_sync_at` datetime DEFAULT NULL COMMENT \'最近一次同步尝试时间\',
+      `sync_retry_count` int(10) unsigned NOT NULL DEFAULT 0 COMMENT \'补偿重试次数\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      `deleted_at` datetime DEFAULT NULL COMMENT \'软删除时间（作废不物理删）\',
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_contract_no` (`contract_no`),
+      UNIQUE KEY `uk_license_jti` (`license_id`, `jti`),
+      KEY `idx_status_sync` (`status`, `sync_status`),
+      KEY `idx_signed_at` (`signed_at`),
+      KEY `idx_signer_email` (`signer_email`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'源码授权电子合同表\'',
       'likes' => 'CREATE TABLE IF NOT EXISTS `likes` (
       `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
       `post_id` int(11) unsigned NOT NULL,
@@ -1368,6 +1396,7 @@ final class FreshInstallSchema
       `balance` decimal(10,2) NOT NULL DEFAULT \'0.00\' COMMENT \'钱包余额（冗余列，与 wallet_logs 双写）\',
       `points` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'积分余额（冗余列，与 points_logs 双写）\',
       `status` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'状态\',
+      `account_state` tinyint(1) NOT NULL DEFAULT 0 COMMENT \'账号状态细分：0正常 1管理员封禁 2用户注销 3后台软删；status=0 的二义性拆分（与 MigrationBatchC5 V102 对齐）\',
       `muted_until` datetime DEFAULT NULL COMMENT \'全站禁言到期时间，NULL=未禁言\',
       `deleted_at` datetime DEFAULT NULL COMMENT \'账号注销时间（NULL=正常；非NULL=已注销，内容保留并匿名化）\',
       `token_version` int(11) unsigned NOT NULL DEFAULT \'1\' COMMENT \'Token版本号，用于强制失效\',

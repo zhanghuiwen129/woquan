@@ -21,6 +21,7 @@ use Hublog\Core\Moderation;
 use Hublog\Core\Exception\HublogException;
 use Hublog\Core\BadgeService;
 use Hublog\Core\MediaHelper;
+use Hublog\Core\PostFormatter;
 use Hublog\Core\IntegrationStatus;
 
 class AdminController extends BaseController
@@ -104,6 +105,13 @@ class AdminController extends BaseController
         $status = $request->getInt('status', -1);
         $keyword = $request->getString('keyword');
         $categoryId = $request->getInt('category_id', 0);
+        // 后台页面默认按 ID 降序（最新动态在前）；旧调用方不传 sort 时仓储仍保持原置顶优先口径
+        $sort = $request->getString('sort', 'id_desc');
+        $author = trim($request->getString('author'));
+        $postType = $request->getString('post_type');
+        $auditState = $request->getInt('audit_state', -1);
+        $dateFrom = $request->getString('date_from');
+        $dateTo = $request->getString('date_to');
 
         $formatter = function ($post) {
             $post['images'] = $post['images'] ? json_decode($post['images'], true) : [];
@@ -111,14 +119,18 @@ class AdminController extends BaseController
             $post['videos'] = $post['videos'] ? json_decode($post['videos'], true) : [];
             $post['display'] = !empty($post['title']) ? $post['title'] : mb_substr(strip_tags($post['content']), 0, 100) . '...';
             $post['is_pinned'] = (bool)$post['is_pinned'];
+            $post['audit_state'] = (int)($post['audit_state'] ?? 0);
             return $post;
         };
 
         // 同 paginate()，但额外附带 status_counts 供后台状态页签显示数量
         ['page' => $page, 'limit' => $limit, 'offset' => $offset] = $request->pagination(20);
-        $items = AdminRepository::fetchAdminPosts($status, $keyword, $categoryId, $offset, $limit);
+        $items = AdminRepository::fetchAdminPosts(
+            $status, $keyword, $categoryId, $offset, $limit,
+            $sort, $author, $postType, $auditState, $dateFrom, $dateTo
+        );
         $items = array_map($formatter, $items);
-        $total = AdminRepository::countAdminPosts($status, $keyword, $categoryId);
+        $total = AdminRepository::countAdminPosts($status, $keyword, $categoryId, $author, $postType, $auditState, $dateFrom, $dateTo);
         $result = Helper::paginatedResponse($items, $page, $limit, $total);
         $result['status_counts'] = $this->postStatusCounts();
         return Response::success($result);
@@ -268,6 +280,14 @@ class AdminController extends BaseController
         // 无 formatter / decorator，LIMIT ?, ? 参数顺序为 offset, limit。
         ['page' => $page, 'limit' => $limit, 'offset' => $offset] = $request->pagination(20);
         $items = AdminRepository::fetchAdminComments($offset, $limit);
+        // 老单图 image 与新多图 images 统一成前端只认的数组，口径与公开评论一致。
+        $items = array_map(static function (array $item): array {
+            $item['comment_images'] = PostFormatter::parseCommentImages([
+                'images' => $item['comment_images'] ?? null,
+                'image' => $item['comment_image'] ?? null,
+            ]);
+            return $item;
+        }, $items);
         $total = AdminRepository::countAllComments();
         return Response::success(Helper::paginatedResponse($items, $page, $limit, $total));
     }

@@ -21,8 +21,8 @@ class PluginStateRepository
     private const CACHE_TTL = 300;
 
     /**
-     * 读失败时的最小放行名单：5 个随核心发布、无 plugin.json 的核心插件。
-     * DemoExtension 是二开示例而非核心功能，读失败时同样禁用，遵循最保守口径。
+     * 读失败时的最小放行名单：5 个随核心发布、无 plugin.json 的核心插件；
+     * 其余插件读失败时一律禁用，遵循最保守口径。
      */
     private const CORE_PLUGINS = [
         'aicomment',

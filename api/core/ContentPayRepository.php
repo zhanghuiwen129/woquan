@@ -439,6 +439,19 @@ final class ContentPayRepository
         Database::update('content_columns', ['item_count' => $cnt], 'id = ?', [$columnId]);
     }
 
+    /** 后台：商品列表（带目标标题，供定价页回显/编辑） */
+    public static function adminProducts(): array
+    {
+        return Database::fetchAll(
+            "SELECT p.id, p.product_type, p.target_id, p.post_type, p.price, p.preview_ratio, p.valid_days, p.status, p.sold_count,
+                    COALESCE(c.title, pt.title, '') AS target_title
+             FROM content_products p
+             LEFT JOIN content_columns c ON p.product_type = 'column' AND c.id = p.target_id
+             LEFT JOIN posts pt ON p.product_type = 'post' AND pt.id = p.target_id
+             ORDER BY p.id DESC LIMIT 200"
+        );
+    }
+
     /** 后台：专栏列表 */
     public static function adminColumns(): array
     {

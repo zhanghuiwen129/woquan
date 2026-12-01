@@ -259,7 +259,7 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | GET | `/api/app/categories` | 公开 | — | `{list:[{id,parent_id,name}]}` |
 | GET | `/api/app/wx-jsapi-config` | 公开 | `url` | `{ready,...}` |
 | POST | `/api/app/track` | 公开 | `events*`(≤20 条) 或 `event*`+`props`、`platform` | `{recorded}` |
-| GET | `/api/site/config` | 公开 | — | 站点设置、`categories` 树、`theme_options`、`license` |
+| GET | `/api/site/config` | 公开 | — | 站点设置、`categories` 树、`theme_options`、`license`、`vip_plans`(`[{level,days,price}]` 会员档位公开价格) |
 | GET | `/api/site/friend-links` | 公开 | — | `{list}` |
 | GET | `/api/site/stats` | 公开 | — | 站点统计 |
 | GET | `/api/site/user-ranking` | 公开 | `limit` | 排行数组 |
@@ -571,7 +571,7 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | POST | `/api/admin/plugin-config` | 管理员 | `plugin_name*`、`key*`、`value*` | `{ok:true}`；`uk_plugin_config` 幂等 upsert |
 | GET | `/api/admin/plugin-settings-page` | 管理员 | `plugin_name*` | `text/html`；插件目录内 `settings.html`，realpath 越界校验 |
 
-示例插件 `plugins/DemoExtension/` 演示完整链路：清单 → 安装建表 `plugin_demo_notes` → 设置页开关 → `post_created` 钩子 → 升级 → 卸载（默认保留数据）。机制说明见 `docs/插件开发说明书.md` §18。
+插件机制（清单声明、建表、配置隔离、生命周期与后台受控加载）说明见 `docs/插件开发说明书.md`。
 
 ### 6.17 授权统计上报（心跳通道）
 
@@ -674,6 +674,8 @@ App / 小程序端用长轮询；H5 用 SSE。两者共用同一事件队列。
 > 后台 SPA 实际请求路径为 `/api/index.php/admin/xxx`。
 
 当前表格共 169 条，逐条如下（扩展闭环新增的 plugin / pages 路由另见 §6.16 的参数与返回说明）。源码 `/api/admin/*` 实际共 185 条，其余 16 条 `/api/admin/appcenter/*` 见 `docs/应用中心-站点端接入说明.md`；它们未进入 `openapi.yaml`，在路由对账基线中列为允许缺失。
+
+> `GET /api/admin/posts` 查询参数：`status`（-1 全部/1 已发布/0 受限）、`keyword`、`category_id`、`sort`（`id_desc` 默认、`id_asc`、`created_desc`、`created_asc`、`pinned_first`，非法值回退置顶优先）、`author`、`post_type`、`audit_state`（-1/0/1/2）、`date_from`、`date_to`（均为 Y-m-d，含当日）、`page`、`limit`（≤50）。排序与筛选在仓储层白名单化，列表与分页计数共用同一 WHERE。
 
 | 方法 | 路径 | 说明 | 控制器 |
 | --- | --- | --- | --- |
@@ -779,6 +781,10 @@ App / 小程序端用长轮询；H5 用 SSE。两者共用同一事件队列。
 | POST | `/api/admin/license/save-settings` | 保存授权设置 | `AdminLicenseController.licenseSaveSettings` |
 | POST | `/api/admin/license/test-remote` | 远程测试授权 | `AdminLicenseController.licenseTestRemote` |
 | POST | `/api/admin/license/sync-revoked` | 同步吊销列表 | `AdminLicenseController.licenseSyncRevoked` |
+| GET | `/api/admin/license/contract-preview` | 预览授权合同正文（license_key） | `AdminLicenseController.licenseContractPreview` |
+| POST | `/api/admin/license/contract-confirm` | 确认并签署授权合同 | `AdminLicenseController.licenseContractConfirm` |
+| GET | `/api/admin/license/contracts` | 查询授权合同列表（可按 license_key 精查） | `AdminLicenseController.licenseContracts` |
+| GET | `/api/admin/license/contract-signature` | 读取合同签名图片（contract_no，返回 PNG） | `AdminLicenseController.licenseContractSignature` |
 | GET | `/api/admin/chat/conversations` | 会话列表 | `AdminChatController.chatConversations` |
 | GET | `/api/admin/chat/messages` | 消息列表 | `AdminChatController.chatMessages` |
 | GET | `/api/admin/chat/deletions` | 删除记录 | `AdminChatController.chatDeletions` |
@@ -814,6 +820,7 @@ App / 小程序端用长轮询；H5 用 SSE。两者共用同一事件队列。
 | PUT | `/api/admin/chat/settings` | 保存私信设置 | `AdminChatController.chatSaveSettings` |
 | GET | `/api/admin/content-pay/orders` | 内容付费全站订单 | `AdminContentPayController.orders` |
 | GET | `/api/admin/content-pay/columns` | 专栏列表 | `AdminContentPayController.columns` |
+| GET | `/api/admin/content-pay/products` | 内容商品列表（定价回显/编辑） | `AdminContentPayController.products` |
 | POST | `/api/admin/content-pay/product` | 内容定价 upsert | `AdminContentPayController.saveProduct` |
 | POST | `/api/admin/content-pay/column` | 专栏 upsert | `AdminContentPayController.saveColumn` |
 | POST | `/api/admin/content-pay/item` | 专栏条目 upsert | `AdminContentPayController.saveItem` |

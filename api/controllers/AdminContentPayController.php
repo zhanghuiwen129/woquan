@@ -94,6 +94,13 @@ class AdminContentPayController extends AdminController
         return Response::success(null, '删除成功');
     }
 
+    /** 商品列表（定价页回显/编辑） */
+    public function products(Request $request): Response
+    {
+        $this->requireAdmin($request);
+        return Response::success(['list' => Repo::adminProducts()]);
+    }
+
     /** 专栏列表（后台下拉用） */
     public function columns(Request $request): Response
     {

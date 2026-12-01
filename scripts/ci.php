@@ -410,7 +410,12 @@ if ($phpstan === null) {
     $code = run($cmd, $root, $out);
     $errCount = 0;
     if ($out !== '') {
-        $errCount = count(array_filter(preg_split('/\R/', trim($out)) ?: [], static fn($l) => $l !== ''));
+        // Windows 下 --debug 的逐文件进度行是纯路径，只有 "路径:行号:消息" 才是真实错误，
+        // 不能把全部非空行当错误计数（此前误报 221 处，实际仅 5 处）。
+        $errCount = count(array_filter(
+            preg_split('/\R/', trim($out)) ?: [],
+            static fn($l) => preg_match('/:\d+:/', $l) === 1
+        ));
     }
     if ($code === 0) {
         echo "[PASS] PHPStan (level 3) — 无错误\n";

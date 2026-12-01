@@ -47,7 +47,7 @@ class ChatBatchBTest extends \PHPUnit\Framework\TestCase
     public function testMigrationV98AddsIdempotencyColumnAndIndex(): void
     {
         $migration = self::src('api/core/Migration.php');
-        $this->assertStringContainsString('private static int $currentVersion = 106;', $migration);
+        $this->assertStringContainsString('private static int $currentVersion = 107;', $migration);
 
         $batch = '';
         foreach (['1', '2', '3', '4', '5'] as $batchNo) {
@@ -139,6 +139,6 @@ class ChatBatchBTest extends \PHPUnit\Framework\TestCase
         $app = self::src('templates/moments/assets/js/app.js');
         $this->assertStringContainsString('chat.js?v=20261117.3', $app);
         $html = self::src('templates/moments/chat.html');
-        $this->assertStringContainsString('app.js?v=20261117.3', $html);
+        $this->assertStringContainsString('app.js?v=20261129.15', $html);
     }
 }

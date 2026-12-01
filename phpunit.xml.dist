@@ -29,6 +29,11 @@
             <directory>api/tests</directory>
             <exclude>api/tests/Behavior</exclude>
             <exclude>api/tests/MigrationDatabaseTest.php</exclude>
+            <!-- 手工 E2E CLI 脚本（非 PHPUnit TestCase，文件底部 exit(0) 会静默终止整个套件）。
+                 心跳门禁请跑HeartbeatGateTest；需要真实上报联调时显式执行：
+                 HEARTBEAT_E2E=1 php api/tests/HeartbeatReportingQATest.php -->
+            <exclude>api/tests/HeartbeatReportingQATest.php</exclude>
+            <exclude>api/tests/HeartbeatReportingTest.php</exclude>
         </testsuite>
         <testsuite name="behavior">
             <directory>api/tests/Behavior</directory>
