@@ -1,4 +1,4 @@
-# 内联 SQL 收敛规范
+# 我圈 内联 SQL 收敛规范
 
 本规范用于把控制器里的内联 SQL 逐步迁到 `api/core/*Repository.php`，
 让数据访问可复用、可测试、可被门禁约束。内联 SQL 包括两类：`Database::` 直连调用，
