@@ -25,6 +25,7 @@ use Hublog\Core\Watermark;
 use Hublog\Core\Moderation;
 use Hublog\Core\Exception\HublogException;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExtensionInstallService;
 use Hublog\Core\MediaHelper;
 use Hublog\Core\Theme;
 use Hublog\Core\ModuleCatalog;
@@ -175,6 +176,21 @@ class AdminSettingsController extends AdminController
         if (array_key_exists('site_url', $data)) {
             $siteUrl = trim((string)$data['site_url']);
             $data['site_url'] = ($siteUrl !== '' && preg_match('#^https?://[^\s/]+#i', $siteUrl)) ? $siteUrl : '';
+        }
+
+        // V108：active_theme 唯一真源是 settings，但目标必须已安装且契约完整。
+        // 仅在请求显式携带该键时校验，避免误伤「保存其它设置」的批量提交。
+        if (array_key_exists('active_theme', $data)) {
+            $wanted = trim((string)$data['active_theme']);
+            $installed = [];
+            foreach (ExtensionInstallService::list('theme') as $theme) {
+                if (($theme['install_status'] ?? '') === 'installed' && ($theme['valid'] ?? false) === true) {
+                    $installed[(string)($theme['slug'] ?? '')] = true;
+                }
+            }
+            if (!isset($installed[$wanted])) {
+                return Response::error('目标主题未安装或未通过契约校验，无法启用', 422);
+            }
         }
 
         foreach ($data as $key => $value) {

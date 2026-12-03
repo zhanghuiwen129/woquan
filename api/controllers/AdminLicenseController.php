@@ -294,7 +294,7 @@ class AdminLicenseController extends AdminController
                         \Hublog\Core\ContractSyncService::syncPending();
                     }
                 } catch (\Throwable $e) {
-                    error_log('[Contract] markEffective/sync failed: ' . $e->getMessage());
+                    \Hublog\Core\Logger::error('[Contract] markEffective/sync failed: ' . $e->getMessage());
                 }
                 return Response::success($status, '授权激活成功');
             }

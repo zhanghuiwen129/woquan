@@ -1,9 +1,9 @@
 {
     "//": "本文件由 scripts/build-client-endpoints.php 自动生成，请勿手工编辑；改接口请先改 docs/openapi.yaml 再重新生成，否则 CI 会报「清单过期」。",
     "source": "docs/openapi.yaml",
-    "source_sha256": "7b67cb2b18edd94f1d77d959f7f57d50c4a81c21e7a87f2fb787e3f723bb8229",
-    "path_count": 356,
-    "operation_count": 408,
+    "source_sha256": "98bb97c360bfafed5c7b9cf98495c0a6d7711f2b7ce0f9ab74618391481af4dd",
+    "path_count": 365,
+    "operation_count": 417,
     "paths": [
         "/api/activities",
         "/api/activity/detail",
@@ -57,10 +57,15 @@
         "/api/admin/content-pay/item",
         "/api/admin/content-pay/orders",
         "/api/admin/content-pay/product",
+        "/api/admin/content-pay/products",
         "/api/admin/crash-alert-threshold",
         "/api/admin/crash-logs",
         "/api/admin/dashboard",
         "/api/admin/export",
+        "/api/admin/extensions",
+        "/api/admin/extensions/delete",
+        "/api/admin/extensions/install",
+        "/api/admin/extensions/uninstall",
         "/api/admin/featured",
         "/api/admin/featured/toggle",
         "/api/admin/filter-logs",
@@ -68,6 +73,10 @@
         "/api/admin/grant-vip",
         "/api/admin/license",
         "/api/admin/license/activate",
+        "/api/admin/license/contract-confirm",
+        "/api/admin/license/contract-preview",
+        "/api/admin/license/contract-signature",
+        "/api/admin/license/contracts",
         "/api/admin/license/deactivate",
         "/api/admin/license/refresh-hashes",
         "/api/admin/license/save-settings",
@@ -955,6 +964,17 @@
             ]
         },
         {
+            "path": "/api/admin/content-pay/products",
+            "normalized": "/api/admin/content-pay/products",
+            "methods": [
+                "get"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
             "path": "/api/admin/crash-alert-threshold",
             "normalized": "/api/admin/crash-alert-threshold",
             "methods": [
@@ -992,6 +1012,50 @@
             "normalized": "/api/admin/export",
             "methods": [
                 "get"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/extensions",
+            "normalized": "/api/admin/extensions",
+            "methods": [
+                "get"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/extensions/delete",
+            "normalized": "/api/admin/extensions/delete",
+            "methods": [
+                "post"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/extensions/install",
+            "normalized": "/api/admin/extensions/install",
+            "methods": [
+                "post"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/extensions/uninstall",
+            "normalized": "/api/admin/extensions/uninstall",
+            "methods": [
+                "post"
             ],
             "path_params": [],
             "tags": [
@@ -1072,6 +1136,50 @@
             "normalized": "/api/admin/license/activate",
             "methods": [
                 "post"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/license/contract-confirm",
+            "normalized": "/api/admin/license/contract-confirm",
+            "methods": [
+                "post"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/license/contract-preview",
+            "normalized": "/api/admin/license/contract-preview",
+            "methods": [
+                "get"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/license/contract-signature",
+            "normalized": "/api/admin/license/contract-signature",
+            "methods": [
+                "get"
+            ],
+            "path_params": [],
+            "tags": [
+                "管理员"
+            ]
+        },
+        {
+            "path": "/api/admin/license/contracts",
+            "normalized": "/api/admin/license/contracts",
+            "methods": [
+                "get"
             ],
             "path_params": [],
             "tags": [
@@ -2404,7 +2512,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/category/following",
@@ -2413,7 +2523,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/category/status",
@@ -2422,7 +2534,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/chat/conversation",
@@ -3039,7 +3153,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/batch-check",
@@ -3048,7 +3164,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/block",
@@ -3057,7 +3175,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/blocked-check",
@@ -3066,7 +3186,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/blocks",
@@ -3075,7 +3197,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/check",
@@ -3084,7 +3208,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/followers",
@@ -3093,7 +3219,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/following",
@@ -3102,7 +3230,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/stats",
@@ -3111,7 +3241,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/suggest",
@@ -3120,7 +3252,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/follow/unblock",
@@ -3129,7 +3263,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/gallery/albums",
@@ -4097,7 +4233,9 @@
                 "put"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/appeal",
@@ -4106,7 +4244,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/appeals",
@@ -4115,7 +4255,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/check-nickname",
@@ -4124,7 +4266,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/comments",
@@ -4145,7 +4289,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/drafts",
@@ -4154,7 +4300,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/export-data",
@@ -4174,7 +4322,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/likes",
@@ -4195,7 +4345,9 @@
                 "put"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/online",
@@ -4204,7 +4356,9 @@
                 "get"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/phone-code",
@@ -4213,7 +4367,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/phone/verify",
@@ -4222,7 +4378,9 @@
                 "post"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/privacy",
@@ -4232,7 +4390,9 @@
                 "put"
             ],
             "path_params": [],
-            "tags": []
+            "tags": [
+                "关注"
+            ]
         },
         {
             "path": "/api/user/profile",

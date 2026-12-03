@@ -54,11 +54,24 @@ $root = dirname(__DIR__);
  * 的 albums/createAlbum/updateAlbum/deleteAlbum/images/uploadImage/deleteImage/
  * moveImage 八个接口，逐处均有真实 $this->requireUser( 守卫（独立图库属用户私有数据）。
  * 路由层已走 AuthMiddleware，控制器双重确认，逐处复核无误，据此更新为 54。
+ *
+ * V107 同步说明：requireAdmin 实测由 154 增至 159（+5），全部来自授权电子合同 V1
+ * （commit e5e43a4）的真实控制器守卫，逐处复核为 $this->requireAdmin( 调用：
+ *   - AdminContentPayController 7 → 8（+1）：新增 adminProducts() 商品列表后台接口；
+ *   - AdminLicenseContractController 新建文件（+4）：合同列表 / 详情 / 签署回执 / 历史
+ *     四个后台接口各一处；类注释中的「复用 requireAdmin」为说明文字，未计入。
+ * 同批次 AdminLicenseController 的一处改为 `$admin = $this->requireAdmin($request)`
+ * （原守卫行被替换，净变化 0，未纳入增量）。这些路由虽走 /api/admin 组 AdminMiddleware，
+ * 仍按全站后台控制器惯例在方法入口二次确认，属纵深防御，据此更新基线为 159。
+ *
+ * V108 同步说明：requireAdmin 实测由 159 增至 163（+4）—— 新增 AdminExtensionController
+ * 的 list/install/uninstall/delete 四个后台接口，逐处均为 $this->requireAdmin( 守卫；
+ * 四条路由同属 /api/admin 组并再做控制器二次确认，据此更新基线为 163。
  */
 const BASELINE = [
     // V106：GalleryController 8 个接口各 1 处真实 requireUser 守卫，46 → 54
     'requireUser' => 54,
-    'requireAdmin' => 154,
+    'requireAdmin' => 163,
     'Auth::check' => 105,
     'Auth::admin' => 6,
 ];

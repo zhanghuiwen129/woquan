@@ -1,6 +1,6 @@
 <?php
 /**
- * Hublog 增量数据库迁移方法集合 (V98 - V107)
+ * Hublog 增量数据库迁移方法集合 (V98 - V108)
  *
  * 由 api/core/Migration.php 拆分而来，主迁移类 Hublog\Core\Migration
  * 通过 `use MigrationBatchC5` 引入这些方法，旧版本升级时仍按版本号顺序执行；
@@ -1147,5 +1147,165 @@ trait MigrationBatchC5
         }
 
         self::log('V107 完成');
+    }
+
+    // ==================== V108：主题安装状态表 ====================
+
+    /**
+     * V108 —— theme_states：与 plugin_states 对称的主题安装状态表。
+     *
+     * 迁移前所有主题都可选，因此把 Theme::discover() 发现的 id 全部回填 installed，
+     * 保证升级零行为回归；新下载的主题在迁移后默认 not_installed。
+     * 插件只回填「无 plugin.json 的旧式 docblock 插件」且状态表无行者，
+     * manifest 插件的无行状态保持 not_installed（应用中心下载后需手动安装）。
+     *
+     * DDL 与 7 条列补偿语句均为字符串字面量，供迁移契约扫描器抓取；
+     * 所有回填 WHERE NOT EXISTS，绝不覆盖已有状态行；末尾 information_schema 硬自检。
+     */
+    private static function migrate108(): void
+    {
+        self::log('开始 V108：主题安装状态表 theme_states');
+        $db = Database::getInstance();
+
+        $ddl = "CREATE TABLE IF NOT EXISTS `theme_states` (
+            `theme_id`          varchar(64)  NOT NULL COMMENT '主题目录名/theme.json 的 id',
+            `enabled`           tinyint(1)   NOT NULL DEFAULT 1 COMMENT '预留对称字段：主题恒为1；激活以 settings.active_theme 为准',
+            `install_status`    varchar(16)  NOT NULL DEFAULT 'not_installed' COMMENT 'installed / not_installed / failed',
+            `installed_version` varchar(64)  NOT NULL DEFAULT '' COMMENT '安装时 theme.json 的 version',
+            `last_error`        varchar(500) NOT NULL DEFAULT '' COMMENT '最近一次失败原因',
+            `installed_at`      datetime     DEFAULT NULL,
+            `updated_at`        datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`theme_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='主题安装状态（与 plugin_states 对称）'";
+
+        try {
+            $exists = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'theme_states'"
+            );
+            if ($exists === 0) {
+                $db->exec($ddl);
+                self::log('V108：theme_states 表已创建');
+            } else {
+                self::log('V108：theme_states 表已存在，检查并补偿缺失列');
+            }
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V108 theme_states] ' . $e->getMessage());
+            throw $e;
+        }
+
+        // 半残库列自愈：7 个列名同时进入终态契约 REQUIRED_COLUMN_NAMES 自动段。
+        $columnFixes = [
+            ['theme_id', "ALTER TABLE `theme_states` ADD COLUMN `theme_id` varchar(64) NOT NULL DEFAULT '' COMMENT '主题目录名'"],
+            ['enabled', "ALTER TABLE `theme_states` ADD COLUMN `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '预留对称字段'"],
+            ['install_status', "ALTER TABLE `theme_states` ADD COLUMN `install_status` varchar(16) NOT NULL DEFAULT 'not_installed' COMMENT 'installed / not_installed / failed'"],
+            ['installed_version', "ALTER TABLE `theme_states` ADD COLUMN `installed_version` varchar(64) NOT NULL DEFAULT '' COMMENT '安装时版本'"],
+            ['last_error', "ALTER TABLE `theme_states` ADD COLUMN `last_error` varchar(500) NOT NULL DEFAULT '' COMMENT '最近一次失败原因'"],
+            ['installed_at', "ALTER TABLE `theme_states` ADD COLUMN `installed_at` datetime DEFAULT NULL"],
+            ['updated_at', "ALTER TABLE `theme_states` ADD COLUMN `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"],
+        ];
+        foreach ($columnFixes as [$column, $columnDdl]) {
+            try {
+                $hasColumn = (int)Database::fetchColumn(
+                    "SELECT COUNT(*) FROM information_schema.COLUMNS
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'theme_states' AND COLUMN_NAME = ?",
+                    [$column]
+                );
+                if ($hasColumn === 0) {
+                    $db->exec($columnDdl);
+                    self::log("V108：theme_states.{$column} 列已补齐");
+                }
+            } catch (\Throwable $e) {
+                error_log("[Hublog Migration V108 theme_states.{$column}] " . $e->getMessage());
+                throw $e;
+            }
+        }
+
+        // 回填主题：仅插入没有状态行的 id，绝不覆盖管理员已设置的安装状态。
+        try {
+            foreach (Theme::discover() as $theme) {
+                $id = (string)($theme['id'] ?? '');
+                if ($id === '' || preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) !== 1) {
+                    continue;
+                }
+                $hasState = (int)Database::fetchColumn(
+                    'SELECT COUNT(*) FROM `theme_states` WHERE `theme_id` = ?',
+                    [$id]
+                );
+                if ($hasState > 0) {
+                    continue;
+                }
+                Database::insert('theme_states', [
+                    'theme_id' => $id,
+                    'enabled' => 1,
+                    'install_status' => 'installed',
+                    'installed_version' => (string)($theme['version'] ?? ''),
+                    'last_error' => '',
+                    'installed_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V108 backfill themes] ' . $e->getMessage());
+            throw $e;
+        }
+
+        // 回填旧式 docblock 插件：目录无 plugin.json 且 plugin_states 无行才插 installed。
+        try {
+            foreach (glob(Plugin::pluginDir() . '/*/Plugin.php') ?: [] as $entry) {
+                $dir = dirname($entry);
+                if (is_file($dir . '/plugin.json')) {
+                    continue;
+                }
+                $name = basename($dir);
+                if (preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $name) !== 1) {
+                    continue;
+                }
+                $hasState = (int)Database::fetchColumn(
+                    'SELECT COUNT(*) FROM `plugin_states` WHERE `plugin_name` = ?',
+                    [$name]
+                );
+                if ($hasState > 0) {
+                    continue;
+                }
+                $manifest = PluginManifest::fromDir($dir);
+                Database::insert('plugin_states', [
+                    'plugin_name' => $name,
+                    'enabled' => 1,
+                    'install_status' => 'installed',
+                    'installed_version' => $manifest->valid() ? $manifest->version() : '',
+                    'last_error' => '',
+                    'installed_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V108 backfill legacy plugins] ' . $e->getMessage());
+            throw $e;
+        }
+
+        Cache::delete(ThemeStateRepository::CACHE_KEY);
+        Cache::delete(PluginStateRepository::CACHE_KEY);
+
+        // 收尾硬自检：表 + 7 列必须真实存在，缺失绝不推进版本号。
+        try {
+            $tables = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'theme_states'"
+            );
+            $columns = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'theme_states'"
+            );
+            if ($tables !== 1 || $columns !== 7) {
+                throw new \RuntimeException(
+                    'V108 自检失败，缺失: ' . ($tables !== 1 ? 'theme_states 表 ' : '') . '7 个字段'
+                );
+            }
+            self::log('V108 verify：theme_states 表与 7 个字段均已就绪');
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V108 verify] ' . $e->getMessage());
+            throw $e;
+        }
+
+        self::log('V108 完成');
     }
 }

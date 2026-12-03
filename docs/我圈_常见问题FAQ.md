@@ -73,7 +73,7 @@ token 从 `X-CSRF-Token` 头或 `csrf_token` 参数读取，有效期 3600 秒�
 两者都把任务入队，由 `POST /api/cron/jobs` 在独立请求中消费。未配置该 cron 时静默失效，不会报错。
 
 **Q：cron 请求返回 403？**
-核对后台「站点设置」的 `cron_secret` 与请求头 `X-Cron-Token`（或请求体 `secret`）是否一致。留空即关闭外部调度入口。五个 cron 路径已在 CSRF 白名单内。
+核对后台「系统设置」的 `cron_secret` 与请求头 `X-Cron-Token`（或请求体 `secret`）是否一致。留空即关闭外部调度入口。七个 cron 路径（`scheduled` / `badges` / `jobs` / `archive` / `circle-subscribes` / `license-heartbeat` / `vip-expire`）已在 CSRF 白名单内。
 
 ## 移动端
 

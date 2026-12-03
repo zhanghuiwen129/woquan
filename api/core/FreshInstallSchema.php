@@ -2,7 +2,7 @@
 /**
  * 全新安装终态 DDL 基线 —— 由 scripts/build_fresh_schema.php 从终态库生成，勿手工编辑。
  *
- * 用途：install.php 的全新安装路径一次性建出全部 88 张表，
+ * 用途：install.php 的全新安装路径一次性建出全部 90 张表，
  *      不再循环执行 66 个 migrateNN（它们在大数据字典服务器上会发出上百次
  *      information_schema 探测，实测占安装耗时 90%）。
  *
@@ -18,7 +18,7 @@ namespace Hublog\Core;
 final class FreshInstallSchema
 {
     /** 基线对应的 schema 版本，必须与 Migration::$currentVersion 一致 */
-    public const SCHEMA_VERSION = 107;
+    public const SCHEMA_VERSION = 108;
 
     /** @var array<string,string> 表名 => CREATE TABLE IF NOT EXISTS 语句 */
     public const STATEMENTS = array (
@@ -1255,6 +1255,16 @@ final class FreshInstallSchema
       UNIQUE KEY `uk_teams_post` (`post_id`),
       KEY `idx_teams_post` (`post_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'组队帖\'',
+      'theme_states' => 'CREATE TABLE IF NOT EXISTS `theme_states` (
+      `theme_id` varchar(64) NOT NULL COMMENT \'主题目录名/theme.json 的 id\',
+      `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT \'预留对称字段：主题恒为1；激活以 settings.active_theme 为准\',
+      `install_status` varchar(16) NOT NULL DEFAULT \'not_installed\' COMMENT \'installed / not_installed / failed\',
+      `installed_version` varchar(64) NOT NULL DEFAULT \'\' COMMENT \'安装时 theme.json 的 version\',
+      `last_error` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'最近一次失败原因\',
+      `installed_at` datetime DEFAULT NULL,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`theme_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'主题安装状态（与 plugin_states 对称）\'',
       'topics' => 'CREATE TABLE IF NOT EXISTS `topics` (
       `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
       `name` varchar(100) NOT NULL COMMENT \'话题名称\',

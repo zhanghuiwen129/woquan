@@ -39,7 +39,7 @@ final class ContractSyncService
         try {
             $rows = ContractRepository::listPending();
         } catch (\Throwable $e) {
-            error_log('[ContractSync] listPending failed: ' . $e->getMessage());
+            Logger::error('[ContractSync] listPending failed: ' . $e->getMessage());
             return $result;
         }
 
@@ -178,7 +178,7 @@ final class ContractSyncService
             ContractRepository::markArchived((int)$row['id'], (string)json_encode($json, JSON_UNESCAPED_UNICODE));
             return true;
         } catch (\Throwable $e) {
-            error_log('[ContractSync] syncOne failed: ' . $e->getMessage());
+            Logger::error('[ContractSync] syncOne failed: ' . $e->getMessage());
             try {
                 if (!empty($row['id'])) {
                     ContractRepository::markSyncFailed((int)$row['id']);

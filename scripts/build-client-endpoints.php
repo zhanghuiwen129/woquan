@@ -36,7 +36,8 @@ final class ClientEndpointManifestBuilder
         $current = null;
         $method = null;
 
-        foreach (preg_split('/\R/', $yaml) ?: [] as $line) {
+        // /u 必须保留：UTF-8 汉字内含 0x85（NEL），无 u 时 \R 会把「关」等字误判成换行。
+        foreach (preg_split('/\R/u', $yaml) ?: [] as $line) {
             if (preg_match('/^paths:[ \t]*(?:#.*)?$/', $line)) {
                 $inPaths = true;
                 continue;

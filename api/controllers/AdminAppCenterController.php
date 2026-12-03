@@ -14,6 +14,7 @@ use Hublog\Core\AppCenterClient;
 use Hublog\Core\AppCenterClientException;
 use Hublog\Core\AppCenterInstaller;
 use Hublog\Core\AppCenterStore;
+use Hublog\Core\ExtensionInstallService;
 use Hublog\Core\SettingsRepository;
 use Hublog\Core\Plugin;
 use Hublog\Core\Request;
@@ -170,20 +171,28 @@ class AdminAppCenterController extends AdminController
             $detail = $client->appDetail($appId);
             $app = is_array($detail['app'] ?? null) ? $detail['app'] : $detail;
             $version = $request->getString('version');
-            $downloaded = $client->download($appId, $version);
-            $result = AppCenterInstaller::install(
-                $app,
-                $downloaded['body'],
-                $downloaded['hash']
-            );
-            // 上报已安装版本（version_id 用详情里的当前版本 id，取不到用 0=最新）
+            $downloaded = $client->downloadToTemp($appId, $version);
+            // 应用中心只负责下载/校验/部署到 plugins/ 或 templates/，绝不调用 PluginLifecycle：
+            // 安装状态由「主题插件」页的 /admin/extensions/install 显式触发（V108 决策 2）。
             try {
-                $versionId = (int)($app['current_version_id'] ?? $app['version_id'] ?? 0);
-                $client->markInstalled($appId, $versionId);
-            } catch (AppCenterClientException $ignore) {
-                // 上报失败不影响本地安装成功
+                $result = AppCenterInstaller::install(
+                    $app,
+                    $downloaded['file'],
+                    $downloaded['headers']
+                );
+                // 上报已安装版本（version_id 用详情里的当前版本 id，取不到用 0=最新）
+                try {
+                    $versionId = (int)($app['current_version_id'] ?? $app['version_id'] ?? 0);
+                    $client->markInstalled($appId, $versionId);
+                } catch (AppCenterClientException $ignore) {
+                    // 上报失败不影响本地安装成功
+                }
+                $result['needs_install'] = true;
+                return Response::success($result, '下载完成，请到「主题插件」页安装后生效');
+            } finally {
+                // 流式下载产生的 .part 无条件清理：安装成功、验签失败、超限都不得残留。
+                @unlink($downloaded['file']);
             }
-            return Response::success($result, '安装成功');
         } catch (AppCenterClientException $e) {
             return $this->clientError($e);
         } catch (\RuntimeException $e) {
@@ -290,21 +299,30 @@ class AdminAppCenterController extends AdminController
         }
     }
 
-    /** 卸载（删除前自动备份）。 */
+    /**
+     * 卸载（deprecated alias，V108）。
+     *
+     * 保留路由兼容老调用，但语义已与 /admin/extensions/delete 统一：彻底删除目录/记录/基线。
+     * 老调用没有 confirm_text，这里以 slug 兜底；fail-closed 仍由统一服务保证。
+     */
     public function uninstall(Request $request): Response
     {
         $this->requireAdmin($request);
-        $type = $request->getString('type');
-        $slug = $request->getString('slug');
+        $type = trim($request->getString('type'));
+        $slug = trim($request->getString('slug'));
         if (!in_array($type, ['plugin', 'theme'], true) || $slug === '') {
             return Response::error('参数不合法', 400);
         }
+        $confirmText = trim($request->getString('confirm_text'));
         try {
-            return Response::success(AppCenterInstaller::uninstall($type, $slug), '已卸载');
-        } catch (AppCenterClientException $e) {
-            return Response::error($e->getMessage(), $e->getCode() ?: 400);
-        } catch (\RuntimeException $e) {
-            return Response::error('卸载失败：' . $e->getMessage(), 500);
+            $result = ExtensionInstallService::delete($type, $slug, $confirmText === '' ? $slug : $confirmText);
+            return Response::success($result, '已删除（旧入口已废弃，请改用 /admin/extensions/delete）');
+        } catch (\Throwable $e) {
+            $code = (int)$e->getCode();
+            if (!in_array($code, [400, 403, 404, 409, 500], true)) {
+                $code = 500;
+            }
+            return Response::error($e->getMessage(), $code);
         }
     }
 
@@ -373,7 +391,18 @@ class AdminAppCenterController extends AdminController
     private function clientError(AppCenterClientException $e): Response
     {
         $code = $e->getCode();
-        $httpCode = in_array($code, [401, 402, 403, 404], true) ? $code : 502;
+        if (in_array($code, [401, 402, 403, 404, 422], true)) {
+            // 422 同时覆盖 hash 不匹配与 manifest 交叉校验不一致。
+            $httpCode = $code;
+        } elseif ($code === 426) {
+            $httpCode = 413; // 超限：下载 20MB / 条目 5000 / 单文件 20MB
+        } elseif (in_array($code, [427, 428], true)) {
+            $httpCode = 422; // 包内容被拒：manifest 不一致 / lint / 钩子白名单
+        } elseif ($code === 429) {
+            $httpCode = 500; // 切换失败或回滚失败：服务端状态异常
+        } else {
+            $httpCode = 502; // 421/423/424/425 等签名类失败统一上游错误
+        }
         $msg = $code === 402
             ? '该应用需要先购买并激活授权'
             : $e->getMessage();

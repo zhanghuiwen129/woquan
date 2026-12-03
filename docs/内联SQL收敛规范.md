@@ -25,7 +25,7 @@
   Activity/AdminActivities/Category/AdminCategory/Search/AdminFinance/AdminPoints/AdminStats/
   AdminBatch/AdminModeration/PostModerationTrait/Metrics/Health/Job/AdminUpgrade/AdminCrash/
   AdminAppVersion/AdminAttachment/AdminFriendLink/PostSettingsTrait/AdminAi/AdminLicense/Location）
-  均已降到 0，并以 0 为严格上限。原计划批次文件均已收敛到 0 并纳入严格上限；扩展闭环等新增文件（如 ContentPayController、AdminPluginController）仍在警戒线模式，未纳入严格上限。
+  均已降到 0，并以 0 为严格上限。原计划批次文件与后续新增的 `ContentPayController` 均已收敛到 0 并纳入严格上限；未列入严格上限的新文件走 60 次警戒线（仅报告、不阻断）。
 
 ## 2. 何时该抽 Repository
 
@@ -165,9 +165,9 @@ php scripts/check-inline-sql.php --json   # JSON，便于后续接入流水线
 5. `php -l` 校验改动文件；运行门禁脚本确认严格上限未破。
 6. 用门禁的 invocation count 对比迁移前后，确认只减不增。
 
-## 9. 剩余高重复文件分批清单
+## 9. 分批收敛结果（已完成）
 
-按门禁脚本当前扫描结果（调用数降序）排列。已完成示范的 CircleController 单列。
+按门禁脚本扫描结果（调用数降序）排列。已完成示范的 CircleController 单列。
 
 | 批次 | 文件 | 当前调用数 | 建议动作 |
 | --- | --- | --- | --- |
