@@ -5,7 +5,7 @@ info:
   description: |
     woquan 轻量级多用户朋友圈博客系统 API 规范。
 
-    > 本文档与 `docs/API_接口手册.md` 均按 `api/routes.php`（当前 416 条路由）逐条对齐。
+    > 本文档与 `docs/API_接口手册.md` 均按 `api/routes.php`（当前 432 条路由）逐条对齐。
 
     ## 认证方式
     - JWT Bearer Token：登录后所有需鉴权接口需在 `Authorization` 头携带 `Bearer {token}`
@@ -3796,6 +3796,110 @@ paths:
       responses:
         '200':
           description: 主题列表成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/admin/extensions:
+    get:
+      tags: [管理员]
+      summary: 主题插件统一列表（V108）
+      description: type=theme|plugin 可选；不传返回两类。install_status 为 installed/not_installed/failed，deletable 仅应用中心下载的扩展为 true。
+      security: [BearerAuth: [], CsrfToken: []]
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [theme, plugin]
+      responses:
+        '200':
+          description: 统一列表成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/admin/extensions/install:
+    post:
+      tags: [管理员]
+      summary: 安装主题或插件（V108）
+      description: 主题需清单与契约合法；插件经 PluginLifecycle 安装。失败按 400/404/422/500 分类返回。
+      security: [BearerAuth: [], CsrfToken: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, slug]
+              properties:
+                type:
+                  type: string
+                  enum: [theme, plugin]
+                slug:
+                  type: string
+      responses:
+        '200':
+          description: 安装成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/admin/extensions/uninstall:
+    post:
+      tags: [管理员]
+      summary: 卸载主题或插件（V108，留文件）
+      description: 写 not_installed 并保留 installed_version，不删文件不删表；当前 active 主题返回 409。
+      security: [BearerAuth: [], CsrfToken: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, slug]
+              properties:
+                type:
+                  type: string
+                  enum: [theme, plugin]
+                slug:
+                  type: string
+      responses:
+        '200':
+          description: 卸载成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/admin/extensions/delete:
+    post:
+      tags: [管理员]
+      summary: 删除应用中心扩展（V108，彻底删文件）
+      description: fail-closed 双闸：仅 AppCenterStore 有记录且 confirm_text === slug 才允许；内置扩展 403，active 主题 409。
+      security: [BearerAuth: [], CsrfToken: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, slug, confirm_text]
+              properties:
+                type:
+                  type: string
+                  enum: [theme, plugin]
+                slug:
+                  type: string
+                confirm_text:
+                  type: string
+      responses:
+        '200':
+          description: 删除成功（备份路径见 data.backup）
           content:
             application/json:
               schema:

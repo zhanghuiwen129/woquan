@@ -9,7 +9,8 @@
  * 签名串 = METHOD + "\n" + PATH + "\n" + TIMESTAMP + "\n" + NONCE + "\n" + sha256(canonical(params))
  * SIGNATURE = base64url( HMAC_SHA256(site_secret, 签名串) )
  *
- * 本类只负责「怎么请求」，配置读取/持久化在 AppCenterStore，装包在 AppCenterInstaller。
+ * 本类只负责「怎么请求」，配置读取/持久化在 AppCenterStore，装包在 AppCenterInstaller；
+ * 流式下载实现已拆到 AppCenterDownloader，对外仍由 downloadToTemp() 提供。
  */
 
 declare(strict_types=1);
@@ -20,6 +21,9 @@ class AppCenterClient
 {
     /** 签名允许的时间偏差（秒），需与中心 SIGN_TTL 一致。 */
     public const SIGN_TTL = 300;
+
+    /** 下载响应体硬上限：20MB（超限即中断并清理 .part）。 */
+    public const MAX_DOWNLOAD_SIZE = 20971520;
 
     private string $apiBase;
     private string $siteKey;
@@ -122,13 +126,17 @@ class AppCenterClient
     }
 
     /**
-     * 下载应用包二进制。返回 ['body' => string, 'hash' => string]。
-     * 成功为 zip 二进制；失败抛 AppCenterClientException（402=未授权）。
+     * 流式下载应用包到临时文件，返回 ['file','hash','headers','size']。
+     *
+     * 实现见 AppCenterDownloader：不在内存里攒整包，HEADERFUNCTION 预检 Content-Length，
+     * WRITEFUNCTION 累加超限中断；失败路径自动清理 .part。
+     * 调用方（控制器）仍需在 finally 中删除返回的 file。
+     * 失败抛 AppCenterClientException（402=未授权，426=超限）。
      */
-    public function download(int $appId, string $version = ''): array
+    public function downloadToTemp(int $appId, string $version = ''): array
     {
         $params = $version !== '' ? ['version' => $version] : [];
-        return $this->callRaw('/api/client/apps/' . $appId . '/download', $params);
+        return $this->requestDownload('/api/client/apps/' . $appId . '/download', $params);
     }
 
     // ==================== 传输层 ====================
@@ -157,12 +165,21 @@ class AppCenterClient
         return is_array($data) ? $data : [];
     }
 
-    /** 二进制下载调用，返回原始响应体与 sha256 响应头。 */
-    private function callRaw(string $path, array $params): array
+    /**
+     * 流式下载私有入口：保留方法名以维持原有调用结构，实现委托给拆分出的下载器。
+     *
+     * @param array<string,mixed> $params
+     * @return array{file:string,hash:string,headers:array<string,string>,size:int}
+     */
+    private function requestDownload(string $path, array $params): array
     {
-        $result = $this->request('GET', $path, $params, true, true);
-        $hash = strtolower(trim((string)($result['headers']['X-Package-Hash'] ?? '')));
-        return ['body' => $result['body'], 'hash' => $hash];
+        return $this->downloader()->download($path, $params);
+    }
+
+    /** 用本站凭据构造下载器，签名算法仍复用 self::sign。 */
+    private function downloader(): AppCenterDownloader
+    {
+        return new AppCenterDownloader($this->apiBase, $this->siteKey, $this->siteSecret, $this->timeout);
     }
 
     /**

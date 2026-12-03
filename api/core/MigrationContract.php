@@ -20,7 +20,7 @@
  * （migrate92 的 DDL 被 catch 吞掉）用前三个维度查不出来，而它直接决定
  * 重复支付回调会不会重复入账。见 REQUIRED_UNIQUE_INDEXES。
  *
- * 生成依据：89 张表 / 91 个列名
+ * 生成依据：90 张表 / 95 个列名
  * 已排除被 DROP 的表：checkins
  */
 
@@ -112,6 +112,7 @@ final class MigrationContract
         'shop_products',
         'team_members',
         'teams',
+        'theme_states',
         'topics',
         'uploads',
         'user_actions',
@@ -155,11 +156,13 @@ final class MigrationContract
         'dm_key',
         'email_verified',
         'embedding',
+        'enabled',
         'expires_at',
         'file_hash',
         'image',
         'images',
         'install_status',
+        'installed_at',
         'installed_version',
         'is_ai',
         'is_anonymous',
@@ -209,8 +212,10 @@ final class MigrationContract
         'status',
         'summary',
         'tags',
+        'theme_id',
         'title',
         'token_version',
+        'updated_at',
         'valid_days',
         'videos',
         'view_count',
@@ -297,6 +302,8 @@ final class MigrationContract
         ['plugin_states', 'plugin_name'],
         ['plugin_configs', 'plugin_name'],
         ['pages', 'slug'],
+        // V108 主题安装状态：install_status 在 plugin_states 已有同名列，必须精确落到 theme_states。
+        ['theme_states', 'install_status'],
         // V102 队列优先级：ADD COLUMN 自动列名段为「全库同名即放行」，需精确落到 jobs。
         ['jobs', 'priority'],
     ];

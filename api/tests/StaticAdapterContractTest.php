@@ -70,7 +70,8 @@ final class StaticAdapterContractTest extends TestCase
         'api/core/MigrationBatchC2.php' => '6300c1c6b21ca11ba094df173024efacd6b93586',
         'api/core/MigrationBatchC3.php' => '59f24a19f575d2688bf53748db2c93349ed21b07',
         'api/core/MigrationBatchC4.php' => '40064e658f119ad2b5bd60353e3b1295f346eff0',
-        'api/core/MigrationBatchC5.php' => '0514f7fb242929b958313a3643b31e7f53f71ba1',
+        // V108：新增 migrate108()（theme_states 建表 + 幂等回填），本轮有意修改，重冻哈希。
+        'api/core/MigrationBatchC5.php' => 'de739188201219d8aac65d30a22931ab01ba2a7c',
     ];
 
     public function testAutoloadExposesBothInterfacesAndBothAdapters(): void
@@ -128,9 +129,11 @@ final class StaticAdapterContractTest extends TestCase
 
     public function testStaticCallSitesRemainFrozen(): void
     {
+        // V108：新增 ThemeStateRepository / ExtensionInstallService / AdminExtensionController
+        // 与 migrate108 内的调用点，计数按本轮新增调用重冻（人工评审过）。
         $needles = [
-            'Database' . '::' => 2011,
-            'Cache' . '::' => 419,
+            'Database' . '::' => 2026,
+            'Cache' . '::' => 424,
         ];
         $counts = array_fill_keys(array_keys($needles), 0);
         $iterator = new RecursiveIteratorIterator(

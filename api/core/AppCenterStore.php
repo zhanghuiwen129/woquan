@@ -50,12 +50,22 @@ class AppCenterStore
 
     // ==================== 配置 ====================
 
+    /** 默认中心 API 地址：把历史 admin.php 后台入口规范化为 api.php。 */
+    private static function defaultApi(): string
+    {
+        $url = defined('APP_CENTER_URL') ? (string)APP_CENTER_URL : '';
+        if ($url === '') {
+            return '';
+        }
+        return preg_replace('#/admin\.php$#', '/api.php', $url) ?? $url;
+    }
+
     /** 对外输出的配置（site_secret 掩码，不泄露）。 */
     public static function config(): array
     {
         $secret = self::get(self::K_SECRET);
         return [
-            'api' => self::get(self::K_API, defined('APP_CENTER_URL') ? APP_CENTER_URL : ''),
+            'api' => self::get(self::K_API, self::defaultApi()),
             'site_key' => self::get(self::K_KEY),
             'site_name' => self::get(self::K_NAME),
             'site_secret_masked' => $secret !== '' ? substr($secret, 0, 6) . '****' . substr($secret, -4) : '',
@@ -96,9 +106,9 @@ class AppCenterStore
     public static function client(): AppCenterClient
     {
         $api = self::get(self::K_API, '');
-        if ($api === '' && defined('APP_CENTER_URL')) {
-            // APP_CENTER_URL 默认指向 admin.php；推导 api.php 作为兜底
-            $api = preg_replace('#/admin\.php$#', '/api.php', APP_CENTER_URL) ?? APP_CENTER_URL;
+        if ($api === '') {
+            // 保持原有行为：仅未显式配置地址时才回退到默认中心 API。
+            $api = self::defaultApi();
         }
         return new AppCenterClient(
             $api,
@@ -144,7 +154,12 @@ class AppCenterStore
         }
     }
 
-    /** 记录一次安装/更新。 */
+    /**
+     * 记录一次安装/更新。
+     *
+     * 新增签名溯源字段：key_id / sign_verified / signed_at。
+     * 只存 keyId 与布尔状态，绝不落公钥/私钥内容；对外 config() 仍掩码 site_secret。
+     */
     public static function recordInstall(string $type, string $slug, array $info): void
     {
         $installs = self::installs();
@@ -152,6 +167,9 @@ class AppCenterStore
             'type' => $type,
             'slug' => $slug,
             'installed_at' => date('Y-m-d H:i:s'),
+            'key_id' => (string)($info['key_id'] ?? ''),
+            'sign_verified' => !empty($info['sign_verified']),
+            'signed_at' => (int)($info['signed_at'] ?? 0),
         ]);
         self::saveInstalls($installs);
     }

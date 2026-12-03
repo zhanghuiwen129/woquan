@@ -105,9 +105,24 @@ if (!APP_DEBUG) {
     ini_set('display_errors', '1');
 }
 
-// 应用中心后台地址（Dz 式在线安装入口）。按需修改；置为空字符串可隐藏入口。
+// 应用中心 API 地址：默认生产应用中心地址，后台「设置与校验」会自动预填。
+// 按需修改（连接其它中心时改为对应的 /api.php 地址）；置为空字符串可隐藏入口。
 if (!defined('APP_CENTER_URL')) {
-    define('APP_CENTER_URL', 'http://127.0.0.1:8080/admin.php');
+    define('APP_CENTER_URL', 'https://addon.woquan.com.cn/api.php');
 }
+
+// 应用中心包下载验签（响应签名，与 /api/client/* 请求签名互相独立）：
+// required=默认且未配置等价于 required：缺失/格式错/验签失败/未内置公钥一律拒绝安装；
+// permissive=仅供灰度回退时显式配置（老中心无签名字段放行，但有签名必验）。
+// defined('APP_CENTER_SIGN_MODE') || define('APP_CENTER_SIGN_MODE', 'required');
+
+// 公钥随发行版内置在 bootstrap.php::bootstrapDefaults() 的 APP_CENTER_PUBLIC_KEYS，
+// 绝不通过注册接口下发。本地自建中心可在这里覆盖（keyId => PEM），请勿提交真实私钥。
+// defined('APP_CENTER_PUBLIC_KEYS') || define('APP_CENTER_PUBLIC_KEYS', [
+//     'your-key-id' => "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n",
+// ]);
+
+// 允许应用清单声明的钩子白名单（默认清单见 bootstrap.php::bootstrapDefaults()，含 routes_register）。
+// defined('APP_CENTER_ALLOWED_HOOKS') || define('APP_CENTER_ALLOWED_HOOKS', ['routes_register', 'post_created']);
 
 date_default_timezone_set(TIMEZONE);

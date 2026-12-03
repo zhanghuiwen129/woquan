@@ -14,7 +14,7 @@
  * 本文件从上到下依次是：
  *   ① 迁移调度核心（run / GET_LOCK 互斥 / 版本读写 / 关键表与字段校验）
  *   ② buildFullSchema()：全新安装的基础建表 + 默认数据（约 500 行，单独一大块，只到 V35）
- *   ③ 增量迁移 migrate26 ~ migrate107（老库升级按版本号顺序逐个执行）
+ *   ③ 增量迁移 migrate26 ~ migrate108（老库升级按版本号顺序逐个执行）
  *      —— 已拆分到 trait，降低单文件体积：
  *         · MigrationBatchA.php：migrate26 ~ migrate45
  *         · MigrationBatchB.php：migrate46 ~ migrate65 + backfillPostTagsFromContent / markExistingPollPosts
@@ -22,7 +22,7 @@
  *         · MigrationBatchC2.php：migrate74 ~ migrate81
  *         · MigrationBatchC3.php：migrate82 ~ migrate89
  *         · MigrationBatchC4.php：migrate90 ~ migrate97
- *         · MigrationBatchC5.php：migrate98 ~ migrate107（批次 C 合计 migrate66 ~ migrate107）
+ *         · MigrationBatchC5.php：migrate98 ~ migrate108（批次 C 合计 migrate66 ~ migrate108）
  *         主类通过 `use MigrationBatchA, MigrationBatchB, MigrationBatchC1, MigrationBatchC2, MigrationBatchC3, MigrationBatchC4, MigrationBatchC5` 引入，编译期展平进主类，零行为差异。
  *   ④ 辅助方法（now() / log() 等）
  * V1~V25 的历史迁移在 MigrationHistory.php（trait），通过 `use MigrationHistory` 引入。
@@ -98,7 +98,8 @@ class Migration
     // V105: jobs 任务队列优先级（priority）+ 死信状态（status='dead_letter'）
     // V106: 独立图库两表（gallery_albums 相册分组 + gallery_images 图片）
     // V107: 授权电子合同表 license_contracts（合同号/双状态/不可变快照/手写签名证据）
-    private static int $currentVersion = 107;
+    // V108: 主题安装状态表 theme_states（与 plugin_states 对称，装/卸/删改造）
+    private static int $currentVersion = 108;
     private static bool $checked = false;
     /** 全新安装快速路径同请求只跑一次（install.php 只调用一次，这里防重放） */
     private static bool $freshChecked = false;
@@ -308,9 +309,9 @@ class Migration
      * 实测占安装耗时 90%（18 秒里 16.6 秒）。
      *
      * 新流程：
-     *   ① 一次性执行终态 DDL 基线（85 张表，CREATE TABLE IF NOT EXISTS，无数据）；
+     *   ① 一次性执行终态 DDL 基线（90 张表，CREATE TABLE IF NOT EXISTS，无数据）；
      *   ② 补基础种子（V1~V35 默认 settings + ai_assistant），与老路径共用 seedFreshBase()；
-     *   ③ 开启元数据快照后补跑 migrate36~101 —— 这一步只为写种子数据（V36+ 的
+     *   ③ 开启元数据快照后补跑 migrate36~108 —— 这一步只为写种子数据（V36+ 的
      *      settings / 徽章 / 插件协议等散落在各 migrateNN 里，保持代码单一数据源），
      *      所有「对象已存在就跳过 DDL」的判断都被快照在内存里回答；
      *   ④ 终态契约自检（表 / 列 / 幂等唯一键）+ 写入版本号。
@@ -348,7 +349,7 @@ class Migration
         self::seedFreshBase();
         self::benchMark('base_seeded');
 
-        // ③ 补跑增量迁移拿 V36+ 种子（当前到 migrate102）。快照在终态 DDL 之后拍，
+        // ③ 补跑增量迁移拿 V36+ 种子（当前到 migrate108）。快照在终态 DDL 之后拍，
         //    迁移里「表/列/索引已存在」的探测几乎全部内存命中，只剩真实种子 INSERT。
         Database::enableSchemaSnapshot();
         try {

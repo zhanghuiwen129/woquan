@@ -651,4 +651,10 @@ $router->group('/api/admin', function ($router) {
     $router->get('/appcenter/verify', [Hublog\Controllers\AdminAppCenterController::class, 'verify']);
     $router->get('/appcenter/baselines', [Hublog\Controllers\AdminAppCenterController::class, 'baselineList']);
     $router->post('/appcenter/baseline/delete', [Hublog\Controllers\AdminAppCenterController::class, 'deleteBaseline']);
+
+    // V108：主题 / 插件 安装·卸载·删除统一入口（应用中心只下载，不安装）
+    $router->get('/extensions', [Hublog\Controllers\AdminExtensionController::class, 'list']);
+    $router->post('/extensions/install', [Hublog\Controllers\AdminExtensionController::class, 'install']);
+    $router->post('/extensions/uninstall', [Hublog\Controllers\AdminExtensionController::class, 'uninstall']);
+    $router->post('/extensions/delete', [Hublog\Controllers\AdminExtensionController::class, 'delete']);
 }, ['RateLimitMiddleware', 'AuthMiddleware', 'CsrfMiddleware', 'AdminMiddleware', 'LicenseMiddleware']);

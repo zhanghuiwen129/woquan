@@ -1,6 +1,6 @@
 # 我圈 API 接口手册
 
-> 路由真源：`api/routes.php`（当前 416 条）。本文档与 `openapi.yaml` 均按该文件逐条对齐，新增接口后需同步更新两份文档。
+> 路由真源：`api/routes.php`（当前 432 条）。本文档与 `openapi.yaml` 均按该文件逐条对齐，新增接口后需同步更新两份文档。
 
 ## 1 接入
 
@@ -501,11 +501,13 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | 方法 | 路径 | 权限 | 主要参数 | data |
 | --- | --- | --- | --- | --- |
 | GET | `/health` | 公开 | — | 健康检查（无限流、无鉴权） |
+| GET | `/api/health` | 公开 | — | 同上，兼容 PATH_INFO / 伪静态路径（两处注册，实现相同） |
 | GET | `/sitemap.xml` | 公开 | — | XML，非 JSON |
 | GET | `/robots.txt` | 公开 | — | 文本，非 JSON |
 | POST | `/api/cron/scheduled` | 系统 | `secret` 或 `X-Cron-Token` | 定时发布结果 |
 | POST | `/api/cron/badges` | 系统 | `secret` 或 `X-Cron-Token` | 徽章扫描结果 |
 | POST | `/api/cron/jobs` | 系统 | `secret` 或 `X-Cron-Token` | 异步任务结果 |
+| POST | `/api/cron/circle-subscribes` | 系统 | `secret` 或 `X-Cron-Token` | 付费圈子订阅到期清退结果 |
 | POST | `/api/cron/license-heartbeat` | 系统 | `secret` 或 `X-Cron-Token` | `{reported:bool}`，主动触发一次授权统计心跳上报 |
 | POST | `/api/cron/vip-expire` | 系统 | `secret` 或 `X-Cron-Token`、`limit` | `{scanned,downgraded,failed}`，VIP 到期批量降级（读时兜底保留；无 HTTP cron 可用 `php bin/expire-vip.php`） |
 | GET | `/api/cron/jobs/status` | 系统 | — | 队列状态 |
@@ -520,6 +522,7 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | GET | `/api/category/status` | 登录 | — | 分类频道关注状态 |
 | POST | `/api/category/follow` | 登录 | — | 关注结果 |
 | GET | `/api/metrics` | 系统 | `?token=` / `X-Metrics-Token` / Bearer | Prometheus 指标（密钥也可经 `?token=` 传入，access 日志会脱敏该参数） |
+| GET | `/metrics` | 系统 | 同上 | 同上；兼容 nginx `location = /metrics` 直转 `api/index.php` 的场景 |
 | POST | `/api/cron/archive` | 系统 | `secret` 或 `X-Cron-Token` | 归档结果 |
 
 ### 6.15 内容付费（单篇买断 / 专栏订阅）
@@ -573,6 +576,19 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 
 插件机制（清单声明、建表、配置隔离、生命周期与后台受控加载）说明见 `docs/插件开发说明书.md`。
 
+#### 6.16.4 主题 / 插件 安装·卸载·删除（V108 统一入口）
+
+`type` 仅接受 `theme` / `plugin`（单数）；`slug` 为主题 id 或插件目录名，匹配 `^[A-Za-z0-9_-]{1,64}$`。应用中心只负责下载部署，安装必须走本组接口。
+
+| 方法 | 路径 | 权限 | 主要参数 | data |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/extensions` | 管理员 | `type?` | `{items:[{type,slug,title,version,description,install_status,installed_version,enabled,active,valid,managed,deletable,issues,last_error}]}`；不传 `type` 返回两类；读状态失败 fail-close 为 `not_installed` |
+| POST | `/api/admin/extensions/install` | 管理员 | `type*`、`slug*` | `{type,slug,install_status:'installed',installed_version,applied?}`；400 参数非法、404 目录不存在、422 主题清单/契约不合法、500 生命周期失败（带 `reason`） |
+| POST | `/api/admin/extensions/uninstall` | 管理员 | `type*`、`slug*` | `{type,slug,install_status:'not_installed',enabled:false,data_kept:true}`；留文件、留表、保留 `installed_version`；当前 active 主题 → 409 |
+| POST | `/api/admin/extensions/delete` | 管理员 | `type*`、`slug*`、`confirm_text*` | `{type,slug,removed:true,backup}`；`confirm_text` 必须等于 `slug`；仅应用中心下载的扩展可删，内置扩展 403；当前 active 主题 409 |
+
+删除为 fail-closed 双闸：先查 `AppCenterStore::install(type,slug) !== null`，再校验 `confirm_text === slug`；删除前统一走卸载归状态，`AppCenterInstaller::uninstall()` 负责备份 + 删目录 + 删安装记录 + 删基线，最后删除状态行。`POST /api/admin/appcenter/uninstall` 保留为 deprecated alias，委托同一服务。
+
 ### 6.17 授权统计上报（心跳通道）
 
 站点安装完成及日常请求（后台每次、前台每 5 分钟门控）会检查 `settings.license_heartbeat_last_at`，超过 `settings.license_report_interval`（默认 21600 秒）或首次安装 pending 时，经 `Cache::withLock('license_heartbeat_report')` 双重检查后补发一次。上报在响应发出后执行（PHP-FPM 先 `fastcgi_finish_request()`），失败静默、不阻断任何功能。
@@ -605,6 +621,21 @@ sender{id, username, nickname, avatar, vip_level, avatar_frame}, created_at
 | `signature` | string(64 hex) | 是 | HMAC-SHA256 小写 hex，签名串为 `POST\n/remote_verify.php\n{timestamp}\n{nonce}\n{canonical_hash}`；密钥为 `HMAC(license_code|fingerprint, SEED)`；canonical = 标量字符串化 + `ksort(SORT_STRING)` + `json_encode(UNESCAPED_UNICODE|UNESCAPED_SLASHES)` |
 
 **响应**：沿用 `{code,message,data,signature}` 结构；成功 `data={ok:true,installation_id,auth_status,server_time}`，客户端 fire-and-forget 不验响应 RSA 签名。拒绝时 `code=400/429/500`，`data.reason` 枚举：`HB_MISSING_INSTALLATION_ID`、`HB_HEADER_MISMATCH`、`HB_SIGNATURE_INVALID`、`HB_TIMESTAMP_OUT_OF_WINDOW`、`HB_NONCE_REPLAY`、`HB_RATE_LIMITED`。授权中心按 installation_id 去重 upsert，出口 IP 由服务端 `REMOTE_ADDR` 记录。
+
+### 6.18 独立图库（V106 新增）
+
+用户主动上传、按相册分组管理的图片库，与「文章配图聚合」（`GET /api/posts/timeline?media=image`）不是同一能力。属免费核心能力，不进授权模块清单；全部需登录，且只允许操作本人数据——他人相册或图片一律按 404 处理，不泄露存在性。上传复用 `Upload::image()` 与 `uploads` 表，与发帖上传同一条安全链路。
+
+| 方法 | 路径 | 权限 | 主要参数 | data |
+| --- | --- | --- | --- | --- |
+| GET | `/api/gallery/albums` | 登录 | — | `{list:[{id,user_id,name,description,cover_url,resolved_cover,sort_order,created_at,image_count}]}`；不分页，按 `sort_order DESC, id DESC` 排序；`resolved_cover` 为「自定义封面优先，否则取相册内最新图片」 |
+| POST | `/api/gallery/albums` | 登录 | `name*`（1-40 字）、`description`、`sort_order` | `{id}`；名称超 40 字或相册数达上限 60 → 400 |
+| PUT | `/api/gallery/albums` | 登录 | `id*`；可选 `name`（≤40 字）、`description`、`sort_order` | `null`；未传任何可改字段时直接成功；相册不存在 → 404 |
+| DELETE | `/api/gallery/albums` | 登录 | `id*` | `null`；删除后相册内图片移回「未分组」（`album_id=0`），图片本身不删 |
+| GET | `/api/gallery/images` | 登录 | `album`（缺省=全部；显式整数按相册筛选，`0`=未分组）、`page`（默认 1）、`limit`（默认 20，上限 60） | `{list:[{id,user_id,album_id,upload_id,url,filename,size,created_at,album_name}],pagination:{page,limit,total,pages}}` |
+| POST | `/api/gallery/upload` | 登录 | `image*`（文件字段，`multipart/form-data`）、`album`（默认 0） | `{id,url,album_id}`；大小上限与压缩取站点设置 `upload_max_size` / `upload_compress` / `upload_max_width`（默认 10 MB、开启压缩、最长边 1920）；目标相册不存在 → 404 |
+| DELETE | `/api/gallery/images` | 登录 | `id*` | `null`；仅当该 `url` 在 `uploads` 中已无其他引用时才删除记录与物理文件，避免误删被帖子复用的图 |
+| POST | `/api/gallery/move` | 登录 | `id*`、`album*`（`0`=移回未分组） | `null`；移动后同步刷新新旧相册封面 |
 
 ## 7 文件上传
 
@@ -673,7 +704,7 @@ App / 小程序端用长轮询；H5 用 SSE。两者共用同一事件队列。
 > 写操作（POST/PUT/DELETE）需 `X-CSRF-Token`。
 > 后台 SPA 实际请求路径为 `/api/index.php/admin/xxx`。
 
-当前表格共 169 条，逐条如下（扩展闭环新增的 plugin / pages 路由另见 §6.16 的参数与返回说明）。源码 `/api/admin/*` 实际共 185 条，其余 16 条 `/api/admin/appcenter/*` 见 `docs/应用中心-站点端接入说明.md`；它们未进入 `openapi.yaml`，在路由对账基线中列为允许缺失。
+当前表格共 178 条，逐条如下（扩展闭环新增的 plugin / pages 路由另见 §6.16 的参数与返回说明）。源码 `/api/admin/*` 实际共 194 条，其余 16 条 `/api/admin/appcenter/*` 见 `docs/应用中心-站点端接入说明.md`；它们未进入 `openapi.yaml`，在路由对账基线中列为允许缺失。V108 新增的 4 条 `/api/admin/extensions*` 已写入 openapi.yaml。
 
 > `GET /api/admin/posts` 查询参数：`status`（-1 全部/1 已发布/0 受限）、`keyword`、`category_id`、`sort`（`id_desc` 默认、`id_asc`、`created_desc`、`created_asc`、`pinned_first`，非法值回退置顶优先）、`author`、`post_type`、`audit_state`（-1/0/1/2）、`date_from`、`date_to`（均为 Y-m-d，含当日）、`page`、`limit`（≤50）。排序与筛选在仓储层白名单化，列表与分页计数共用同一 WHERE。
 
@@ -697,6 +728,10 @@ App / 小程序端用长轮询；H5 用 SSE。两者共用同一事件队列。
 | GET | `/api/admin/settings` | 获取站点设置 | `AdminSettingsController.settings` |
 | PUT | `/api/admin/settings` | 保存站点设置 | `AdminSettingsController.settings` |
 | GET | `/api/admin/themes` | 主题列表 | `AdminSettingsController.themes` |
+| GET | `/api/admin/extensions` | 主题插件统一列表（V108） | `AdminExtensionController.list` |
+| POST | `/api/admin/extensions/install` | 安装主题/插件（V108） | `AdminExtensionController.install` |
+| POST | `/api/admin/extensions/uninstall` | 卸载主题/插件（V108，留文件） | `AdminExtensionController.uninstall` |
+| POST | `/api/admin/extensions/delete` | 删除应用中心扩展（V108） | `AdminExtensionController.delete` |
 | GET | `/api/admin/theme-options` | 获取外观选项 | `AdminSettingsController.themeOptions` |
 | PUT | `/api/admin/theme-options` | 保存外观选项 | `AdminSettingsController.saveThemeOptions` |
 | POST | `/api/admin/theme-options/upload` | 上传主题图片 | `AdminSettingsController.uploadThemeImage` |

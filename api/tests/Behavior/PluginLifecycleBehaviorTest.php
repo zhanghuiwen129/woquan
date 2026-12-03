@@ -62,7 +62,7 @@ SQL);
         parent::tearDown();
     }
 
-    /** 5 个内置插件：字段集合与取值逐字不变 */
+    /** 6 个内置插件（含随包交付的 daohangzhuti）：字段集合与取值逐字不变 */
     public function testBuiltinScanAllOutputUnchanged(): void
     {
         $expected = [
@@ -116,9 +116,24 @@ SQL);
                 'enabled' => true,
                 'path' => 'SmartSummary/Plugin.php',
             ],
+            // Plugin::scanAll() 按 name 做 strcmp 排序：小写 d 排在全部大写字母之后。
+            [
+                'name' => 'daohangzhuti',
+                'title' => '导航站',
+                'description' => '为站点提供导航数据、分类与站点管理接口',
+                'version' => '1.0.0',
+                'author' => 'woquan',
+                'link' => 'https://woquan.com.cn',
+                'enabled' => true,
+                'path' => 'daohangzhuti/Plugin.php',
+                'core_version' => '>=2.16.0',
+                'install_status' => 'not_installed',
+                'installed_version' => '',
+                'admin_menu' => [],
+            ],
         ];
-        // 兼容红线：5 个内置插件的 scanAll 输出逐字不变。
-        $this->assertSame($expected, Plugin::scanAll(), '5 个内置插件的 scanAll 输出必须零差异');
+        // 兼容红线：6 个内置插件（含 daohangzhuti）的 scanAll 输出逐字不变。
+        $this->assertSame($expected, Plugin::scanAll(), '6 个内置插件的 scanAll 输出必须零差异');
     }
 
     /** setEnabled 写 DB + 清缓存后仍从 DB 重建 */

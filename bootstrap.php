@@ -63,13 +63,60 @@ function isDebug(): bool
  *
  * 调用时机：require config.php 之后、任何业务代码之前。
  */
-function defineDefaults(): void
+/**
+ * 发行版内置的应用包验签公钥与策略默认值。
+ *
+ * 安全约定：公钥随发行版内置（keyId => PEM），绝不通过注册接口下发，
+ * 否则中心被攻陷即可塞入攻击者公钥。站点 config.php 可显式 define 覆盖，
+ * 便于本地连接自建测试中心；未定义时一律走这里的安全默认值。
+ */
+function bootstrapDefaults(): void
 {
     defined('APP_DEBUG') || define('APP_DEBUG', false);
     defined('JWT_EXPIRE') || define('JWT_EXPIRE', 86400);
     defined('CACHE_TTL') || define('CACHE_TTL', 3600);
     defined('APP_NAME') || define('APP_NAME', '我圈');
     defined('TRUSTED_PROXIES') || define('TRUSTED_PROXIES', '127.0.0.1,::1');
+
+    // 默认 required：缺失 / 格式错 / 验签失败 / 未内置公钥，一律拒绝安装。
+    // permissive 仅为未来灰度回退保留（需 config.php 显式定义），默认路径不再兼容老中心。
+    defined('APP_CENTER_SIGN_MODE') || define('APP_CENTER_SIGN_MODE', 'required');
+
+    // 来自 api/core/Hook.php 的 doAction/addAction 真实调用点（必须保留 routes_register）。
+    defined('APP_CENTER_ALLOWED_HOOKS') || define('APP_CENTER_ALLOWED_HOOKS', [
+        'routes_register',
+        'post_created',
+        'post_updated',
+        'post_deleted',
+        'post_commented',
+        'post_liked',
+        'post_viewed',
+    ]);
+
+    // 应用中心下载签名公钥（RSA-4096）。上线只内置当前正式公钥，不留测试密钥；
+    // 轮换时可把新公钥并列加入本数组，旧 keyId 仍可验历史包。
+    defined('APP_CENTER_PUBLIC_KEYS') || define('APP_CENTER_PUBLIC_KEYS', [
+        'SOm524hzRt4cVMVc' => "-----BEGIN PUBLIC KEY-----\n"
+            . "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA0TfhB+/GrRcgYYaKi8sW\n"
+            . "vQ+R2HrqcNcalbsZapjmdAGMoG+3jeAh43ESFkhWe/oH4Fry1CVBU18uNcwGYPgC\n"
+            . "jXZOFX2FGMjbBW/aucBFgR8ckSni5z8yiLz/KvC7/mAGDNTSx+f1xs3BAchwdflx\n"
+            . "g/tm2YauL+v4gSEPbXxUvPIQRWvONiOutfh3eapHzMhpuQjEbmswsK18bKLiBZMU\n"
+            . "vUM3YX0y4iQrVTmbejUR/rnVMb4CbftTCBaOANIzzSDZe78R3DO88ohYTTe6PC02\n"
+            . "NZimpjridb5WUuU2uWafhtnMLzh74WQ+nmU+vA35S/41phr6kqUS0QnbUfk8mhG2\n"
+            . "fmwZHRU70+hiy6TBnsh18usd4Yaql8c28vjhwy8c3YVhZW6D+b7QT8RbdrzpBA8o\n"
+            . "Oj4+t2AeVe5AZTj9atWdSEYqqnoV832fR7B2qcMAt8cLm5uLuDBFrSCktFxHmJz4\n"
+            . "ZvJpBxoery1lqjdd2/0uLtaNqlfkmc+b4v+m30AXZfIRwSveRDuvfeN9J1dSBvfb\n"
+            . "Vj/l3CqwVy1IdCNBsCFvfP5PBbASyFVwTUsyAfQABnRgcmDhTpB6YYSx8HpXXrq7\n"
+            . "eWQAkdIw9Irv4ggnyzqX5P+OhUygfwdaivqc00iy7kWmWaZvVgNChV7qOSGwawMm\n"
+            . "q3ojsqlMfpfmtg4CcmxTBcUCAwEAAQ==\n"
+            . "-----END PUBLIC KEY-----\n",
+    ]);
+}
+
+/** 兼容原有调用点：公共默认常量统一入口。 */
+function defineDefaults(): void
+{
+    bootstrapDefaults();
 }
 
 /**

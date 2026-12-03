@@ -301,7 +301,7 @@ SQL);
         );
 
         $main = (string)file_get_contents(self::root() . '/api/core/Migration.php');
-        $this->assertStringContainsString('private static int $currentVersion = 107;', $main);
-        $this->assertStringContainsString('migrate66 ~ migrate107', $main);
+        $this->assertStringContainsString('private static int $currentVersion = 108;', $main);
+        $this->assertStringContainsString('migrate66 ~ migrate108', $main);
     }
 }
