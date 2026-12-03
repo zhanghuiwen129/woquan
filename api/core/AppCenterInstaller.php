@@ -7,7 +7,8 @@
  *  2. zip 安全解压：拒绝 Zip Slip / 绝对路径 / 符号链接 / 超限条目与单文件；
  *  3. M4 交叉校验（manifest ↔ 签名头 ↔ 应用信息）+ 全量 PHP lint + 钩子白名单；
  *  4. 插件：把应用中心清单包适配成 woquan 可发现的格式
- *     （目录 PascalCase、命名空间 Hublog\Plugin\{X}、init() 入口、docblock 元信息）；
+ *     （目录 PascalCase、命名空间 Hublog\Plugin\{X}、init() 入口、docblock 元信息、
+ *      并重写 plugin.json 使 name=目录名且只保留 woquan 白名单字段）；
  *  5. M3 staging 原子切换：写 staging → 备份 → rename 旧包 → rename 新包 → 记录基线，
  *     任一步失败反向回滚，目标包始终保持可用；
  *  6. 主题：部署 theme.json + contract.json + 骨架页到 templates/{slug}/。
@@ -307,12 +308,20 @@ class AppCenterInstaller
         string $type,
         string $dirName
     ): void {
-        $manifestName = self::normalizeSlug((string)($manifest['name'] ?? ''));
+        // 主题以 theme.json:id 作为标识（name 是展示名），插件仍用 name。
+        $manifestIdentity = $type === 'theme'
+            ? (string)($manifest['id'] ?? $manifest['name'] ?? '')
+            : (string)($manifest['name'] ?? '');
+        $manifestName = self::normalizeSlug($manifestIdentity);
         $appSlug = self::normalizeSlug((string)($app['slug'] ?? ''));
         if ($manifestName === '' || !hash_equals($appSlug, $manifestName)) {
-            throw new AppCenterClientException('manifest.name 与应用 slug 不一致', PackageSignature::ERR_MANIFEST_MISMATCH);
+            throw new AppCenterClientException(
+                $type === 'theme' ? 'theme.id 与应用 slug 不一致' : 'manifest.name 与应用 slug 不一致',
+                PackageSignature::ERR_MANIFEST_MISMATCH
+            );
         }
-        if ((string)($manifest['type'] ?? '') !== (string)($app['type'] ?? '')) {
+        // 清单未声明 type 时按应用类型兜底（woquan 原生 theme.json 本身没有 type 字段）。
+        if ((string)($manifest['type'] ?? $type) !== (string)($app['type'] ?? '')) {
             throw new AppCenterClientException('manifest.type 与应用类型不一致', PackageSignature::ERR_MANIFEST_MISMATCH);
         }
         // 版本以「签名头 X-Package-Version」为准，不用 app.latest_version（用户可能指定旧版）。
@@ -477,20 +486,91 @@ class AppCenterInstaller
         if ($lint !== '') {
             throw new \RuntimeException('适配后插件入口语法错误：' . $lint);
         }
+
+        // 5) 清单适配：woquan 要求 plugin.json:name 必须等于目录名，且只接受白名单字段。
+        //    应用中心包里的 name 是「小写 slug」、type/entry 等字段 woquan 并不认识，
+        //    直接原样落盘会被 PluginManifest 判非法，插件永远不会被加载。
+        self::writeHublogManifest($target, $manifest, $dirName, $title, $description, $version, $author);
+
         return $warnings;
+    }
+
+    /**
+     * 把应用中心 plugin.json 改写成 woquan PluginManifest 可接受的清单。
+     *
+     * - name 固定为部署目录名（PascalCase），与 woquan 的扫描规则一致；
+     * - 只保留 woquan 白名单字段，丢弃 type/entry/category/tags/requires 等应用中心字段；
+     * - core_version / permissions / hooks / required_tables 等生命周期字段原样保留。
+     */
+    private static function writeHublogManifest(
+        string $target,
+        array $manifest,
+        string $dirName,
+        string $title,
+        string $description,
+        string $version,
+        string $author
+    ): void {
+        $out = [
+            'name' => $dirName,
+            'title' => $title,
+            'description' => $description,
+            'version' => $version,
+            'author' => $author,
+        ];
+        $allowed = [
+            'link', 'core_version', 'permissions', 'hooks', 'required_tables', 'required_columns',
+            'drop_tables_on_uninstall', 'admin_menu', 'admin_settings',
+            'install_hook', 'uninstall_hook', 'upgrade_hook',
+        ];
+        foreach ($allowed as $key) {
+            if (array_key_exists($key, $manifest)) {
+                $out[$key] = $manifest[$key];
+            }
+        }
+        if (@file_put_contents(
+            $target . '/plugin.json',
+            json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n"
+        ) === false) {
+            throw new \RuntimeException('无法写入 woquan 插件清单 plugin.json');
+        }
     }
 
     /** 主题契约自检：theme.json + contract.json + 三页骨架。 */
     private static function checkThemeContract(string $dir): array
     {
         $warnings = [];
-        foreach (['theme.json', 'index.html', 'apps.html', 'app.html'] as $file) {
+        if (!is_file($dir . '/theme.json')) {
+            $warnings[] = '主题缺少 theme.json';
+        }
+        $contract = [];
+        if (is_file($dir . '/contract.json')) {
+            $decoded = json_decode((string)@file_get_contents($dir . '/contract.json'), true);
+            $contract = is_array($decoded) ? $decoded : [];
+        } else {
+            $warnings[] = '主题缺少 contract.json（契约校验可能不完整）';
+        }
+
+        // woquan 原生主题：18 个骨架页 + 静态资源；安装阶段只告警，启用时 Theme::validate 强校验。
+        if ((string)($contract['schema'] ?? '') === 'hublog-theme-contract/1.0') {
+            foreach (Theme::REQUIRED_PAGES as $page) {
+                if (!is_file($dir . '/' . $page . '.html')) {
+                    $warnings[] = '主题缺少 woquan 页面 ' . $page . '.html';
+                }
+            }
+            foreach (['assets/css/style.css', 'assets/js/app.js', 'assets/js/modules', 'assets/images/default-avatar.svg'] as $asset) {
+                if (!file_exists($dir . '/' . $asset)) {
+                    $warnings[] = '主题缺少资源 ' . $asset;
+                }
+            }
+            return $warnings;
+        }
+
+        // 应用中心预览主题（历史三页契约）
+        foreach (['index.html', 'apps.html', 'app.html'] as $file) {
             if (!is_file($dir . '/' . $file)) {
                 $warnings[] = '主题缺少 ' . $file;
             }
-        }
-        if (!is_file($dir . '/contract.json')) {
-            $warnings[] = '主题缺少 contract.json（契约校验可能不完整）';
         }
         return $warnings;
     }
@@ -506,7 +586,15 @@ class AppCenterInstaller
             }
         }
         $entry = $dir . '/Plugin.php';
-        $out = ['name' => $slug, 'version' => '1.0.0', 'title' => $slug, 'description' => '', 'author' => ''];
+        $out = [
+            'name' => $slug,
+            'type' => $type,
+            'entry' => 'Plugin.php',
+            'version' => '1.0.0',
+            'title' => $slug,
+            'description' => '',
+            'author' => '',
+        ];
         if (is_file($entry)) {
             $head = (string)@file_get_contents($entry);
             foreach (['title', 'name', 'version', 'description', 'author'] as $field) {
