@@ -78,6 +78,10 @@ function bootstrapDefaults(): void
     defined('APP_NAME') || define('APP_NAME', '我圈');
     defined('TRUSTED_PROXIES') || define('TRUSTED_PROXIES', '127.0.0.1,::1');
 
+    // 应用中心 API 地址：站点 config.php 是安装生成物，老站点不含此常量，
+    // 这里按发行版兜底，后台「设置与校验」才能自动预填；config.php 显式定义（含置空隐藏入口）优先。
+    defined('APP_CENTER_URL') || define('APP_CENTER_URL', 'https://addon.woquan.com.cn/api.php');
+
     // 默认 required：缺失 / 格式错 / 验签失败 / 未内置公钥，一律拒绝安装。
     // permissive 仅为未来灰度回退保留（需 config.php 显式定义），默认路径不再兼容老中心。
     defined('APP_CENTER_SIGN_MODE') || define('APP_CENTER_SIGN_MODE', 'required');
