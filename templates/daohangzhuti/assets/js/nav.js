@@ -1,0 +1,641 @@
+/* 导航主题扩展页交互：复用 moments 的登录态、CSRF 与请求层。 */
+const navPageBase = () => window.HUBLOG_PAGE_BASE || '';
+const navEsc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+}[ch]));
+
+async function navAppReady() {
+    for (let i = 0; i < 100; i++) {
+        if (window.app && window.app.authed !== null) return true;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return false;
+}
+
+function navToast(message) {
+    if (window.app?.showToast) window.app.showToast(message);
+}
+
+function initNavAuth() {
+    const params = new URLSearchParams(window.location.search);
+    const wantsLogin = params.get('login') === '1';
+    const next = params.get('next') || '';
+    const sync = () => {
+        const loggedIn = !!window.app?.user;
+        document.querySelectorAll('.nav-login-btn').forEach((btn) => { btn.hidden = loggedIn; });
+        if (loggedIn && next.startsWith('/') && !next.startsWith('//')) {
+            window.location.replace(navPageBase() + next);
+        }
+    };
+    document.querySelectorAll('.profile-info').forEach((profile) => {
+        new MutationObserver(sync).observe(profile, { attributes: true, attributeFilter: ['style'] });
+    });
+    sync();
+
+    if (!wantsLogin) return;
+    navAppReady().then(() => {
+        if (window.app?.authed === false) window.app.openAuthModal();
+    });
+}
+
+function initNavSearch() {
+    document.querySelectorAll('.nav-search').forEach((form) => {
+        const input = form.querySelector('input[name="q"]');
+        const picker = form.querySelector('[data-engine-picker]');
+        let engine = 'site';
+        let prefix = '';
+
+        const closeMenu = () => {
+            const trigger = picker?.querySelector('.nav-engine-picker__trigger');
+            const menu = picker?.querySelector('.nav-engine-picker__menu');
+            if (!menu) return;
+            menu.hidden = true;
+            trigger?.setAttribute('aria-expanded', 'false');
+        };
+        const applyChoice = (option) => {
+            engine = option?.dataset.engine || 'site';
+            prefix = option?.dataset.prefix || '';
+            const label = option?.dataset.label || '站内';
+            picker?.querySelectorAll('.nav-engine-picker__option').forEach((item) => {
+                const selected = item === option;
+                item.classList.toggle('is-active', selected);
+                item.setAttribute('aria-selected', selected ? 'true' : 'false');
+            });
+            picker?.querySelector('.nav-engine-picker__trigger')
+                ?.setAttribute('aria-label', `选择搜索引擎，当前：${label}`);
+            if (input) {
+                if (!input.dataset.placeholderDefault) {
+                    input.dataset.placeholderDefault = input.getAttribute('placeholder') || '';
+                }
+                input.placeholder = engine === 'site'
+                    ? input.dataset.placeholderDefault
+                    : `通过 ${label} 搜索（工具、网站或场景）`;
+            }
+            try {
+                localStorage.setItem('navSearchEngine', JSON.stringify({ engine, prefix, label }));
+            } catch (_) { /* 隐私模式下忽略持久化失败 */ }
+        };
+
+        if (picker) {
+            const trigger = picker.querySelector('.nav-engine-picker__trigger');
+            const menu = picker.querySelector('.nav-engine-picker__menu');
+            trigger?.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const open = menu?.hidden === true;
+                if (menu) menu.hidden = !open;
+                trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            menu?.querySelectorAll('.nav-engine-picker__option').forEach((option) => {
+                option.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    applyChoice(option);
+                    closeMenu();
+                    input?.focus();
+                });
+            });
+            document.addEventListener('click', (event) => {
+                if (!picker.contains(event.target)) closeMenu();
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') closeMenu();
+            });
+            try {
+                const saved = JSON.parse(localStorage.getItem('navSearchEngine') || 'null');
+                if (saved && saved.engine === 'external' && saved.prefix) {
+                    const match = Array.from(menu?.querySelectorAll('.nav-engine-picker__option') || [])
+                        .find((option) => option.dataset.prefix === saved.prefix);
+                    if (match) applyChoice(match);
+                }
+            } catch (_) { /* 忽略损坏的历史偏好 */ }
+        } else {
+            // 兼容旧版平铺按钮（浏览器缓存的旧 HTML）
+            const tabs = form.querySelectorAll('.nav-engine');
+            tabs.forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach((item) => {
+                        const selected = item === tab;
+                        item.classList.toggle('active', selected);
+                        item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                    });
+                    engine = tab.dataset.engine || 'site';
+                    prefix = tab.dataset.prefix || '';
+                    input?.focus();
+                });
+            });
+        }
+        form.addEventListener('submit', (event) => {
+            const q = input?.value.trim() || '';
+            if (engine === 'site') return;
+            event.preventDefault();
+            if (!q) {
+                navToast('请输入搜索关键词');
+                input?.focus();
+                return;
+            }
+            try {
+                const target = prefix.includes('{q}')
+                    ? prefix.replaceAll('{q}', encodeURIComponent(q))
+                    : prefix + encodeURIComponent(q);
+                const url = new URL(target);
+                if (!['http:', 'https:'].includes(url.protocol)) throw new Error('unsafe');
+                window.open(url.href, '_blank', 'noopener,noreferrer');
+            } catch (_) {
+                navToast('搜索引擎地址配置不正确');
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target;
+        if (target?.matches('input, textarea, select, [contenteditable="true"]')) return;
+        const input = document.getElementById('nav-search-input');
+        if (!input) return;
+        event.preventDefault();
+        input.focus();
+    });
+}
+
+async function initNavSubmit() {
+    const form = document.getElementById('nav-submit-form');
+    if (!form) return;
+    const category = form.elements.category_id;
+    try {
+        const rows = await window.app.request('/nav/categories');
+        category.innerHTML = '<option value="0">未分类</option>' + rows.map((row) =>
+            `<option value="${Number(row.id)}">${navEsc(row.name)}</option>`
+        ).join('');
+    } catch (_) {
+        category.innerHTML = '<option value="0">未分类</option>';
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        const result = document.getElementById('nav-submit-result');
+        button.disabled = true;
+        result.textContent = '正在提交…';
+        try {
+            await navAppReady();
+            const body = Object.fromEntries(new FormData(form).entries());
+            const data = await window.app.request('/nav/submit', { method: 'POST', body });
+            form.reset();
+            const qLink = document.createElement('a');
+            qLink.href = (window.HUBLOG_PAGE_BASE || '') + '/apply-status';
+            qLink.textContent = '查询申请状态';
+            qLink.style.marginLeft = '8px';
+            result.textContent = '';
+            result.append(document.createTextNode(data?.id ? `提交成功，申请编号 #${data.id}，审核通过后展示。` : '提交成功，审核通过后展示。'));
+            if (data?.id) result.append(qLink);
+            result.className = 'nav-form-result success';
+        } catch (error) {
+            result.textContent = error.message || '提交失败，请稍后重试';
+            result.className = 'nav-form-result error';
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
+async function initNavAdmin() {
+    const workspace = document.getElementById('nav-admin-workspace');
+    if (!workspace) return;
+    await navAppReady();
+    if (window.app?.authed === false) {
+        window.location.replace(navPageBase() + '/?login=1&next=%2Fnavadmin');
+        return;
+    }
+    if (window.app?.user?.role !== 'admin') {
+        document.getElementById('nav-admin-denied').hidden = false;
+        return;
+    }
+    workspace.hidden = false;
+
+    let categories = [];
+    let sites = [];
+    const siteForm = document.getElementById('nav-site-form');
+    const categoryForm = document.getElementById('nav-category-form');
+    const siteModal = document.getElementById('nav-site-modal');
+    const categoryModal = document.getElementById('nav-category-modal');
+    const rejectModal = document.getElementById('nav-reject-modal');
+    const rejectForm = document.getElementById('nav-reject-form');
+    const statusFilter = document.getElementById('nav-admin-status');
+    const appStatusFilter = document.getElementById('nav-app-status');
+    let applications = [];
+
+    const showError = (error) => {
+        const message = error?.message || String(error);
+        document.getElementById('nav-admin-message').textContent = message;
+        navToast(message);
+    };
+    const categoryOptions = (selected = 0) => '<option value="0">未分类</option>' + categories.map((row) =>
+        `<option value="${Number(row.id)}"${Number(row.id) === Number(selected) ? ' selected' : ''}>${navEsc(row.name)}${Number(row.status) === 1 ? '' : '（停用）'}</option>`
+    ).join('');
+    const closeModals = () => {
+        siteModal.classList.remove('active');
+        categoryModal.classList.remove('active');
+        rejectModal.classList.remove('active');
+    };
+    const renderCategories = () => {
+        document.getElementById('nav-category-rows').innerHTML = categories.map((row) => `
+            <tr>
+                <td>${Number(row.id)}</td>
+                <td><span class="nav-admin-icon">${navEsc(row.icon || '📁')}</span>${navEsc(row.name)}</td>
+                <td>${Number(row.site_count || 0)}</td>
+                <td>${Number(row.sort_order || 0)}</td>
+                <td><span class="nav-status ${Number(row.status) === 1 ? 'active' : 'pending'}">${Number(row.status) === 1 ? '启用' : '停用'}</span></td>
+                <td class="nav-table-actions"><button type="button" data-edit-category="${Number(row.id)}">编辑</button><button type="button" class="danger" data-delete-category="${Number(row.id)}">删除</button></td>
+            </tr>`).join('') || '<tr><td colspan="6" class="nav-table-empty">暂无分类</td></tr>';
+    };
+    const renderSites = () => {
+        document.getElementById('nav-site-rows').innerHTML = sites.map((row) => `
+            <tr>
+                <td>${Number(row.id)}</td>
+                <td><strong>${navEsc(row.name)}</strong><small>${navEsc(row.url)}</small></td>
+                <td>${navEsc(row.category_name || '未分类')}</td>
+                <td>${navEsc(row.price || '—')}</td>
+                <td>${Number(row.sort_order || 0)}</td>
+                <td><span class="nav-status ${Number(row.status) === 1 ? 'active' : 'pending'}">${Number(row.status) === 1 ? '公开' : '待审核/停用'}</span></td>
+                <td class="nav-table-actions"><button type="button" data-edit-site="${Number(row.id)}">编辑</button><button type="button" class="danger" data-delete-site="${Number(row.id)}">删除</button></td>
+            </tr>`).join('') || '<tr><td colspan="7" class="nav-table-empty">暂无站点</td></tr>';
+    };
+    const renderApplications = () => {
+        const statusCls = { 0: 'pending', 1: 'active', 2: 'rejected' };
+        document.getElementById('nav-app-rows').innerHTML = applications.map((row) => `
+            <tr>
+                <td>${Number(row.id)}</td>
+                <td><strong>${navEsc(row.name)}</strong><small>${navEsc(row.url)}</small></td>
+                <td>${Number(row.category_id) || '未分类'}</td>
+                <td>${navEsc(row.created_at || '')}</td>
+                <td><span class="nav-status ${statusCls[row.status] || 'pending'}">${navEsc(row.status_text)}</span>${row.reject_reason ? `<small>${navEsc(row.reject_reason)}</small>` : ''}</td>
+                <td class="nav-table-actions">${Number(row.status) === 0 ? `<button type="button" data-approve="${Number(row.id)}">通过</button><button type="button" class="danger" data-reject="${Number(row.id)}">驳回</button>` : '—'}</td>
+            </tr>`).join('') || '<tr><td colspan="6" class="nav-table-empty">暂无申请</td></tr>';
+    };
+    const loadApplications = async () => {
+        const status = appStatusFilter.value;
+        const data = await window.app.request('/nav/admin/applications' + (status !== '' ? '?status=' + encodeURIComponent(status) : ''));
+        applications = Array.isArray(data?.list) ? data.list : [];
+        renderApplications();
+        if (status === '0' || status === '') {
+            const pending = status === '0' ? applications.length : applications.filter((a) => Number(a.status) === 0).length;
+            document.getElementById('nav-pending-count').textContent = pending ? `(${pending})` : '';
+        }
+    };
+    const loadCategories = async () => {
+        categories = await window.app.request('/nav/admin/categories');
+        renderCategories();
+    };
+    const loadSites = async () => {
+        const status = statusFilter.value;
+        const data = await window.app.request('/nav/admin/sites?limit=200' + (status !== '' ? '&status=' + encodeURIComponent(status) : ''));
+        sites = Array.isArray(data?.list) ? data.list : [];
+        renderSites();
+    };
+
+    const loadPromoPrice = async () => {
+        const grid = document.getElementById('nav-promo-price-grid');
+        if (!grid) return;
+        try {
+            const data = await window.app.request('/nav/admin/promotion-price');
+            grid.innerHTML = (data?.plans || []).map((p) => `
+                <label class="nav-promo-price-item">
+                    <span>${p.slot === 'pinned' ? '置顶' : '推广标记'} · ${Number(p.days)}天</span>
+                    <input class="form-input" type="number" min="0" max="99999" step="0.01" name="price_${navEsc(p.slot)}_${Number(p.days)}" value="${Number(p.price).toFixed(2)}">
+                </label>`).join('');
+        } catch (error) { showError(error); }
+    };
+    const promoPriceForm = document.getElementById('nav-promo-price-form');
+    if (promoPriceForm) {
+        promoPriceForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const body = Object.fromEntries(new FormData(promoPriceForm).entries());
+            try {
+                await window.app.request('/nav/admin/promotion-price', { method: 'POST', body });
+                navToast('定价已保存');
+            } catch (error) { showError(error); }
+        });
+    }
+
+    document.querySelectorAll('[data-admin-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('[data-admin-tab]').forEach((item) => item.classList.toggle('active', item === tab));
+            document.querySelectorAll('.nav-admin-panel').forEach((panel) => {
+                panel.hidden = panel.dataset.adminPanel !== tab.dataset.adminTab;
+            });
+            if (tab.dataset.adminTab === 'promotion') loadPromoPrice();
+        });
+    });
+    document.querySelectorAll('[data-close-modal]').forEach((button) => button.addEventListener('click', closeModals));
+    document.getElementById('nav-add-site').addEventListener('click', () => {
+        siteForm.reset();
+        siteForm.elements.id.value = '0';
+        siteForm.elements.status.value = '1';
+        siteForm.elements.category_id.innerHTML = categoryOptions();
+        document.getElementById('nav-site-modal-title').textContent = '新增站点';
+        siteModal.classList.add('active');
+    });
+    document.getElementById('nav-add-category').addEventListener('click', () => {
+        categoryForm.reset();
+        categoryForm.elements.id.value = '0';
+        categoryForm.elements.status.value = '1';
+        document.getElementById('nav-category-modal-title').textContent = '新增分类';
+        categoryModal.classList.add('active');
+    });
+    statusFilter.addEventListener('change', () => loadSites().catch(showError));
+    appStatusFilter.addEventListener('change', () => loadApplications().catch(showError));
+
+    // 申请审核：通过 / 驳回
+    document.getElementById('nav-app-rows').addEventListener('click', async (event) => {
+        const approve = event.target.closest('[data-approve]');
+        const reject = event.target.closest('[data-reject]');
+        try {
+            if (approve) {
+                await window.app.request('/nav/admin/application/review', {
+                    method: 'POST', body: { id: Number(approve.dataset.approve), action: 'approve' }
+                });
+                navToast('已通过并上架');
+                await Promise.all([loadApplications(), loadSites(), loadCategories()]);
+            }
+            if (reject) {
+                rejectForm.reset();
+                rejectForm.elements.id.value = reject.dataset.reject;
+                rejectModal.classList.add('active');
+            }
+        } catch (error) { showError(error); }
+    });
+    rejectForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = rejectForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            const body = Object.fromEntries(new FormData(rejectForm).entries());
+            body.id = Number(body.id);
+            body.action = 'reject';
+            await window.app.request('/nav/admin/application/review', { method: 'POST', body });
+            closeModals();
+            navToast('已驳回');
+            await loadApplications();
+        } catch (error) { showError(error); }
+        finally { button.disabled = false; }
+    });
+
+    document.getElementById('nav-site-rows').addEventListener('click', async (event) => {
+        const edit = event.target.closest('[data-edit-site]');
+        const remove = event.target.closest('[data-delete-site]');
+        try {
+            if (edit) {
+                const row = sites.find((item) => Number(item.id) === Number(edit.dataset.editSite));
+                if (!row) return;
+                siteForm.reset();
+                for (const [key, value] of Object.entries(row)) {
+                    const field = siteForm.elements[key];
+                    if (!field) continue;
+                    if (key === 'pin_until') {
+                        // datetime-local 需要 YYYY-MM-DDTHH:mm
+                        field.value = value ? String(value).slice(0, 16).replace(' ', 'T') : '';
+                        continue;
+                    }
+                    field.value = ['price_checked_at', 'last_verified_at'].includes(key) ? String(value || '').slice(0, 10) : String(value ?? '');
+                }
+                siteForm.elements.category_id.innerHTML = categoryOptions(row.category_id);
+                siteForm.elements.category_id.value = String(row.category_id || 0);
+                document.getElementById('nav-site-modal-title').textContent = `编辑站点 #${row.id}`;
+                siteModal.classList.add('active');
+            }
+            if (remove && window.confirm('确定删除这个站点？此操作不可撤销。')) {
+                await window.app.request('/nav/admin/site', { method: 'DELETE', body: { id: Number(remove.dataset.deleteSite) } });
+                await Promise.all([loadSites(), loadCategories()]);
+                navToast('站点已删除');
+            }
+        } catch (error) { showError(error); }
+    });
+
+    document.getElementById('nav-category-rows').addEventListener('click', async (event) => {
+        const edit = event.target.closest('[data-edit-category]');
+        const remove = event.target.closest('[data-delete-category]');
+        try {
+            if (edit) {
+                const row = categories.find((item) => Number(item.id) === Number(edit.dataset.editCategory));
+                if (!row) return;
+                categoryForm.reset();
+                ['id', 'name', 'description', 'icon', 'sort_order', 'status'].forEach((key) => {
+                    categoryForm.elements[key].value = String(row[key] ?? '');
+                });
+                document.getElementById('nav-category-modal-title').textContent = `编辑分类 #${row.id}`;
+                categoryModal.classList.add('active');
+            }
+            if (remove && window.confirm('确定删除这个空分类？')) {
+                await window.app.request('/nav/admin/category', { method: 'DELETE', body: { id: Number(remove.dataset.deleteCategory) } });
+                await loadCategories();
+                navToast('分类已删除');
+            }
+        } catch (error) { showError(error); }
+    });
+
+    siteForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = siteForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            const body = Object.fromEntries(new FormData(siteForm).entries());
+            ['price_checked_at', 'last_verified_at'].forEach((key) => {
+                if (body[key]) body[key] += ' 00:00:00';
+            });
+            await window.app.request('/nav/admin/site', { method: 'POST', body });
+            closeModals();
+            await Promise.all([loadSites(), loadCategories()]);
+            navToast('站点已保存');
+        } catch (error) { showError(error); }
+        finally { button.disabled = false; }
+    });
+
+    categoryForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = categoryForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            const body = Object.fromEntries(new FormData(categoryForm).entries());
+            await window.app.request('/nav/admin/category', { method: 'POST', body });
+            closeModals();
+            await loadCategories();
+            navToast('分类已保存');
+        } catch (error) { showError(error); }
+        finally { button.disabled = false; }
+    });
+
+    try {
+        await Promise.all([loadCategories(), loadSites(), loadApplications()]);
+    } catch (error) {
+        showError(error);
+    }
+}
+
+async function initNavApplyStatus() {
+    const form = document.getElementById('nav-apply-form');
+    if (!form) return;
+    const result = document.getElementById('nav-apply-result');
+    // 支持从查询参数预填（提交成功页跳转过来）
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('id')) form.elements.id.value = params.get('id');
+    if (params.get('url')) form.elements.url.value = params.get('url');
+    if (params.get('id') && params.get('url')) form.requestSubmit();
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        result.hidden = false;
+        result.textContent = '查询中…';
+        try {
+            await navAppReady();
+            const body = Object.fromEntries(new FormData(form).entries());
+            const data = await window.app.request('/nav/apply-status?id=' + encodeURIComponent(body.id) + '&url=' + encodeURIComponent(body.url));
+            const list = data?.list || [];
+            const statusClass = { 0: 'pending', 1: 'active', 2: 'rejected' };
+            result.innerHTML = list.map((row) => `
+                <div class="nav-apply-card">
+                    <div class="nav-apply-card__head"><strong>${navEsc(row.name)}</strong>
+                        <span class="nav-status ${statusClass[row.status] || 'pending'}">${navEsc(row.status_text)}</span></div>
+                    <div class="nav-apply-card__meta">申请编号 #${Number(row.id)} · 提交于 ${navEsc(row.created_at || '')}</div>
+                    ${row.reject_reason ? `<div class="nav-apply-card__reason">驳回原因：${navEsc(row.reject_reason)}</div>` : ''}
+                    ${row.status === 1 ? '<div class="nav-apply-card__ok">已上架，感谢你的推荐！</div>' : ''}
+                </div>`).join('');
+        } catch (error) {
+            result.textContent = error.message || '查询失败，请稍后重试';
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
+async function initNavPromotion() {
+    const slot = document.getElementById('nav-promotion-slot');
+    if (!slot) return;
+    await navAppReady();
+    const user = window.app?.user;
+    const applicantId = Number(slot.dataset.applicantId || 0);
+    // 仅登录且是站点提交者本人可见
+    if (!user?.id || !applicantId || Number(user.id) !== applicantId) return;
+
+    const siteId = Number(slot.dataset.siteId || 0);
+    let plans = [];
+    try {
+        const data = await window.app.request('/nav/promotion/price');
+        plans = data?.plans || [];
+    } catch (_) { return; }
+    if (!plans.length) return;
+
+    slot.className = 'nav-promo';
+    slot.innerHTML = `
+        <section class="nav-promo__card">
+            <div class="nav-promo__head"><h2>推广我的站点</h2>
+                <p>让自己的工具置顶或加推广标记，获得更多曝光。到期自动下架。</p></div>
+            <div class="nav-promo__plans">${plans.map((p) => `
+                <label class="nav-promo__plan">
+                    <input type="radio" name="nav-promo-plan" value="${navEsc(p.slot)}_${Number(p.days)}" ${p.slot === 'pinned' && p.days === 7 ? 'checked' : ''}>
+                    <span class="nav-promo__plan-name">${p.slot === 'pinned' ? '置顶' : '推广标记'} · ${Number(p.days)}天</span>
+                    <span class="nav-promo__plan-price">¥${Number(p.price).toFixed(2)}</span>
+                </label>`).join('')}</div>
+            <div class="nav-promo__row">
+                <label>置顶竞价分 <input type="number" id="nav-promo-bid" min="0" max="999999" value="0"></label>
+                <label>使用积分抵扣 <input type="number" id="nav-promo-points" min="0" value="0"></label>
+            </div>
+            <button type="button" class="btn btn-primary nav-promo__buy" id="nav-promo-buy">立即购买</button>
+            <p class="nav-promo__result" id="nav-promo-result" hidden></p>
+            <div class="nav-promo__mine" id="nav-promo-mine"></div>
+        </section>`;
+
+    const result = slot.querySelector('#nav-promo-result');
+    const buyBtn = slot.querySelector('#nav-promo-buy');
+    const renderMine = async () => {
+        try {
+            const rows = await window.app.request('/nav/promotion/mine');
+            const mine = slot.querySelector('#nav-promo-mine');
+            const active = (rows || []).filter((r) => r.status === 'active' && new Date(r.expire_at) > new Date());
+            if (!active.length) { mine.innerHTML = ''; return; }
+            mine.innerHTML = '<h3>生效中的推广</h3>' + active.map((r) => `
+                <div class="nav-promo__mine-item">${r.slot_type === 'pinned' ? '置顶' : '推广标记'} · ${Number(r.days)}天
+                    <span>到期 ${navEsc(String(r.expire_at).slice(0, 16))}</span></div>`).join('');
+        } catch (_) {}
+    };
+    renderMine();
+
+    buyBtn.addEventListener('click', async () => {
+        const checked = slot.querySelector('input[name="nav-promo-plan"]:checked');
+        if (!checked) { result.hidden = false; result.textContent = '请选择推广档位'; return; }
+        const [slotType, days] = checked.value.split('_');
+        buyBtn.disabled = true;
+        result.hidden = false;
+        result.textContent = '下单中…';
+        try {
+            await navAppReady();
+            const body = {
+                site_id: siteId,
+                slot_type: slotType,
+                days: Number(days),
+                bid: Number(slot.querySelector('#nav-promo-bid').value || 0),
+                use_points: Number(slot.querySelector('#nav-promo-points').value || 0),
+                request_id: 'np' + Date.now() + Math.random().toString(36).slice(2, 10),
+            };
+            const data = await window.app.request('/nav/promotion/buy', { method: 'POST', body });
+            result.textContent = `购买成功，到期 ${navEsc(String(data.expire_at).slice(0, 16))}，实付 ¥${Number(data.pay_amount).toFixed(2)}`;
+            result.className = 'nav-promo__result success';
+            renderMine();
+        } catch (error) {
+            result.textContent = error.message || '下单失败，请稍后重试';
+            result.className = 'nav-promo__result error';
+        } finally {
+            buyBtn.disabled = false;
+        }
+    });
+}
+
+function initNavIconFallback() {
+    // 站点图标走远程 favicon：网络好就显示官方图标；主源失败依次换备用源，全失败才回退首字母。
+    const fallback = (img) => {
+        if (!img.isConnected || img.dataset.iconFallbackDone === '1') return;
+        img.dataset.iconFallbackDone = '1';
+        const span = document.createElement('span');
+        span.className = img.dataset.fallbackVariant === 'abbr' ? 'dyn-node-abbr' : 'nav-row__avatar';
+        span.textContent = img.dataset.iconFallback || '';
+        img.replaceWith(span);
+    };
+    // 按 SSR 下发的候选源顺序换图；换到最后一个仍失败才回退首字母。
+    const tryNextSource = (img) => {
+        if (!img.isConnected || img.dataset.iconFallbackDone === '1') return;
+        const sources = (img.dataset.faviconSources || '').split('|').filter(Boolean);
+        const idx = Number(img.dataset.faviconSourceIdx || '0');
+        if (idx + 1 < sources.length) {
+            img.dataset.faviconSourceIdx = String(idx + 1);
+            img.src = sources[idx + 1];
+            return;
+        }
+        fallback(img);
+    };
+    document.addEventListener('error', (event) => {
+        const img = event.target;
+        if (img instanceof HTMLImageElement && img.hasAttribute('data-icon-fallback')) tryNextSource(img);
+    }, true);
+    const sweep = () => {
+        document.querySelectorAll('img[data-icon-fallback]:not([data-icon-fallback-done])').forEach((img) => {
+            if (!img.complete || img.naturalWidth !== 0) return; // complete 且无图像 = 明确失败；仍在加载的不误杀
+            const box = img.getBoundingClientRect();
+            if (box.top >= window.innerHeight + 200 || box.bottom <= -200) return;
+            tryNextSource(img);
+        });
+    };
+    // 注册前就可能已加载失败，立即补扫一次；之后只补扫明确失败的，不再强制回退仍在加载的图标。
+    sweep();
+    setTimeout(sweep, 4000);
+    setTimeout(sweep, 12000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initNavIconFallback();
+    initNavAuth();
+    initNavSearch();
+    if (document.body.dataset.page === 'nav-submit') initNavSubmit();
+    if (document.body.dataset.page === 'nav-apply-status') initNavApplyStatus();
+    if (document.body.dataset.page === 'nav-admin') initNavAdmin();
+    if (document.body.dataset.page === 'nav-site') initNavPromotion();
+});
