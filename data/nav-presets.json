@@ -1,0 +1,511 @@
+{
+  "version": "2026-12-06",
+  "categories": [
+    {
+      "name": "对话助手",
+      "description": "通用大模型对话与写作",
+      "icon": "chat",
+      "sort_order": 10,
+      "status": 1
+    },
+    {
+      "name": "AI 编程",
+      "description": "代码补全、Agent 与 IDE",
+      "icon": "code",
+      "sort_order": 20,
+      "status": 1
+    },
+    {
+      "name": "图像生成",
+      "description": "文生图与视觉创作",
+      "icon": "image",
+      "sort_order": 30,
+      "status": 1
+    },
+    {
+      "name": "视频生成",
+      "description": "文生视频与数字人",
+      "icon": "video",
+      "sort_order": 40,
+      "status": 1
+    },
+    {
+      "name": "搜索与研究",
+      "description": "带引用的 AI 搜索与文献",
+      "icon": "search",
+      "sort_order": 50,
+      "status": 1
+    },
+    {
+      "name": "效率与办公",
+      "description": "文档、写作与自动化",
+      "icon": "tool",
+      "sort_order": 60,
+      "status": 1
+    }
+  ],
+  "sites": [
+    {
+      "category": "对话助手",
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com",
+      "description": "OpenAI 通用对话助手，支持推理、图像生成、语音与数据分析，生态最全。",
+      "price": "免费 / Go $8 / Plus $20 / Pro $100 起（月付）",
+      "free_tier": "免费版有额度限制",
+      "best_for": "需要覆盖多种任务类型的通用用户",
+      "not_for": "只做单一写作任务，轻量工具更划算",
+      "sort_order": 10
+    },
+    {
+      "category": "对话助手",
+      "name": "Claude",
+      "url": "https://claude.ai",
+      "description": "Anthropic 出品的对话模型，长文写作、深度分析与代码能力突出。",
+      "price": "免费 / Pro $20（年付$17）/ Max $100 / Ultra $200",
+      "free_tier": "免费版有限额",
+      "best_for": "长文档分析、专业写作与开发者",
+      "not_for": "需要海量图片生成，能力不在此",
+      "sort_order": 20
+    },
+    {
+      "category": "对话助手",
+      "name": "Gemini",
+      "url": "https://gemini.google.com",
+      "description": "Google 多模态助手，深度整合 Gmail、Docs 与 Google 云盘。",
+      "price": "免费 / Google AI Plus $4.99 / Pro $19.99 / Ultra $99.99",
+      "free_tier": "免费版含 15GB 存储",
+      "best_for": "已深度使用 Google 生态的用户",
+      "not_for": "不用 Google 服务，优势发挥不出来",
+      "sort_order": 30
+    },
+    {
+      "category": "对话助手",
+      "name": "Grok",
+      "url": "https://grok.com",
+      "description": "xAI 对话助手，与 X 平台整合，擅长实时热点与轻松幽默的对话风格。",
+      "price": "随 X 订阅：Plus $8 / Premium $30 / Ultra $200",
+      "free_tier": "免费版有限额",
+      "best_for": "关注实时资讯与 X 平台用户",
+      "not_for": "严肃商务文档场景",
+      "sort_order": 40
+    },
+    {
+      "category": "对话助手",
+      "name": "DeepSeek",
+      "url": "https://chat.deepseek.com",
+      "description": "国产开源大模型对话产品，推理能力强，API 价格低。",
+      "price": "网页免费 / API 按量计费",
+      "free_tier": "网页端免费使用",
+      "best_for": "预算敏感、需要推理能力的用户",
+      "not_for": "需要稳定 SLA 的企业生产环境",
+      "sort_order": 50
+    },
+    {
+      "category": "对话助手",
+      "name": "豆包",
+      "url": "https://www.doubao.com",
+      "description": "字节跳动旗下 AI 助手，中文体验好，支持语音、图片与多模态交互。",
+      "price": "核心功能免费",
+      "free_tier": "永久免费",
+      "best_for": "国内日常使用、中文场景用户",
+      "not_for": "专业级复杂推理任务",
+      "sort_order": 60
+    },
+    {
+      "category": "对话助手",
+      "name": "通义千问",
+      "url": "https://tongyi.aliyun.com",
+      "description": "阿里旗下大模型助手，中文理解强，支持文档阅读与多轮对话。",
+      "price": "免费 / API 按量计费",
+      "free_tier": "网页端免费使用",
+      "best_for": "国内办公与中文内容创作",
+      "not_for": "海外模型生态需求",
+      "sort_order": 70
+    },
+    {
+      "category": "对话助手",
+      "name": "Kimi",
+      "url": "https://kimi.moonshot.cn",
+      "description": "月之暗面出品，主打超长上下文，适合阅读长文档与资料整理。",
+      "price": "免费 / 会员制（以官网为准）",
+      "free_tier": "免费额度可用",
+      "best_for": "需要读长文、整理资料的用户",
+      "not_for": "追求最新多模态能力",
+      "sort_order": 80
+    },
+    {
+      "category": "对话助手",
+      "name": "智谱清言",
+      "url": "https://chatglm.cn",
+      "description": "智谱 AI 对话助手，中文能力强，支持文件解析与多模态。",
+      "price": "免费 / API 按量计费",
+      "free_tier": "免费额度可用",
+      "best_for": "中文办公与学术研究",
+      "not_for": "纯英文深度写作",
+      "sort_order": 90
+    },
+    {
+      "category": "AI 编程",
+      "name": "Cursor",
+      "url": "https://cursor.com",
+      "description": "基于 VS Code 的 AI 编辑器，多行补全、跨文件 Agent 与代码库索引体验一流。",
+      "price": "Free / Plus $8（仅Grok）/ Premium $30 / Super $100 / Ultra $200",
+      "free_tier": "免费版有限额",
+      "best_for": "每天写代码的专业开发者",
+      "not_for": "只偶尔改几行代码",
+      "sort_order": 10
+    },
+    {
+      "category": "AI 编程",
+      "name": "Claude Code",
+      "url": "https://claude.com/product/claude-code",
+      "description": "终端里的 AI 编程 Agent，擅长跨文件规划与执行、运行测试并自主迭代。",
+      "price": "随 Claude Pro $20 / Max $100 / Ultra $200",
+      "free_tier": "不含在免费版",
+      "best_for": "需要代理完成大型任务的开发者",
+      "not_for": "只想做简单补全",
+      "sort_order": 20
+    },
+    {
+      "category": "AI 编程",
+      "name": "GitHub Copilot",
+      "url": "https://github.com/features/copilot",
+      "description": "GitHub 官方编程助手，覆盖 VS Code、JetBrains 等主流 IDE 与 CLI。",
+      "price": "Free / Pro $10 / Pro+ $39 / Max $100",
+      "free_tier": "每月 2000 次免费补全",
+      "best_for": "GitHub 重度用户与团队",
+      "not_for": "完全离线开发场景",
+      "sort_order": 30
+    },
+    {
+      "category": "AI 编程",
+      "name": "OpenAI Codex",
+      "url": "https://chatgpt.com/codex",
+      "description": "OpenAI 编程 Agent，已内含在 ChatGPT 各档位中，支持云端任务。",
+      "price": "随 ChatGPT Free / Go $8 / Plus $20 / Pro $100 起",
+      "free_tier": "免费版含少量额度",
+      "best_for": "已订阅 ChatGPT 的开发者",
+      "not_for": "需要完全独立编程工具",
+      "sort_order": 40
+    },
+    {
+      "category": "AI 编程",
+      "name": "Windsurf",
+      "url": "https://windsurf.com",
+      "description": "Agent 优先的 AI IDE，Tab 补全无限量，支持流式协作编辑。",
+      "price": "Free / Pro $20 / Max $200 / Teams $80 起",
+      "free_tier": "免费版有轻量 Agent 额度",
+      "best_for": "偏好 IDE 内流畅协作的开发者",
+      "not_for": "需要最强单模型能力",
+      "sort_order": 50
+    },
+    {
+      "category": "AI 编程",
+      "name": "Bolt.new",
+      "url": "https://bolt.new",
+      "description": "浏览器里的全栈 AI 开发环境，自然语言生成并运行完整应用。",
+      "price": "Free / Pro $25 / Teams $30 每人每月",
+      "free_tier": "每天 30 万 token",
+      "best_for": "快速做原型与demo的人",
+      "not_for": "大型生产级项目",
+      "sort_order": 60
+    },
+    {
+      "category": "AI 编程",
+      "name": "Lovable",
+      "url": "https://lovable.dev",
+      "description": "对话式全栈应用生成工具，适合非程序员快速做出可部署产品。",
+      "price": "Free / Pro $25 / Business $50",
+      "free_tier": "免费版无需信用卡",
+      "best_for": "不会写代码但想做产品的人",
+      "not_for": "需要精细控制代码的工程师",
+      "sort_order": 70
+    },
+    {
+      "category": "AI 编程",
+      "name": "Zed",
+      "url": "https://zed.dev",
+      "description": "Rust 编写的高性能编辑器，内置 AI 补全，可接入多种模型。",
+      "price": "免费 / 按模型用量计费",
+      "free_tier": "编辑器免费",
+      "best_for": "追求极致性能的开发者",
+      "not_for": "不想配置模型密钥的新手",
+      "sort_order": 80
+    },
+    {
+      "category": "AI 编程",
+      "name": "Cline",
+      "url": "https://cline.bot",
+      "description": "开源 VS Code 编程 Agent，可自由接入各家模型 API。",
+      "price": "开源免费 / 模型 API 自付",
+      "free_tier": "完全免费",
+      "best_for": "想自主掌控模型与成本的开发者",
+      "not_for": "零配置开箱即用需求",
+      "sort_order": 90
+    },
+    {
+      "category": "图像生成",
+      "name": "Midjourney",
+      "url": "https://www.midjourney.com",
+      "description": "以画面质感与艺术风格见长的 AI 绘图工具，风格化能力突出。",
+      "price": "Basic $10 / Standard $30 / Pro $60 / Mega $120（月付）",
+      "free_tier": "无免费版（部分活动体验）",
+      "best_for": "设计师、插画师与视觉创作者",
+      "not_for": "需要精准文字排版的商用海报",
+      "sort_order": 10
+    },
+    {
+      "category": "图像生成",
+      "name": "Flux",
+      "url": "https://flux1.ai",
+      "description": "Black Forest Labs 图像模型，写实与细节表现优秀，支持开源部署。",
+      "price": "网页按量 / 开源模型免费自部署",
+      "free_tier": "开源权重可免费使用",
+      "best_for": "追求写实质感与技术玩家",
+      "not_for": "零门槛开箱即用",
+      "sort_order": 20
+    },
+    {
+      "category": "图像生成",
+      "name": "Ideogram",
+      "url": "https://ideogram.ai",
+      "description": "擅长图中文字渲染的 AI 绘图工具，适合海报与带字创意。",
+      "price": "Free / Plus $20 / Pro $60 / Team $30 每人",
+      "free_tier": "免费版有额度",
+      "best_for": "需要图中文字准确的设计场景",
+      "not_for": "纯艺术风格插画",
+      "sort_order": 30
+    },
+    {
+      "category": "图像生成",
+      "name": "Adobe Firefly",
+      "url": "https://firefly.adobe.com",
+      "description": "Adobe 生成式 AI 平台，深度集成 Photoshop，商用版权更清晰。",
+      "price": "Free / 随 Creative Cloud $59.99 起",
+      "free_tier": "免费版有额度",
+      "best_for": "Adobe 用户与注重商用授权的设计师",
+      "not_for": "完全免费的创作需求",
+      "sort_order": 40
+    },
+    {
+      "category": "图像生成",
+      "name": "即梦 AI",
+      "url": "https://jimeng.jianying.com",
+      "description": "字节旗下创作平台，文生图、图生视频一体，与剪映抖音生态打通。",
+      "price": "基础会员 69 元/月 / 进阶 199 元/月",
+      "free_tier": "每日签到领免费积分",
+      "best_for": "国内短视频与自媒体创作者",
+      "not_for": "海外商业交付场景",
+      "sort_order": 50
+    },
+    {
+      "category": "图像生成",
+      "name": "通义万相",
+      "url": "https://tongyi.aliyun.com/wanxiang",
+      "description": "阿里 AI 绘画工具，中文语义理解好，支持国风等多种风格。",
+      "price": "网页以官网为准 / API 按量计费",
+      "free_tier": "网页端有免费额度",
+      "best_for": "中文语境创作与国风设计",
+      "not_for": "追求极致写实摄影感",
+      "sort_order": 60
+    },
+    {
+      "category": "图像生成",
+      "name": "Stable Diffusion",
+      "url": "https://stability.ai",
+      "description": "开源图像生成模型，可本地部署、自由训练 LoRA，生态极其丰富。",
+      "price": "开源免费 / 在线版按量计费",
+      "free_tier": "模型开源免费",
+      "best_for": "技术玩家与需要深度定制的团队",
+      "not_for": "没有显卡或不愿折腾的用户",
+      "sort_order": 70
+    },
+    {
+      "category": "视频生成",
+      "name": "可灵 AI",
+      "url": "https://klingai.com",
+      "description": "快手旗下视频生成工具，写实感突出，支持最长 5 分钟视频。",
+      "price": "黄金 66 元 / 铂金 268 元 / 钻石 666 元每月",
+      "free_tier": "每日登录送 66 灵感值",
+      "best_for": "真人风格短剧与写实创作者",
+      "not_for": "需要电影级运镜的专业团队",
+      "sort_order": 10
+    },
+    {
+      "category": "视频生成",
+      "name": "Runway",
+      "url": "https://runwayml.com",
+      "description": "海外专业 AI 视频工具，Gen-4.5 支持帧级创意控制与 VFX 能力。",
+      "price": "Standard $15 / Pro $35 / Max $95 每月",
+      "free_tier": "有限免费额度",
+      "best_for": "专业创作者与特效制作",
+      "not_for": "国内稳定访问需求",
+      "sort_order": 20
+    },
+    {
+      "category": "视频生成",
+      "name": "Sora",
+      "url": "https://sora.com",
+      "description": "OpenAI 视频生成模型，画面连贯性与叙事表现优秀。",
+      "price": "随 ChatGPT Plus $20 / Pro $100 起",
+      "free_tier": "包含在订阅内（有额度）",
+      "best_for": "已订阅 ChatGPT 的视频创作者",
+      "not_for": "高频量产短视频",
+      "sort_order": 30
+    },
+    {
+      "category": "视频生成",
+      "name": "海螺 AI",
+      "url": "https://hailuoai.com",
+      "description": "MiniMax 旗下视频工具，文案到视频全流程内置素材与配音。",
+      "price": "连续包月 49 元起，每月赠 5000 积分",
+      "free_tier": "新模型期有每日免费积分",
+      "best_for": "知识口播与书单视频新手",
+      "not_for": "对画面精度要求高的场景",
+      "sort_order": 40
+    },
+    {
+      "category": "视频生成",
+      "name": "HeyGen",
+      "url": "https://www.heygen.com",
+      "description": "AI 数字人视频平台，多语言口播与虚拟形象，适合批量出海内容。",
+      "price": "Creator $29 / Pro $49 每月",
+      "free_tier": "免费版有导出限制",
+      "best_for": "做数字人口播与跨境营销",
+      "not_for": "需要实拍质感的视频",
+      "sort_order": 50
+    },
+    {
+      "category": "视频生成",
+      "name": "Google Flow",
+      "url": "https://labs.google/flow",
+      "description": "Google 基于 Veo 模型的影视级创作工具，支持多镜头一致性。",
+      "price": "随 Google AI Pro $19.99 / Ultra $99.99",
+      "free_tier": "积分随 Google AI 套餐赠送",
+      "best_for": "Google 生态用户与影视创作",
+      "not_for": "需要本地化中文支持",
+      "sort_order": 60
+    },
+    {
+      "category": "搜索与研究",
+      "name": "Perplexity",
+      "url": "https://www.perplexity.ai",
+      "description": "带引用来源的 AI 搜索引擎，答案可溯源，支持深度研究模式。",
+      "price": "Free / Pro $20（年付$17）/ Max $200",
+      "free_tier": "每天少量免费 Pro 搜索",
+      "best_for": "需要查资料并要引用的研究者",
+      "not_for": "纯创意写作场景",
+      "sort_order": 10
+    },
+    {
+      "category": "搜索与研究",
+      "name": "秘塔 AI 搜索",
+      "url": "https://metaso.cn",
+      "description": "国内 AI 搜索引擎，无广告、结构化输出，学术搜索能力强。",
+      "price": "免费 / 会员制（以官网为准）",
+      "free_tier": "基础搜索免费",
+      "best_for": "中文资料检索与学术研究",
+      "not_for": "需要英文实时资讯",
+      "sort_order": 20
+    },
+    {
+      "category": "搜索与研究",
+      "name": "Google Deep Research",
+      "url": "https://one.google.com/about/google-ai-plans",
+      "description": "Gemini 内置的深度研究能力，自动多轮检索并生成带引用的报告。",
+      "price": "含在 Google AI Pro $19.99 中",
+      "free_tier": "免费版有少量额度",
+      "best_for": "需要系统性调研的用户",
+      "not_for": "简单事实查询",
+      "sort_order": 30
+    },
+    {
+      "category": "搜索与研究",
+      "name": "Elicit",
+      "url": "https://elicit.com",
+      "description": "AI 文献综述工具，自动筛选论文、提取关键信息并做对比。",
+      "price": "免费 / Pro $10 每月（以官网为准）",
+      "free_tier": "免费版有额度",
+      "best_for": "做文献综述的研究人员",
+      "not_for": "通用网页搜索",
+      "sort_order": 40
+    },
+    {
+      "category": "效率与办公",
+      "name": "Notion AI",
+      "url": "https://www.notion.com/product/ai",
+      "description": "Notion 内置 AI，可在文档内直接写作、总结与问答。",
+      "price": "随 Notion 套餐，AI 附加 $8-10 每人每月",
+      "free_tier": "免费版有少量 AI 额度",
+      "best_for": "Notion 重度用户与团队协作",
+      "not_for": "不用 Notion 的人",
+      "sort_order": 10
+    },
+    {
+      "category": "效率与办公",
+      "name": "Grammarly",
+      "url": "https://www.grammarly.com",
+      "description": "英文写作辅助工具，语法检查、润色与语气调整。",
+      "price": "Free / Pro $30 / Business $65 每月",
+      "free_tier": "免费版含基础语法检查",
+      "best_for": "英文写作与商务邮件场景",
+      "not_for": "中文写作",
+      "sort_order": 20
+    },
+    {
+      "category": "效率与办公",
+      "name": "Gamma",
+      "url": "https://gamma.app",
+      "description": "AI 一键生成演示文稿与文档，排版美观，快速出稿。",
+      "price": "Free / Plus $10 / Pro $20 每月",
+      "free_tier": "免费版有额度",
+      "best_for": "需要快速做 PPT 的人",
+      "not_for": "需要精细自定义排版",
+      "sort_order": 30
+    },
+    {
+      "category": "效率与办公",
+      "name": "秘塔写作猫",
+      "url": "https://xiezuocat.com",
+      "description": "中文写作辅助，纠错、润色、改写与 AI 续写一体。",
+      "price": "免费 / 会员制（以官网为准）",
+      "free_tier": "基础功能免费",
+      "best_for": "中文内容创作者",
+      "not_for": "英文专业润色",
+      "sort_order": 40
+    },
+    {
+      "category": "效率与办公",
+      "name": "WPS AI",
+      "url": "https://www.wps.cn",
+      "description": "集成在 WPS 里的 AI，写文档、做表格、生成 PPT 零门槛。",
+      "price": "约 25 元/月（以官网为准）",
+      "free_tier": "部分功能免费",
+      "best_for": "重度办公用户与 WPS 使用者",
+      "not_for": "追求专业设计级排版",
+      "sort_order": 50
+    },
+    {
+      "category": "效率与办公",
+      "name": "Coze",
+      "url": "https://www.coze.cn",
+      "description": "字节旗下 AI Bot 搭建平台，零代码创建智能体并发布到多渠道。",
+      "price": "免费 / 按资源用量计费",
+      "free_tier": "免费额度可用",
+      "best_for": "想快速搭建 AI 应用的人",
+      "not_for": "需要私有化部署的企业",
+      "sort_order": 60
+    },
+    {
+      "category": "效率与办公",
+      "name": "Dify",
+      "url": "https://dify.ai",
+      "description": "开源 LLM 应用开发平台，支持 RAG、Agent 与工作流编排。",
+      "price": "开源免费 / 云服务按量计费",
+      "free_tier": "开源版可自部署",
+      "best_for": "开发者与企业 AI 应用落地",
+      "not_for": "零技术背景的个人用户",
+      "sort_order": 70
+    }
+  ]
+}
