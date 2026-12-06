@@ -9,7 +9,33 @@ import { escapeHtml, registerActions, request, showToast, confirmModal, promptMo
 let _themeList = [];       // 最近一次 GET /admin/extensions?type=theme 的主题清单
 let _activeTheme = '';      // 当前选中（由 loadThemes 从后端 active 初始化；保存成功后同步）
 let _savedActiveTheme = ''; // 后端实际启用的主题（与「当前选中」区分：选中≠已启用）
-let _activeThemeOptTab = ''; // 外观面板当前激活的分组标签（保存后重渲染时保持，不跳回第一个）
+let _activeThemeOptTab = ''; // 外观面板当前激活的分组标签（保存/刷新后都保持，不跳回第一个）
+let _currentOptTheme = '';   // 外观面板当前所属主题，用于按主题分槽记忆标签页
+const _THEME_OPT_TAB_KEY = 'hublog_theme_opt_tab'; // localStorage 持久化键，按主题分槽存储
+
+/** 读取当前主题记住的外观标签页；跨刷新保持，避免「保存后又回到主页风格」的错觉 */
+function _readThemeOptTab(theme) {
+    try {
+        const raw = localStorage.getItem(_THEME_OPT_TAB_KEY);
+        if (!raw) return '';
+        const map = JSON.parse(raw);
+        return (map && typeof map === 'object' && theme && typeof map[theme] === 'string') ? map[theme] : '';
+    } catch (e) { return ''; }
+}
+
+/** 记住当前主题的外观标签页（点击/渲染时调用） */
+function _rememberThemeOptTab(theme, group) {
+    try {
+        let map = {};
+        const raw = localStorage.getItem(_THEME_OPT_TAB_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') map = parsed;
+        }
+        map[theme] = group;
+        localStorage.setItem(_THEME_OPT_TAB_KEY, JSON.stringify(map));
+    } catch (e) { /* 隐私模式/存储禁用时静默降级为内存记忆 */ }
+}
 
 /** 状态徽章文案：与后端 install_status 口径一致 */
 function extStatusLabel(status) {
@@ -190,6 +216,10 @@ async function loadThemeOptions() {
         // 面板标注当前生效主题，避免管理员切主题后不知道这份表单作用于谁
         const themeName = document.getElementById('theme-options-theme');
         if (themeName) themeName.textContent = data.theme ? '（当前：' + data.theme + '）' : '';
+        _currentOptTheme = data.theme || '';
+        // 刷新页面后从 localStorage 恢复上次停留的外观标签页（按主题分槽），
+        // 否则 _activeThemeOptTab 重置为空会跳回第一个「主页风格」标签。
+        _activeThemeOptTab = _readThemeOptTab(_currentOptTheme);
         panel.classList.remove('hidden');
         renderThemeOptions();
     } catch (e) {
@@ -206,6 +236,18 @@ function renderThemeField(f) {
     const desc = f.desc
         ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:5px;line-height:1.6;">${escapeHtml(f.desc)}</div>`
         : '';
+
+    // action 类型：纯操作按钮，不产生 data-opt-key，因此不会被「保存外观设置」收集
+    if (f.type === 'action') {
+        const btn = escapeHtml(f.button || f.label || '执行');
+        return `<div class="form-group" style="margin-bottom:14px;">
+            <label>${label}</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-primary" type="button" data-action="${escapeHtml(f.action || 'theme-action')}" data-action-key="${escapeHtml(f.key)}">${btn}</button>
+                <span data-action-hint="${escapeHtml(f.key)}" style="font-size:12px;color:var(--text-muted);"></span>
+            </div>${desc}
+        </div>`;
+    }
 
     if (f.type === 'switch') {
         const on = val === true || val === '1' || val === 1;
@@ -268,6 +310,7 @@ function renderThemeOptions() {
     // 记住的标签若仍存在就恢复它，否则回退第一个；避免保存后跳回「主页风格」
     const active = groups.includes(_activeThemeOptTab) ? _activeThemeOptTab : groups[0];
     _activeThemeOptTab = active;
+    _rememberThemeOptTab(_currentOptTheme, active);
     const tabs = groups.map((g) => {
         const on = g === active;
         return `<button type="button" class="theme-opt-tab${on ? ' active' : ''}" data-opt-tab="${escapeHtml(g)}" style="border:1px solid var(--border);background:${on ? 'var(--brand-soft,rgba(45,212,191,.12))' : 'transparent'};color:${on ? 'var(--brand,#2dd4bf)' : 'var(--text-secondary)'};padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap;">${escapeHtml(g)}</button>`;
@@ -280,6 +323,7 @@ function renderThemeOptions() {
         btn.addEventListener('click', () => {
             const g = btn.dataset.optTab;
             _activeThemeOptTab = g;
+            _rememberThemeOptTab(_currentOptTheme, g);
             body.querySelectorAll('[data-opt-tab]').forEach(b => {
                 const on = b === btn;
                 b.classList.toggle('active', on);
@@ -307,6 +351,51 @@ async function saveThemeOptions() {
         // 重新拉取后端规范化后的值回填表单（如非法色值被回退默认），保证所见即所存
         loadThemeOptions();
     } catch (e) { showToast(e.message); }
+}
+
+/** 外观面板 action：一键导入导航插件内置的 AI 工具数据（6 分类 + 42 站点） */
+async function navUpdatePresets(dataset, el) {
+    const def = 'https://gitee.com/aiwoquan/woquan/raw/master/data/nav-presets.json';
+    const url = await promptModal(
+        '输入预设数据源地址（JSON）。留空或点确定使用默认 Gitee 仓库地址。',
+        def,
+        { title: '更新预设数据' }
+    );
+    if (url === null) return;
+    const hint = document.querySelector(`[data-action-hint="${dataset.actionKey || 'update_nav_presets'}"]`);
+    if (el) { el.disabled = true; el.textContent = '更新中…'; }
+    if (hint) hint.textContent = '';
+    try {
+        const data = await request('/nav/admin/update-presets', {
+            method: 'POST', body: { url: (url || '').trim() }
+        });
+        const text = `数据源版本 ${data.version || '-'}：${data.categories || 0} 个分类、${data.sites || 0} 个站点${data.changed ? '（已更新）' : '（与本地相同）'}。`;
+        if (hint) hint.textContent = text;
+        showToast('更新完成：' + text);
+    } catch (e) {
+        if (hint) hint.textContent = '更新失败：' + (e.message || '未知错误');
+        showToast(e.message || '更新失败');
+    } finally {
+        if (el) { el.disabled = false; el.textContent = dataset.button || '立即更新'; }
+    }
+}
+
+async function navImportPresets(dataset, el) {
+    if (!await confirmModal('按最新预设同步本站？将新增站点、更新已有预设站点信息，并删除预设里已下线的站点（用户提交的站点不受影响）。建议先点「更新预设数据」拉取最新版本。', { title: '同步预设数据' })) return;
+    const hint = document.querySelector(`[data-action-hint="${dataset.actionKey || 'import_ai_presets'}"]`);
+    if (el) { el.disabled = true; el.textContent = '同步中…'; }
+    if (hint) hint.textContent = '';
+    try {
+        const data = await request('/nav/admin/import-presets', { method: 'POST', body: {} });
+        const text = `版本 ${data.version || '-'}：新增 ${data.sites || 0} 个、更新 ${data.updated || 0} 个、删除下线 ${data.removed || 0} 个、新增分类 ${data.categories || 0} 个。`;
+        if (hint) hint.textContent = text;
+        showToast('同步完成：' + text);
+    } catch (e) {
+        if (hint) hint.textContent = '同步失败：' + (e.message || '未知错误');
+        showToast(e.message || '同步失败');
+    } finally {
+        if (el) { el.disabled = false; el.textContent = dataset.button || '立即同步'; }
+    }
 }
 
 /** 一键恢复当前主题的全部外观选项为 schema 默认值 */
@@ -466,6 +555,7 @@ registerActions({
     'save-theme': () => saveTheme(),
     'save-theme-options': () => saveThemeOptions(),
     'reset-theme-options': () => resetThemeOptions(),
+    'nav-import-presets': (d, el) => navImportPresets(d, el),
     'upload-theme-image': (d) => pickAndUploadThemeImage(d.optTarget),
     'switch-plugin-tab': (d) => switchPluginTab(d.tab),
     'install-extension': (d) => installExtension(d.extType, d.slug),
