@@ -9,7 +9,7 @@
 import * as core_js from './core.js';
 // 版本参数：nav-ui.js 修复了「点菜单 → 整页空白」（隐藏逻辑误伤 page-host），
 // 必须带版本号强刷，避免浏览器复用旧模块缓存导致修复不生效
-import * as nav_ui_js from './nav-ui.js?v=20261206.2';
+import * as nav_ui_js from './nav-ui.js?v=20261206.3';
 import * as dashboard_js from './dashboard.js';
 
 // 图标库 / 主题开关属于外壳基础设施，走动态 import 保持首屏静态依赖只有 3 个模块。

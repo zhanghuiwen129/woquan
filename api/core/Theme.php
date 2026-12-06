@@ -237,6 +237,10 @@ class Theme
                 'desc'    => isset($f['desc']) ? (string)$f['desc'] : '',
                 'default' => array_key_exists('default', $f) ? $f['default'] : null,
                 'options' => isset($f['options']) && is_array($f['options']) ? $f['options'] : [],
+                // action 类型字段：透传按钮动作标识与按钮文字。
+                // 缺失会让前端回退成 data-action="theme-action"，点击后无处理函数、静默无反馈。
+                'action'  => isset($f['action']) && is_string($f['action']) ? (string)$f['action'] : '',
+                'button'  => isset($f['button']) && is_string($f['button']) ? (string)$f['button'] : '',
                 // 首屏服务端内联声明（主题自描述，index.php 通用读取，无需按主题名硬编码）：
                 //   cssVar  — 写入 :root 的 CSS 变量名（配色/宽度类），如 "--primary"
                 //   cssUnit — 数值单位，仅数字类用，如 "px"

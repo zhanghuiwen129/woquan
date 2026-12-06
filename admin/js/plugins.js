@@ -3,7 +3,7 @@
 // V175：主题卡片自 settings.js 迁入；V108：改走 /admin/extensions 统一状态口径。
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast, confirmModal, promptModal } from './core.js';
+import { escapeHtml, registerActions, request, showToast, confirmModal, promptModal, alertModal } from './core.js';
 
 // ===== 前台主题卡片（P1 主题系统，V175 自 settings.js 迁入） =====
 let _themeList = [];       // 最近一次 GET /admin/extensions?type=theme 的主题清单
@@ -353,25 +353,30 @@ async function saveThemeOptions() {
     } catch (e) { showToast(e.message); }
 }
 
-/** 外观面板 action：一键导入导航插件内置的 AI 工具数据（6 分类 + 42 站点） */
+/** 外观面板 action：一键更新 = 采集新站点 + 清理失效站点，已有站点一律不动 */
 async function navUpdatePresets(dataset, el) {
-    const def = 'https://gitee.com/aiwoquan/woquan/raw/master/data/nav-presets.json';
+    const def = 'https://gh-proxy.com/https://raw.githubusercontent.com/ikaijua/Awesome-AITools/master/README.md';
     const url = await promptModal(
-        '输入预设数据源地址（JSON）。留空或点确定使用默认 Gitee 仓库地址。',
+        '采集源地址（社区维护的 AI 工具列表）。留空或点确定使用默认源。\n\n已有站点的名称、网址、描述一律不动，只新增数据里的新站点、清理确实打不开（404/410）的失效站点。',
         def,
-        { title: '更新预设数据' }
+        { title: '一键更新（新增 + 清理失效）' }
     );
     if (url === null) return;
     const hint = document.querySelector(`[data-action-hint="${dataset.actionKey || 'update_nav_presets'}"]`);
     if (el) { el.disabled = true; el.textContent = '更新中…'; }
-    if (hint) hint.textContent = '';
+    if (hint) hint.textContent = '正在采集并检测站点，约需十几秒…';
     try {
         const data = await request('/nav/admin/update-presets', {
-            method: 'POST', body: { url: (url || '').trim() }
+            method: 'POST', body: { url: (url || '').trim() }, timeout: 180000
         });
-        const text = `数据源版本 ${data.version || '-'}：${data.categories || 0} 个分类、${data.sites || 0} 个站点${data.changed ? '（已更新）' : '（与本地相同）'}。`;
+        const removed = data.removed || 0;
+        const added = data.added || 0;
+        const unreachable = data.unreachable || 0;
+        const text = `完成：新增 ${added} 个、清理失效 ${removed} 个、当前共 ${data.total || 0} 个站点；${unreachable} 个暂不可达（已保留）。已有站点未改动。`;
         if (hint) hint.textContent = text;
-        showToast('更新完成：' + text);
+        // 慢操作结果必须显式告知，否则 2 秒 toast 一闪而过，管理员不知道跑没跑完、跑了多少。
+        showToast('一键更新完成：新增 ' + added + '，清理 ' + removed, 6000);
+        await alertModal(text, { title: '一键更新完成' });
     } catch (e) {
         if (hint) hint.textContent = '更新失败：' + (e.message || '未知错误');
         showToast(e.message || '更新失败');
@@ -386,10 +391,11 @@ async function navImportPresets(dataset, el) {
     if (el) { el.disabled = true; el.textContent = '同步中…'; }
     if (hint) hint.textContent = '';
     try {
-        const data = await request('/nav/admin/import-presets', { method: 'POST', body: {} });
+        const data = await request('/nav/admin/import-presets', { method: 'POST', body: {}, timeout: 120000 });
         const text = `版本 ${data.version || '-'}：新增 ${data.sites || 0} 个、更新 ${data.updated || 0} 个、删除下线 ${data.removed || 0} 个、新增分类 ${data.categories || 0} 个。`;
         if (hint) hint.textContent = text;
-        showToast('同步完成：' + text);
+        showToast('同步完成：' + text, 6000);
+        await alertModal(text, { title: '同步预设数据完成' });
     } catch (e) {
         if (hint) hint.textContent = '同步失败：' + (e.message || '未知错误');
         showToast(e.message || '同步失败');
@@ -556,6 +562,7 @@ registerActions({
     'save-theme-options': () => saveThemeOptions(),
     'reset-theme-options': () => resetThemeOptions(),
     'nav-import-presets': (d, el) => navImportPresets(d, el),
+    'nav-update-presets': (d, el) => navUpdatePresets(d, el),
     'upload-theme-image': (d) => pickAndUploadThemeImage(d.optTarget),
     'switch-plugin-tab': (d) => switchPluginTab(d.tab),
     'install-extension': (d) => installExtension(d.extType, d.slug),

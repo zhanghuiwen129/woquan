@@ -27,7 +27,7 @@ const pageLoaders = {
     featured: () => import('./topics.js?v=' + PAGE_VER).then(m => m.loadFeatured()),
     finance: () => import('./finance.js?v=' + PAGE_VER).then(m => { m.financeTab(m.financeCurrentTab); m.loadFinance(true); m.loadPayConfig(); }),
     circles: () => import('./circles.js?v=' + PAGE_VER).then(m => m.loadCircles()),
-    plugins: () => import('./plugins.js?v=20261206.3').then(m => { m.loadThemes(); m.loadInstalledPlugins(true); }),
+    plugins: () => import('./plugins.js?v=20261206.6').then(m => { m.loadThemes(); m.loadInstalledPlugins(true); }),
     export: () => import('./export.js?v=' + PAGE_VER).then(m => m.initExport()),
     // B2 通用单页管理：免费基础能力，无 data-module，不进授权门禁
     pages: () => import('./pages.js?v=' + PAGE_VER).then(m => m.loadPages()),
