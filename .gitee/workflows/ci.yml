@@ -1,0 +1,39 @@
+# Gitee Go 流水线（仓库主托管在 Gitee，这是主门禁）
+# 在仓库「服务 → Gitee Go」新建流水线时选择本文件；保存后 push / PR 自动触发。
+# 官方插件：build@php（支持到 PHP 8.1）https://help.gitee.com/gitee-go/plugin/ci-build
+# 真正的检查逻辑全在 scripts/ci.php，这里只负责准备环境。
+# 行为级测试用 SQLite 内存库，需要 pdo_sqlite；若镜像缺失，门禁第 1 步会明确报出。
+# 注：Gitee Go 各版本对 stages 写法略有差异，若编辑器提示 stages 格式错误，
+#     把 `- name: gate` 改成 `- stage: gate` 即可，commands 不用动。
+version: '1.0'
+name: hublog-ci
+displayName: Hublog CI 门禁
+
+triggers:
+  trigger: auto
+  push:
+    branches:
+      precise:
+        - master
+  pr:
+    branches:
+      include:
+        - master
+
+stages:
+  - name: gate
+    displayName: 质量门禁
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@php
+        name: quality_gate
+        displayName: 语法 / 护栏 / PHPUnit
+        phpVersion: '8.1'
+        commands:
+          - php -v
+          - composer --version
+          - composer install --prefer-dist --no-interaction --no-progress
+          # PHPStan 独立 phar 不入库，须显式安装，否则 ci.php 的 PHPStan 段被跳过（与 GitHub CI 对齐）。
+          - php scripts/install-phpstan.php
+          - php scripts/ci.php

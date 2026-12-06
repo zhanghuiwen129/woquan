@@ -27,7 +27,7 @@ const pageLoaders = {
     featured: () => import('./topics.js?v=' + PAGE_VER).then(m => m.loadFeatured()),
     finance: () => import('./finance.js?v=' + PAGE_VER).then(m => { m.financeTab(m.financeCurrentTab); m.loadFinance(true); m.loadPayConfig(); }),
     circles: () => import('./circles.js?v=' + PAGE_VER).then(m => m.loadCircles()),
-    plugins: () => import('./plugins.js?v=' + PAGE_VER).then(m => m.loadThemes()),
+    plugins: () => import('./plugins.js?v=20261206.2').then(m => { m.loadThemes(); m.loadInstalledPlugins(true); }),
     export: () => import('./export.js?v=' + PAGE_VER).then(m => m.initExport()),
     // B2 通用单页管理：免费基础能力，无 data-module，不进授权门禁
     pages: () => import('./pages.js?v=' + PAGE_VER).then(m => m.loadPages()),
@@ -56,14 +56,14 @@ let navToken = 0;
 // no-cache 头的 nginx/Apache vhost）下的启发式缓存拿到旧片段。
 // 同时也用于动态 import 的页面模块版本号——否则浏览器会复用无 query 的旧模块缓存，
 // 改了 badges.js / settings.js 等也不生效（之前点菜单空白的同类隐患）。
-const PAGE_VER = '202612022';
+const PAGE_VER = '202612032';
 
 // 页面容器清单（29 页）：标题文案 + 容器 id 一一对应。
 // 隐藏页面必须用这份显式清单，不能用 id 前缀匹配——'page-title'（标题 h1）
 // 和 'page-host'（片段挂载宿主）同样以 'page-' 开头，前缀匹配会把它们一起
 // 隐藏：host 一旦隐形，所有按需 fetch 的页面片段都装进看不见的容器里，
 // 表现为「点左侧菜单 → 整页空白」（P2-1 拆分时引入的回归）。
-const PAGE_TITLES = {dashboard:'数据概览',users:'用户管理',posts:'内容管理',comments:'评论管理',reports:'举报管理',appeals:'申诉管理',attachments:'附件管理','friend-links':'友情链接',categories:'分类管理',settings:'系统设置',stats:'数据统计',topics:'话题管理',circles:'圈子管理',plugins:'外观管理',export:'数据导出',pages:'单页管理','plugin-settings':'插件设置',upgrade:'系统升级',license:'授权管理',chat:'私信管理',realname:'实名认证',featured:'精华管理',finance:'财务与会员','sensitive-words':'敏感词库','filter-logs':'命中记录','app-versions':'版本管理',activities:'活动管理',badges:'徽章管理','crash-logs':'客户端异常',shop:'商城管理','content-pay':'内容付费','app-center':'应用中心'};
+const PAGE_TITLES = {dashboard:'数据概览',users:'用户管理',posts:'内容管理',comments:'评论管理',reports:'举报管理',appeals:'申诉管理',attachments:'附件管理','friend-links':'友情链接',categories:'分类管理',settings:'系统设置',stats:'数据统计',topics:'话题管理',circles:'圈子管理',plugins:'主题插件',export:'数据导出',pages:'单页管理','plugin-settings':'插件设置',upgrade:'系统升级',license:'授权管理',chat:'私信管理',realname:'实名认证',featured:'精华管理',finance:'财务与会员','sensitive-words':'敏感词库','filter-logs':'命中记录','app-versions':'版本管理',activities:'活动管理',badges:'徽章管理','crash-logs':'客户端异常',shop:'商城管理','content-pay':'内容付费','app-center':'应用中心'};
 
 // ============================================================
 // 站点模式 · 菜单可见性（单一入口）

@@ -1,9 +1,9 @@
 // ============================================================
 // app-center.js — 后台「应用中心」页（站点端 agent）
-// 连接唯一的应用中心：市场浏览 / 购买码激活 / 在线安装 / 完整性校验。
+// 连接唯一的应用中心：市场浏览 / 购买码激活 / 市场下载 / 完整性校验。
 // 遵循全站 data-action 委托模式，API 统一走 core.js 的 request()。
 // ============================================================
-import { registerActions, request, showToast, escapeHtml, confirmModal } from './core.js';
+import { registerActions, request, showToast, escapeHtml } from './core.js';
 
 const API = '/api/admin/appcenter';
 
@@ -92,7 +92,7 @@ function renderApps(apps, box) {
             + '<div style="font-size:12px;color:var(--text-secondary);min-height:36px;line-height:1.6;">' + escapeHtml(a.description || '暂无描述') + '</div>'
             + '<div style="font-size:12px;color:var(--text-muted,#888);">版本 ' + escapeHtml(a.latest_version || '-') + '　' + price + '　' + licensed + '</div>'
             + '<div style="margin-top:auto;">'
-            + '<button class="btn btn-primary" data-action="ac-install" data-app-id="' + escapeHtml(String(a.id)) + '">安装 / 更新</button>'
+            + '<button class="btn btn-primary" data-action="ac-install" data-app-id="' + escapeHtml(String(a.id)) + '">下载 / 更新</button>'
             + '</div></div>';
     }).join('');
 }
@@ -125,11 +125,11 @@ async function installApp(appId, btn) {
         const res = await request(API + '/install', { method: 'POST', body: { app_id: Number(appId) }, timeout: 120000 });
         const warns = Array.isArray(res.warnings) && res.warnings.length
             ? '\n提示：' + res.warnings.join('；') : '';
-        showToast('安装成功：' + (res.slug || '') + warns, 4000);
+        showToast('下载完成：' + (res.slug || '') + '，请到「主题插件」页安装后生效' + warns, 5000);
         loadInstalled();
         loadApps();
     } catch (e) {
-        showToast('安装失败：' + e.message, 4000);
+        showToast('下载失败：' + e.message, 4000);
     } finally {
         if (btn) { btn.disabled = false; btn.textContent = old; }
     }
@@ -140,7 +140,8 @@ async function loadInstalled() {
     const tbody = document.getElementById('ac-installed-table');
     if (!tbody) return;
     try {
-        // 两个接口同源于 Plugin::scanAll()：/installed 带管理归属，/plugins 带安装状态与可操作版本
+        // 应用中心只负责下载与完整性校验；装/卸/删/启停统一在「主题插件」页。
+        // /installed 带管理归属，/plugins 仅用于补充插件描述与核心版本展示。
         const [data, pluginsData] = await Promise.all([
             request(API + '/installed'),
             request('/admin/plugins').catch(() => null),
@@ -153,35 +154,15 @@ async function loadInstalled() {
             tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted,#888);">暂无已安装扩展</td></tr>';
             return;
         }
+        const manageBtn = '<button class="btn" data-action="show-page" data-page="plugins">前往主题插件页管理 →</button>';
         tbody.innerHTML = apps.map(a => {
-            const managed = a.managed;
             const missing = a.missing ? ' <span style="color:#c62828;">(目录缺失)</span>' : '';
-            const src = managed ? '<span style="color:var(--success,#2e7d32);">应用中心</span>' : '内置/其他';
+            const src = a.managed ? '<span style="color:var(--success,#2e7d32);">应用中心</span>' : '内置/其他';
             const safeType = escapeHtml(a.type), safeSlug = escapeHtml(a.slug);
-            let op = '';
-            if (a.type === 'plugin') {
-                const p = pluginMap[a.slug] || {};
-                const name = escapeHtml(p.name || a.slug);
-                // 旧式 docblock 清单没有 install_status 字段，目录存在即视为已安装
-                const installed = p.install_status === undefined ? true : String(p.install_status) === 'installed';
-                const enabled = p.enabled !== undefined ? p.enabled : a.enabled;
-                op += '<button class="btn" data-action="ac-toggle-plugin" data-name="' + name + '" data-enabled="' + (enabled ? 0 : 1) + '">' + (enabled ? '禁用' : '启用') + '</button> ';
-                if (installed && p.version && p.installed_version && p.version !== p.installed_version) {
-                    op += '<button class="btn" data-action="ac-upgrade-plugin" data-name="' + name + '" data-from="' + escapeHtml(p.installed_version) + '" data-to="' + escapeHtml(p.version) + '">升级</button> ';
-                }
-                if (!installed) {
-                    op += '<button class="btn btn-primary" data-action="ac-install-plugin" data-name="' + name + '">安装</button> ';
-                }
-                op += managed
-                    ? '<button class="btn btn-danger" data-action="ac-uninstall" data-type="plugin" data-slug="' + safeSlug + '">卸载</button> '
-                    : '<button class="btn btn-danger" data-action="ac-uninstall-plugin" data-name="' + name + '">卸载</button> ';
-            } else if (managed) {
-                op += '<button class="btn btn-danger" data-action="ac-uninstall" data-type="theme" data-slug="' + safeSlug + '">卸载</button> ';
-            }
             const baseOp = '<button class="btn" data-action="ac-baseline" data-type="' + safeType + '" data-slug="' + safeSlug + '">建基线</button> '
                 + '<button class="btn" data-action="ac-verify" data-type="' + safeType + '" data-slug="' + safeSlug + '">校验</button>';
             const enabledText = (a.type === 'theme')
-                ? '<span style="color:var(--text-muted,#888);">在外观管理切换</span>'
+                ? '<span style="color:var(--text-muted,#888);">在主题插件 → 主题切换</span>'
                 : (a.enabled ? '<span style="color:var(--success,#2e7d32);">已启用</span>' : '<span style="color:var(--text-muted,#888);">已停用</span>');
             const p = a.type === 'plugin' ? (pluginMap[a.slug] || {}) : {};
             const desc = p.description ? '<div style="font-size:11px;color:var(--text-muted,#888);">' + escapeHtml(String(p.description)) + '</div>' : '';
@@ -192,70 +173,12 @@ async function loadInstalled() {
                 + '<td>' + escapeHtml(a.installed_version || a.version || '-') + coreVer + '</td>'
                 + '<td>' + src + '</td>'
                 + '<td>' + enabledText + '</td>'
-                + '<td>' + op + baseOp + '</td>'
+                + '<td>' + manageBtn + ' ' + baseOp + '</td>'
                 + '</tr>';
         }).join('');
     } catch (e) {
         tbody.innerHTML = '<tr><td colspan="6" style="color:#c62828;">加载失败：' + escapeHtml(e.message) + '</td></tr>';
     }
-}
-
-async function uninstallApp(type, slug) {
-    if (!type || !slug) return;
-    if (!await confirmModal('确定卸载 ' + slug + ' 吗？卸载前会自动备份到 cache 目录。')) return;
-    try {
-        const res = await request(API + '/uninstall', { method: 'POST', body: { type, slug } });
-        showToast('已卸载：' + slug + '（备份：' + (res.backup || '-') + '）', 3500);
-        loadInstalled();
-    } catch (e) {
-        showToast('卸载失败：' + e.message, 3500);
-    }
-}
-
-// ---------- 本地插件生命周期（自扩展管理迁入，统一在此操作） ----------
-async function toggleLocalPlugin(name, enabled) {
-    try {
-        await request('/admin/plugins', { method: 'PUT', body: { name, enabled: enabled === true || enabled === '1' } });
-        showToast(enabled ? '插件已启用' : '插件已禁用');
-        loadInstalled();
-    } catch (e) { showToast(e.message || '操作失败', 'error'); }
-}
-
-async function installLocalPlugin(name) {
-    try {
-        await request('/admin/plugins/install', { method: 'POST', body: { name, confirm: true } });
-        showToast('插件已安装');
-        loadInstalled();
-    } catch (e) { showToast(e.message || '安装失败', 'error'); }
-}
-
-async function upgradeLocalPlugin(name, from, to) {
-    try {
-        await request('/admin/plugins/upgrade', { method: 'POST', body: { name, from, to } });
-        showToast('插件已升级');
-        loadInstalled();
-    } catch (e) { showToast(e.message || '升级失败', 'error'); }
-}
-
-async function uninstallLocalPlugin(name) {
-    let confirmToken = '';
-    try {
-        const cfg = await request('/admin/plugin-admin-config');
-        const settings = Array.isArray(cfg && cfg.settings) ? cfg.settings : [];
-        const menus = Array.isArray(cfg && cfg.menus) ? cfg.menus : [];
-        const declared = settings.find(s => s.plugin_name === name) || menus.find(m => m.plugin === name);
-        confirmToken = declared && declared.drop_confirm_token ? String(declared.drop_confirm_token) : '';
-    } catch (e) {
-        showToast(e.message || '无法获取卸载确认信息', 'error');
-        return;
-    }
-    if (confirmToken && !await confirmModal('该插件声明了卸载时删除自建表，删除后数据不可恢复。确认继续？')) return;
-    try {
-        const body = confirmToken ? { name, confirm_token: confirmToken } : { name };
-        const data = await request('/admin/plugins/uninstall', { method: 'POST', body });
-        showToast(data && data.data_kept ? '插件已停用，数据已保留' : '插件已卸载');
-        loadInstalled();
-    } catch (e) { showToast(e.message || '卸载失败', 'error'); }
 }
 
 // ---------- 购买码 ----------
@@ -421,11 +344,6 @@ registerActions({
     'ac-check-updates': () => checkUpdates(),
     'ac-install': (d, el) => installApp(d.appId, el),
     'ac-refresh-installed': () => loadInstalled(),
-    'ac-uninstall': (d) => uninstallApp(d.type, d.slug),
-    'ac-toggle-plugin': (d) => toggleLocalPlugin(d.name, d.enabled === '1'),
-    'ac-install-plugin': (d) => installLocalPlugin(d.name),
-    'ac-upgrade-plugin': (d) => upgradeLocalPlugin(d.name, d.from, d.to),
-    'ac-uninstall-plugin': (d) => uninstallLocalPlugin(d.name),
     'ac-activate': () => activateLicense(),
     'ac-save-api': () => saveApi(),
     'ac-ping': () => ping(),

@@ -10,8 +10,11 @@
                     </div>
                 </div>
 
-                <div id="sw-import" class="hidden" style="margin-bottom:20px;padding:16px;border:1px solid var(--border);border-radius:8px;">
-                    <h3 style="font-size:15px;margin-bottom:12px;">批量导入（一行一个词）</h3>
+            <div id="sw-import" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="sw-import-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog">
+                    <div class="admin-modal-head"><h3 id="sw-import-title">批量导入（一行一个词）</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                    <div class="admin-modal-body">
                     <textarea class="form-input" id="sw-import-text" placeholder="每行一个敏感词，重复的词会自动跳过" style="min-height:120px;resize:vertical;"></textarea>
                     <div style="display:flex;gap:12px;align-items:flex-end;margin-top:12px;flex-wrap:wrap;">
                         <div class="form-group" style="margin:0;">
@@ -30,10 +33,12 @@
                             <label>生效场景（留空=全部）</label>
                             <input type="text" class="form-input" id="sw-import-scene" placeholder="post,comment" style="width:170px;">
                         </div>
-                        <button class="btn btn-primary" data-action="import-words">导入</button>
                     </div>
                     <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">场景可选：post（动态）/ comment（评论）/ chat（私信）/ profile（资料）/ circle（圈子），多个用英文逗号分隔</p>
+                    </div>
+                    <div class="admin-modal-foot"><button class="btn btn-primary" data-action="import-words">导入</button><button class="btn btn-default" data-modal-close>取消</button></div>
                 </div>
+            </div>
 
                 <table>
                     <thead><tr><th>ID</th><th>敏感词</th><th>处理级别</th><th>替换为</th><th>生效场景</th><th>命中次数</th><th>状态</th><th>操作</th></tr></thead>
@@ -42,9 +47,12 @@
                 <div id="sw-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;"></div>
             </div>
 
-            <div id="sw-form" class="card hidden" style="margin-top:20px;">
-                <h3 style="font-size:16px;margin-bottom:16px;" id="sw-form-title">添加敏感词</h3>
-                <input type="hidden" id="sw-id">
+            <div id="sw-form" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="sw-form-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog">
+                    <div class="admin-modal-head"><h3 id="sw-form-title">添加敏感词</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                    <div class="admin-modal-body">
+                    <input type="hidden" id="sw-id">
                 <div class="form-group">
                     <label>敏感词</label>
                     <input type="text" class="form-input" id="sw-word" placeholder="要拦截的词">
@@ -68,9 +76,8 @@
                 <div class="form-group">
                     <label><input type="checkbox" id="sw-status" checked> 启用</label>
                 </div>
-                <div style="display:flex;gap:12px;">
-                    <button class="btn btn-primary" data-action="save-word">保存</button>
-                    <button class="btn btn-default" data-action="close-word-form">取消</button>
+                    </div>
+                    <div class="admin-modal-foot"><button class="btn btn-primary" data-action="save-word">保存</button><button class="btn btn-default" data-modal-close>取消</button></div>
                 </div>
             </div>
         </div>

@@ -25,7 +25,7 @@
                 <div id="ac-installed" class="hidden">
                     <div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;">
                         <button class="btn" data-action="ac-refresh-installed">刷新</button>
-                        <span style="font-size:12px;color:var(--text-muted,#888);">插件的启用/禁用、安装、升级、卸载统一在此操作；应用中心安装的扩展卸载前自动备份到 cache 目录。主题切换请到「外观管理」。</span>
+                        <span style="font-size:12px;color:var(--text-muted,#888);">插件的启用/禁用、安装、升级、卸载统一在此操作；应用中心安装的扩展卸载前自动备份到 cache 目录。主题切换请到「主题插件 → 主题」。</span>
                     </div>
                     <table>
                         <thead><tr><th>名称</th><th>类型</th><th>版本</th><th>来源</th><th>完整性</th><th>操作</th></tr></thead>
@@ -54,11 +54,11 @@
                 <div id="ac-settings" class="hidden">
                     <div style="padding:14px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:16px;">
                         <strong>接入设置</strong><br>
-                        填写应用中心 API 地址（形如 http://你的域名/api.php），再点「注册新站点」。
+                        已为你预填默认应用中心地址，直接点「注册新站点」即可；如需连接其他中心可自行修改。
                         注册成功后本站会拿到 site_key / site_secret 并保存在本机 settings 中，之后即可浏览市场、在线安装。
                     </div>
                     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
-                        <input type="text" id="ac-api" class="form-input" placeholder="http://127.0.0.1:8080/api.php" style="width:340px;max-width:100%;">
+                        <input type="text" id="ac-api" class="form-input" placeholder="https://addon.woquan.com.cn/api.php" style="width:340px;max-width:100%;">
                         <button class="btn" data-action="ac-save-api">保存地址</button>
                         <button class="btn" data-action="ac-ping">测试连接</button>
                     </div>

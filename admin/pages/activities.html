@@ -22,8 +22,14 @@
                     <thead><tr><th>标题</th><th>类型</th><th>所属圈子</th><th>参与</th><th>起止时间</th><th>状态</th><th>操作</th></tr></thead>
                     <tbody id="activities-table"></tbody>
                 </table>
-                <div id="activity-form" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
-                    <h3 style="font-size:16px;margin-bottom:16px;" id="activity-form-title"><i data-icon="target"></i>创建活动</h3>
+            <div id="activity-form" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="activity-form-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog">
+                    <div class="admin-modal-head">
+                        <h3 id="activity-form-title"><i data-icon="target"></i>创建活动</h3>
+                        <button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button>
+                    </div>
+                    <div class="admin-modal-body">
                     <input type="hidden" id="activity-id">
                     <div class="form-group">
                         <label>活动标题 *</label>
@@ -76,11 +82,13 @@
                             <option value="ended">已结束</option>
                         </select>
                     </div>
-                    <div style="display:flex;gap:12px;">
+                    </div>
+                    <div class="admin-modal-foot">
                         <button class="btn btn-primary" data-action="save-activity">保存</button>
                         <button class="btn btn-default" data-action="close-activity-form">取消</button>
                     </div>
                 </div>
+            </div>
                 <p style="margin-top:16px;color:var(--text-3);font-size:12px;">
                     提示：活动仅保留<b>报名活动</b>类型，用户可报名 / 取消报名（原「打卡活动 / 我的打卡 / 打卡排行」已整体下线，打卡请走「打卡帖」）。
                     活动创建后 App 端立刻可见（列表接口不走缓存）。删除活动会同时删掉该活动的报名记录，请谨慎操作。

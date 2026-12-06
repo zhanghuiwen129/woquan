@@ -379,7 +379,18 @@ class AuthController extends BaseController
 
     public function me(Request $request): Response
     {
-        $user = Auth::check($request);
+        // 登录态探测接口：未登录是预期状态而非故障。
+        // 业务码仍回 401（前端 api.js 据此清理残留登录态、fetchUser 走 catch），
+        // 但 HTTP 状态改为 200，避免浏览器控制台把正常的游客探测显示成红色 401 网络错误。
+        // 仍走 Auth::check() 而非 user()：保留 token_version/status 等全部校验与返回字段结构。
+        try {
+            $user = Auth::check($request);
+        } catch (\Hublog\Core\Exception\HublogException $e) {
+            if ($e->getCode() === 401) {
+                return Response::error($e->getMessage(), 401)->withHttpStatus(200);
+            }
+            throw $e;
+        }
         MediaHelper::processUser($user);
         // V80：圈主标识（拥有 ≥1 个圈子），供后台 SPA 决定是否放行活动管理页
         $user['is_circle_owner'] = UserRepository::countOwnedCircles((int)$user['id']) > 0;

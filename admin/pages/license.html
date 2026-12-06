@@ -50,10 +50,79 @@
                         <button class="btn btn-danger" data-action="license-deactivate" id="btn-license-deactivate" style="display:none;">取消当前授权</button>
                     </div>
                     <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">
-                        授权由授权码自动判定：已激活则全功能可用，未激活自动进入限制版。
+                        授权由授权码自动判定：已激活则全功能可用，未激活自动进入限制版。激活前须阅读并手写签署授权合同。
                     </div>
                 </div>
             </div>
+
+            <!-- V107：授权合同签署弹窗（默认隐藏，由 license.js 控制） -->
+            <div id="license-contract-modal" class="license-modal hidden" role="dialog" aria-modal="true" aria-label="授权合同签署">
+                <div class="license-modal-backdrop" data-action="license-contract-cancel"></div>
+                <div class="license-modal-panel">
+                    <div class="license-modal-head">
+                        <h3 class="license-card-title" style="margin:0;"><i data-icon="file-text"></i> 源码软件授权许可合同</h3>
+                        <button class="btn btn-default btn-sm" data-action="license-contract-cancel" aria-label="关闭">关闭</button>
+                    </div>
+                    <div class="license-modal-body">
+                        <!-- 摘要区：由 preview 返回填充 -->
+                        <div id="license-contract-summary" class="license-contract-summary"></div>
+
+                        <!-- 合同正文：关键条款 + 全部【特别注意】条款（默认展开） -->
+                        <div id="license-contract-terms" class="license-contract-terms"></div>
+
+                        <!-- 档位价表：本次购买档位红色加粗 + ★ 本次购买 -->
+                        <table class="license-tier-table" id="license-contract-tiers">
+                            <thead><tr><th>授权类型</th><th>名称</th><th>标准价</th><th>本次购买</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+
+                        <!-- 签署信息 -->
+                        <div class="license-contract-form">
+                            <div class="form-group">
+                                <label>签署人姓名 <span style="color:var(--danger);">*</span></label>
+                                <input type="text" class="form-input" id="license-contract-signer" placeholder="请输入签署人姓名">
+                            </div>
+                            <div class="form-group">
+                                <label>乙方名称 / 邮箱（授权码为空时补填）</label>
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                    <input type="text" class="form-input" id="license-contract-customer" placeholder="乙方名称（可选）" style="flex:1;min-width:180px;">
+                                    <input type="email" class="form-input" id="license-contract-email" placeholder="联系邮箱（可选）" style="flex:1;min-width:180px;">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>实付金额 / 付款方式 / 凭证号（可选，用于合同留档）</label>
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                    <input type="text" class="form-input" id="license-contract-paid" placeholder="实付金额（可选）" style="width:140px;">
+                                    <input type="text" class="form-input" id="license-contract-paymethod" placeholder="付款方式（可选）" style="flex:1;min-width:140px;">
+                                    <input type="text" class="form-input" id="license-contract-voucher" placeholder="凭证号（可选）" style="flex:1;min-width:140px;">
+                                </div>
+                            </div>
+
+                            <!-- 手写签名 canvas -->
+                            <div class="form-group">
+                                <label>手写签名 <span style="color:var(--danger);">*</span>（触屏手指/触控笔，或电脑鼠标按住书写）</label>
+                                <div class="license-sign-wrap">
+                                    <canvas id="license-sign-canvas" class="license-sign-canvas" aria-label="手写签名区"></canvas>
+                                    <div id="license-sign-placeholder" class="license-sign-placeholder">请在此处手写签名</div>
+                                </div>
+                                <div class="license-sign-bar">
+                                    <span id="license-sign-status" class="license-sign-status">未签名</span>
+                                    <button class="btn btn-default btn-sm" data-action="license-contract-clear-sign">清除重签</button>
+                                </div>
+                            </div>
+
+                            <label class="license-contract-agree">
+                                <input type="checkbox" id="license-contract-agree"> 我已阅读并同意上述合同全部条款，特别是加粗标注的【特别注意】条款（按现状交付、责任上限、禁止转让、乙方赔偿等）。
+                            </label>
+                        </div>
+                    </div>
+                    <div class="license-modal-foot">
+                        <button class="btn btn-default" data-action="license-contract-cancel">取消</button>
+                        <button class="btn btn-primary" id="license-contract-submit" data-action="license-contract-submit" disabled>签署并激活</button>
+                    </div>
+                </div>
+            </div>
+
 
             <!-- Tab 2：验签配置（进阶） -->
             <div id="license-tab-advanced" class="hidden">

@@ -19,8 +19,11 @@
                     <tbody id="pages-table"></tbody>
                 </table>
 
-                <div id="pages-form" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
-                    <h3 style="font-size:16px;margin-bottom:16px;" id="pages-form-title">新建单页</h3>
+            <div id="pages-form" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="pages-form-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog admin-modal-wide">
+                    <div class="admin-modal-head"><h3 id="pages-form-title">新建单页</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                    <div class="admin-modal-body">
                     <input type="hidden" id="pages-id">
                     <div class="form-group">
                         <label>slug（小写字母、数字、连字符；发布后建议不要修改）</label>
@@ -54,12 +57,10 @@
                     <div class="form-group">
                         <label><input type="checkbox" id="pages-status"> 已发布（未勾选为草稿，公开接口返回 404）</label>
                     </div>
-                    <div style="display:flex;gap:12px;flex-wrap:wrap;">
-                        <button class="btn btn-primary" data-action="save-page">保存</button>
-                        <button class="btn btn-default" data-action="preview-page">预览正文</button>
-                        <button class="btn btn-default" data-action="close-page-form">取消</button>
                     </div>
+                    <div class="admin-modal-foot"><button class="btn btn-primary" data-action="save-page">保存</button><button class="btn btn-default" data-action="preview-page">预览正文</button><button class="btn btn-default" data-modal-close>取消</button></div>
                 </div>
+            </div>
 
                 <div id="pages-preview" class="hidden" style="margin-top:20px;padding:16px;border:1px solid var(--border);border-radius:6px;">
                     <h3 id="pages-preview-title" style="font-size:16px;margin-bottom:12px;">正文预览</h3>

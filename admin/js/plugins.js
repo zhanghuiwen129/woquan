@@ -1,30 +1,54 @@
 // ============================================================
-// plugins.js — 外观管理：前台主题与主题外观设置
-// V175：主题卡片自 settings.js 迁入；V97 收敛后插件生命周期统一由应用中心「已安装」负责。
+// plugins.js — 主题插件：主题 / 插件安装·启停·卸载·删除统一入口（V108/T03）
+// V175：主题卡片自 settings.js 迁入；V108：改走 /admin/extensions 统一状态口径。
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast, confirmModal } from './core.js';
+import { escapeHtml, registerActions, request, showToast, confirmModal, promptModal } from './core.js';
 
 // ===== 前台主题卡片（P1 主题系统，V175 自 settings.js 迁入） =====
-let _themeList = [];       // 最近一次 GET /admin/themes 的主题清单
+let _themeList = [];       // 最近一次 GET /admin/extensions?type=theme 的主题清单
 let _activeTheme = '';      // 当前选中（由 loadThemes 从后端 active 初始化；保存成功后同步）
+let _savedActiveTheme = ''; // 后端实际启用的主题（与「当前选中」区分：选中≠已启用）
+let _activeThemeOptTab = ''; // 外观面板当前激活的分组标签（保存后重渲染时保持，不跳回第一个）
 
-/** 拉取可用主题并渲染卡片；无效契约主题置灰禁止选中 */
+/** 状态徽章文案：与后端 install_status 口径一致 */
+function extStatusLabel(status) {
+    return status === 'installed' ? '已安装' : (status === 'failed' ? '失败' : '未安装');
+}
+
+/** 统一操作按钮：安装/重试、卸载、删除；active 主题禁用卸载/删除 */
+function extActionButtons(item, type) {
+    const slug = String(item.slug || '');
+    const status = String(item.install_status || 'not_installed');
+    const installed = status === 'installed';
+    const active = item.active === true;
+    const disabled = active ? ' disabled title="请先切换主题"' : '';
+    const safeSlug = escapeHtml(slug);
+    let html = '';
+    if (!installed) {
+        html += '<button class="btn btn-primary" type="button" data-action="install-extension" data-ext-type="' + type + '" data-slug="' + safeSlug + '">' + (status === 'failed' ? '重试安装' : '安装') + '</button> ';
+    }
+    if (installed) {
+        html += '<button class="btn" type="button" data-action="uninstall-extension" data-ext-type="' + type + '" data-slug="' + safeSlug + '"' + disabled + '>卸载</button> ';
+    }
+    if (item.deletable === true) {
+        html += '<button class="btn btn-danger" type="button" data-action="delete-extension" data-ext-type="' + type + '" data-slug="' + safeSlug + '"' + disabled + '>删除</button> ';
+    }
+    return html;
+}
+
+/** 拉取统一主题列表并渲染卡片；未安装/失败/无效主题置灰且不可选为 active */
 export async function loadThemes() {
     const box = document.getElementById('theme-cards');
     try {
-        const data = await request('/admin/themes');
-        _themeList = Array.isArray(data.themes) ? data.themes : [];
-        // 【修复】活动主题以**后端返回的 active 为准**。
-        // 此前优先读隐藏域 ext-active_theme，而该隐藏域在 plugins.html 里硬编码 value="moments"，
-        // 于是它永远非空 → 直接短路掉后端的真实活动主题 → 后台卡片永远高亮 moments，
-        // 且 _activeTheme 被初始化成 moments，用户点「保存主题」存回去的也是 moments，
-        // 表现为「怎么切主题都不生效」。
-        // 隐藏域只在后端没给 active 时兜底（且要用真实值，不能是写死的默认主题）。
-        const saved = data.active || data.default || 'moments';
+        const data = await request('/admin/extensions?type=theme');
+        _themeList = Array.isArray(data.items) ? data.items : [];
+        const current = _themeList.find(t => t && t.active === true);
+        const hidden = document.getElementById('ext-active_theme');
+        const saved = current ? String(current.slug || '') : ((hidden && hidden.value) || 'moments');
         _activeTheme = saved;
-        const input = document.getElementById('ext-active_theme');
-        if (input) input.value = saved;
+        _savedActiveTheme = saved;
+        if (hidden) hidden.value = saved;
         renderThemeCards(saved);
         loadThemeOptions();
         const note = document.getElementById('theme-cards-note');
@@ -32,7 +56,11 @@ export async function loadThemes() {
             note.textContent = '未发现任何主题（templates 下缺少 theme.json）。';
         }
     } catch (e) {
-        if (box) box.innerHTML = '<div style="font-size:13px;color:var(--danger);">主题列表加载失败：' + (e.message || '未知错误') + '</div>';
+        if (box) {
+            box.innerHTML = '<div style="font-size:13px;color:var(--danger);">主题列表加载失败：'
+                + escapeHtml(String(e.message || '未知错误'))
+                + ' <button class="btn" type="button" data-action="reload-extensions" data-ext-type="theme">重试</button></div>';
+        }
     }
 }
 
@@ -44,65 +72,100 @@ function renderThemeCards(selected) {
         return;
     }
     box.innerHTML = _themeList.map(t => {
-        const invalid = !t.valid;
-        const isSel = !invalid && t.id === selected;
-        // preview 兼容两种形态：Response 统一出口（normalizePayload）会把 templates/ 相对路径
-        // 绝对化成完整 URL，此时原样使用；相对路径则补站点根前缀。否则会拼出 /http://... 404。
-        const previewSrc = /^(https?:)?\/\//i.test(String(t.preview || ''))
-            ? String(t.preview)
-            : '/' + String(t.preview || '').replace(/^\/+/, '');
-        const preview = t.preview
-            ? `<img class="theme-card-preview" src="${escapeHtml(previewSrc)}" alt="${escapeHtml(t.name || t.id)}">`
-            : `<div class="theme-card-preview" style="display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px;">无预览图</div>`;
-        const badge = invalid
-            ? '<span class="theme-card-badge invalid-badge">契约不完整</span>'
-            : (t.id === 'moments' ? '<span class="theme-card-badge">默认</span>' : '');
-        const meta = `版本 ${t.version || '—'}${t.author ? ' · ' + escapeHtml(t.author) : ''}`;
-        const title = invalid
-            ? '该主题未通过契约校验，禁止选中：\n' + (t.issues || []).join('\n')
-            : '点击选中「' + escapeHtml(t.name || t.id) + '」';
-        return `<div class="theme-card${isSel ? ' selected' : ''}${invalid ? ' invalid' : ''}"
-                     data-theme-id="${escapeHtml(t.id)}" title="${escapeHtml(title)}"
-                     data-action="select-theme">
-                    <div class="theme-card-check"></div>
-                    ${preview}
-                    <div class="theme-card-body">
-                        <div class="theme-card-name">${escapeHtml(t.name || t.id)} ${badge}</div>
-                        <div class="theme-card-meta">${meta}</div>
-                        ${t.description ? `<div class="theme-card-desc">${escapeHtml(t.description)}</div>` : ''}
-                    </div>
-                </div>`;
+        const item = t || {};
+        const slug = String(item.slug || '');
+        const title = String(item.title || slug);
+        const version = String(item.installed_version || item.version || '—');
+        const status = String(item.install_status || 'not_installed');
+        const installed = status === 'installed';
+        const valid = item.valid === true;
+        const active = item.active === true;
+        const selectable = installed && valid;
+        const isSel = selectable && slug === selected;
+        const issues = Array.isArray(item.issues) ? item.issues.map(String) : [];
+        const lastError = String(item.last_error || '');
+        // preview 兼容两种形态：Response 出口已绝对化则原样用，否则补站点根前缀。
+        const previewRaw = String(item.preview || '');
+        const previewSrc = /^(https?:)?\/\//i.test(previewRaw) ? previewRaw : '/' + previewRaw.replace(/^\/+/, '');
+        const preview = previewRaw
+            ? '<img class="theme-card-preview" src="' + escapeHtml(previewSrc) + '" alt="' + escapeHtml(title) + '">'
+            : '<div class="theme-card-preview" style="display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px;">无预览图</div>';
+        const badge = '<span class="theme-card-badge">' + extStatusLabel(status) + '</span>'
+            + (active ? '<span class="theme-card-badge">当前启用</span>' : '')
+            + (valid ? '' : '<span class="theme-card-badge invalid-badge">契约不完整</span>');
+        const tip = !valid
+            ? '契约不完整，禁止启用：' + issues.join('；')
+            : (lastError ? '安装失败：' + lastError : (installed ? '点击选中「' + title + '」' : '请先安装后再设为 active'));
+        return '<div class="theme-card' + (isSel ? ' selected' : '') + (selectable ? '' : ' invalid')
+            + '" data-theme-id="' + escapeHtml(slug) + '" title="' + escapeHtml(tip) + '" data-action="select-theme">'
+            + '<div class="theme-card-check"></div>' + preview
+            + '<div class="theme-card-body">'
+            + '<div class="theme-card-name">' + escapeHtml(title) + ' ' + badge + '</div>'
+            + '<div class="theme-card-meta">' + escapeHtml('版本 ' + version) + '</div>'
+            + (item.description ? '<div class="theme-card-desc">' + escapeHtml(String(item.description)) + '</div>' : '')
+            + (lastError ? '<div style="font-size:12px;color:#c62828;margin-top:6px;">' + escapeHtml(lastError) + '</div>' : '')
+            + '<div style="margin-top:8px;display:flex;gap:6px;">' + extActionButtons(item, 'theme') + '</div>'
+            + '</div></div>';
     }).join('');
     const note = document.getElementById('theme-cards-note');
-    const invalidCount = _themeList.filter(t => !t.valid).length;
+    const blocked = _themeList.filter(t => t && (t.install_status !== 'installed' || t.valid !== true)).length;
     if (note) {
-        note.textContent = invalidCount
-            ? `共 ${_themeList.length} 套主题，${invalidCount} 套因缺少页面/资源被禁用。` : '';
+        note.textContent = blocked
+            ? '共 ' + _themeList.length + ' 套主题，' + blocked + ' 套未安装 / 失败 / 契约不完整，已置灰禁止启用。' : '';
     }
 }
 
-/** 选中一张主题卡片（B4a 委托化：由 select-theme action 分发） */
+/** 选中一张主题卡片：必须已安装且契约完整（与后端 422 校验同口径） */
 function selectTheme(id) {
-    const t = _themeList.find(x => x.id === id);
+    const t = _themeList.find(x => x && String(x.slug) === id);
     if (!t) return;
-    if (!t.valid) {
-        showToast('该主题未通过契约校验，无法启用：' + (t.issues || []).join('；'));
+    if (t.valid !== true) {
+        showToast('该主题未通过契约校验，无法启用：' + (Array.isArray(t.issues) ? t.issues.map(String).join('；') : ''));
         return;
     }
-    _activeTheme = id;
+    if (String(t.install_status) !== 'installed') {
+        showToast('该主题尚未安装，请先点卡片上的「安装」');
+        return;
+    }
+    _activeTheme = String(t.slug);
     const input = document.getElementById('ext-active_theme');
-    if (input) input.value = id;
+    if (input) input.value = _activeTheme;
     document.querySelectorAll('#theme-cards .theme-card').forEach(el => {
-        el.classList.toggle('selected', el.dataset.themeId === id);
+        el.classList.toggle('selected', el.dataset.themeId === _activeTheme);
     });
 }
 
 /** 保存主题（独立于「保存设置」：只提交 active_theme，后端 PUT 支持部分更新） */
 async function saveTheme() {
+    const target = _themeList.find(x => x && String(x.slug) === _activeTheme);
+    if (!target) { showToast('请先选择一个已安装主题'); return; }
+    if (target.valid !== true || String(target.install_status) !== 'installed') {
+        showToast('目标主题未安装或未通过契约校验，无法启用');
+        return;
+    }
+    const themeChanged = String(target.slug) !== _savedActiveTheme;
     try {
-        await request('/admin/settings', { method: 'PUT', body: { active_theme: _activeTheme } });
-        showToast('主题已保存，前台即时生效');
-        loadThemeOptions();
+        await request('/admin/settings', { method: 'PUT', body: { active_theme: String(target.slug) } });
+        _savedActiveTheme = String(target.slug);
+
+        if (themeChanged) {
+            // 真的切换了主题：外观面板要换成新主题的存档，必须重新加载
+            loadThemeOptions();
+            showToast('主题已切换，前台即时生效');
+        } else {
+            // 主题没变：绝不重载外观面板——否则会把管理员刚选好但还没点「保存外观设置」
+            // 的选项（如「首页风格=动态星空」）用后端旧值刷回去，看起来像"保存没生效"。
+            // 顺手把外观面板当前值一并提交，这样无论点「保存主题」还是「保存外观设置」，
+            // 已改的外观都能落库，符合"点保存就生效"的直觉。
+            const inputs = document.querySelectorAll('#theme-options-body [data-opt-key]');
+            if (inputs.length) {
+                const options = {};
+                inputs.forEach(el => { options[el.dataset.optKey] = el.type === 'checkbox' ? el.checked : el.value; });
+                try { await request('/admin/theme-options', { method: 'PUT', body: { options } }); }
+                catch (e2) { showToast('主题已保存，但外观设置保存失败：' + e2.message); return; }
+            }
+            showToast('主题与外观设置已保存，前台即时生效');
+        }
     } catch (e) { showToast(e.message); }
 }
 
@@ -202,18 +265,21 @@ function renderThemeOptions() {
         if (!byName[g]) { byName[g] = []; groups.push(g); }
         byName[g].push(f);
     });
-    let active = groups[0];
-    const tabs = groups.map((g, i) =>
-        `<button type="button" class="theme-opt-tab${i === 0 ? ' active' : ''}" data-opt-tab="${escapeHtml(g)}" style="border:1px solid var(--border);background:${i === 0 ? 'var(--brand-soft,rgba(45,212,191,.12))' : 'transparent'};color:${i === 0 ? 'var(--brand,#2dd4bf)' : 'var(--text-secondary)'};padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap;">${escapeHtml(g)}</button>`
-    ).join('');
-    const panels = groups.map((g, i) =>
-        `<div data-opt-panel="${escapeHtml(g)}" style="${i === 0 ? '' : 'display:none;'}padding-top:14px;">${byName[g].map(renderThemeField).join('')}</div>`
+    // 记住的标签若仍存在就恢复它，否则回退第一个；避免保存后跳回「主页风格」
+    const active = groups.includes(_activeThemeOptTab) ? _activeThemeOptTab : groups[0];
+    _activeThemeOptTab = active;
+    const tabs = groups.map((g) => {
+        const on = g === active;
+        return `<button type="button" class="theme-opt-tab${on ? ' active' : ''}" data-opt-tab="${escapeHtml(g)}" style="border:1px solid var(--border);background:${on ? 'var(--brand-soft,rgba(45,212,191,.12))' : 'transparent'};color:${on ? 'var(--brand,#2dd4bf)' : 'var(--text-secondary)'};padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap;">${escapeHtml(g)}</button>`;
+    }).join('');
+    const panels = groups.map((g) =>
+        `<div data-opt-panel="${escapeHtml(g)}" style="${g === active ? '' : 'display:none;'}padding-top:14px;">${byName[g].map(renderThemeField).join('')}</div>`
     ).join('');
     body.innerHTML = `<div class="theme-opt-tabs" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:12px;">${tabs}</div>${panels}`;
     body.querySelectorAll('[data-opt-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
             const g = btn.dataset.optTab;
-            active = g;
+            _activeThemeOptTab = g;
             body.querySelectorAll('[data-opt-tab]').forEach(b => {
                 const on = b === btn;
                 b.classList.toggle('active', on);
@@ -274,11 +340,137 @@ function pickAndUploadThemeImage(key) {
     picker.click();
 }
 
-// 外观管理页：主题卡片选中 / 保存主题 / 保存外观设置
+// ===== 插件：统一列表 + 安装 / 启停 / 卸载 / 删除 =====
+let _installedPluginsLoaded = false;   // 首次切到「插件」tab 时拉一次，失败后可重试
+
+/** 拉取插件统一列表并渲染表格（数据源 /admin/extensions?type=plugin） */
+export async function loadInstalledPlugins(force = false) {
+    const tbody = document.getElementById('plugin-installed-table');
+    if (!tbody) return;
+    if (_installedPluginsLoaded && !force) return;
+    _installedPluginsLoaded = true;
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted,#888);">加载中…</td></tr>';
+    try {
+        const data = await request('/admin/extensions?type=plugin');
+        const list = Array.isArray(data.items) ? data.items : [];
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted,#888);">暂无插件</td></tr>';
+            return;
+        }
+        tbody.innerHTML = list.map(p => {
+            const item = p || {};
+            const slug = String(item.slug || '');
+            const status = String(item.install_status || 'not_installed');
+            const installed = status === 'installed';
+            // 所有后端字段都当作不可信文本：先取字符串再 escapeHtml
+            const name = escapeHtml(String(item.title || slug));
+            const type = escapeHtml(String(item.type || 'plugin'));
+            const version = escapeHtml(String(item.installed_version || item.version || '—'));
+            const description = item.description ? escapeHtml(String(item.description)) : '—';
+            const lastError = String(item.last_error || '');
+            let statusHtml = '<span style="color:#c62828;">' + extStatusLabel(status) + '</span>';
+            if (installed) {
+                statusHtml = item.enabled
+                    ? '<span style="color:var(--success,#2e7d32);">已启用</span>'
+                    : '<span style="color:var(--text-muted,#888);">已停用</span>';
+            }
+            const safeSlug = escapeHtml(slug);
+            let op = extActionButtons(item, 'plugin');
+            if (installed) {
+                op += '<button class="btn" type="button" data-action="toggle-extension" data-slug="' + safeSlug + '" data-enabled="' + (item.enabled ? '1' : '0') + '">' + (item.enabled ? '停用' : '启用') + '</button> ';
+            }
+            return '<tr>'
+                + '<td>' + name + '</td>'
+                + '<td>' + type + '</td>'
+                + '<td>' + version + '</td>'
+                + '<td>' + statusHtml + (lastError ? '<div style="font-size:11px;color:#c62828;">' + escapeHtml(lastError) + '</div>' : '') + '</td>'
+                + '<td>' + description + '</td>'
+                + '<td>' + op + '</td>'
+                + '</tr>';
+        }).join('');
+    } catch (e) {
+        _installedPluginsLoaded = false;  // 允许下次切 tab 时重试
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#c62828;">加载失败：'
+            + escapeHtml(String(e.message || '未知错误'))
+            + ' <button class="btn" type="button" data-action="reload-extensions" data-ext-type="plugin">重试</button></td></tr>';
+    }
+}
+
+/** 安装 / 重装：主题与插件共用统一接口 */
+async function installExtension(type, slug) {
+    if (!type || !slug) return;
+    try {
+        await request('/admin/extensions/install', { method: 'POST', body: { type, slug } });
+        showToast('安装完成，可继续设为启用 / active');
+        reloadExtensions(type);
+    } catch (e) { showToast('安装失败：' + (e.message || '未知错误')); }
+}
+
+/** 卸载：留文件、留数据，可随时重装 */
+async function uninstallExtension(type, slug) {
+    if (!type || !slug) return;
+    if (!await confirmModal('确定卸载 ' + slug + ' 吗？文件与数据会保留，可随时重装。')) return;
+    try {
+        await request('/admin/extensions/uninstall', { method: 'POST', body: { type, slug } });
+        showToast('已卸载，文件已保留，可随时重装');
+        reloadExtensions(type);
+    } catch (e) { showToast('卸载失败：' + (e.message || '未知错误')); }
+}
+
+/** 删除：输入 slug 强确认 + danger 二次确认，仅应用中心扩展可用 */
+async function deleteExtension(type, slug) {
+    if (!type || !slug) return;
+    const typed = await promptModal('该操作会彻底删除目录且不可恢复（删除前自动备份）。请输入 ' + slug + ' 确认：', '', { title: '删除扩展' });
+    if (typed === null || typed === '') return;
+    if (String(typed) !== slug) { showToast('确认文本与标识不一致，已取消删除'); return; }
+    if (!await confirmModal('确认彻底删除 ' + slug + ' 吗？', { danger: true, okText: '确认删除' })) return;
+    try {
+        const data = await request('/admin/extensions/delete', { method: 'POST', body: { type, slug, confirm_text: String(typed) } });
+        showToast('已删除，备份：' + String((data && data.backup) || '-'), 4000);
+        reloadExtensions(type);
+    } catch (e) { showToast('删除失败：' + (e.message || '未知错误')); }
+}
+
+/** 插件启停：沿用现有 /admin/plugins PUT 接口（统一接口未设 toggle action） */
+async function toggleExtension(slug, enabled) {
+    if (!slug) return;
+    const turningOn = !(enabled === true || enabled === '1');
+    try {
+        await request('/admin/plugins', { method: 'PUT', body: { name: slug, enabled: turningOn } });
+        showToast(turningOn ? '插件已启用' : '插件已停用');
+        loadInstalledPlugins(true);
+    } catch (e) { showToast(e.message || '操作失败'); }
+}
+
+function reloadExtensions(type) {
+    if (type === 'theme') loadThemes();
+    else loadInstalledPlugins(true);
+}
+
+/** 切换「主题 / 插件」两个 tab，插件 tab 首次进入时按需加载清单 */
+function switchPluginTab(tab) {
+    const isPlugins = tab === 'tab-plugins';
+    document.querySelectorAll('#page-plugins [data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    const themes = document.getElementById('tab-themes');
+    const plugins = document.getElementById('tab-plugins');
+    if (themes) themes.classList.toggle('hidden', isPlugins);
+    if (plugins) plugins.classList.toggle('hidden', !isPlugins);
+    if (isPlugins) loadInstalledPlugins();
+}
+
+// 主题插件页：主题卡片 / 保存主题 / 外观设置 / 装卸载删 / tab 切换
 registerActions({
     'select-theme': (d) => selectTheme(d.themeId),
     'save-theme': () => saveTheme(),
     'save-theme-options': () => saveThemeOptions(),
     'reset-theme-options': () => resetThemeOptions(),
     'upload-theme-image': (d) => pickAndUploadThemeImage(d.optTarget),
+    'switch-plugin-tab': (d) => switchPluginTab(d.tab),
+    'install-extension': (d) => installExtension(d.extType, d.slug),
+    'uninstall-extension': (d) => uninstallExtension(d.extType, d.slug),
+    'delete-extension': (d) => deleteExtension(d.extType, d.slug),
+    'toggle-extension': (d) => toggleExtension(d.slug, d.enabled),
+    'reload-extensions': (d) => reloadExtensions(d.extType),
 });

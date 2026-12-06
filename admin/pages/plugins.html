@@ -1,28 +1,53 @@
         <div id="page-plugins" class="hidden">
             <div class="card">
-                <div style="margin-bottom:16px;padding:12px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
-                    <strong><i data-icon="palette"></i> 外观管理</strong><br>
-                    点击卡片选中主题，再点下方「保存主题」立即对全站网页前台生效（不影响 App / 后台）。<br>
-                    契约校验不完整的主题会被置灰禁止启用，避免半成品主题上线后静默丢功能。<br>
-                    插件的启用、安装、升级与卸载已统一到「应用中心 → 已安装」。
-                </div>
-                <input type="hidden" id="ext-active_theme" value="">
-                <div id="theme-cards" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:4px;">
-                    <div style="font-size:13px;color:var(--text-muted,#888);">主题列表加载中…</div>
-                </div>
-                <div id="theme-cards-note" style="font-size:12px;color:var(--text-muted,#888);margin-top:8px;line-height:1.6;"></div>
-                <div style="margin-top:16px;">
-                    <button class="btn btn-primary" data-action="save-theme">保存主题</button>
+                <div class="tab-bar">
+                    <button class="ext-tab active" data-tab="tab-themes" data-action="switch-plugin-tab"><i data-icon="palette"></i> 主题</button>
+                    <button class="ext-tab" data-tab="tab-plugins" data-action="switch-plugin-tab"><i data-icon="puzzle"></i> 插件</button>
                 </div>
 
-                <div id="theme-options-panel" class="hidden" style="margin-top:20px;border-top:1px solid var(--border);padding-top:18px;">
-                    <h3 style="font-size:15px;margin:0 0 4px;">外观设置</h3>
-                    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 14px;">仅作用于当前启用主题<span id="theme-options-theme"></span>；各主题选项分别保存，切换主题不会丢失已有配置。</p>
-                    <div id="theme-options-body"></div>
-                    <div style="margin-top:16px;display:flex;gap:10px;">
-                        <button class="btn btn-primary" data-action="save-theme-options">保存外观设置</button>
-                        <button class="btn" data-action="reset-theme-options">恢复默认</button>
+                <!-- 主题：切换前台主题与当前主题的外观设置 -->
+                <div id="tab-themes">
+                    <div style="margin-bottom:16px;padding:12px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
+                        <strong><i data-icon="palette"></i> 主题插件 → 主题</strong><br>
+                        应用中心只负责下载；下载后的主题需点卡片上的「安装」才会启用。点击卡片选中主题，再点下方「保存主题」立即对全站网页前台生效（不影响 App / 后台）。<br>
+                        只有「已安装且契约完整」的主题可选为 active；未安装 / 失败 / 契约不完整的卡片置灰并带安装按钮。<br>
+                        卸载只留文件可重装；删除仅对应用中心下载的扩展开放，删除前需输入标识强确认并自动备份。当前启用主题禁止卸载 / 删除。<br>
+                        「外观设置」仅作用于当前启用主题，各主题分别保存，切换主题不会丢失已有配置。
                     </div>
+                    <input type="hidden" id="ext-active_theme" value="">
+                    <div id="theme-cards" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:4px;">
+                        <div style="font-size:13px;color:var(--text-muted,#888);">主题列表加载中…</div>
+                    </div>
+                    <div id="theme-cards-note" style="font-size:12px;color:var(--text-muted,#888);margin-top:8px;line-height:1.6;"></div>
+                    <div style="margin-top:16px;">
+                        <button class="btn btn-primary" data-action="save-theme">保存主题</button>
+                    </div>
+
+                    <div id="theme-options-panel" class="hidden" style="margin-top:20px;border-top:1px solid var(--border);padding-top:18px;">
+                        <h3 style="font-size:15px;margin:0 0 4px;">外观设置</h3>
+                        <p style="font-size:12px;color:var(--text-secondary);margin:0 0 14px;">仅作用于当前启用主题<span id="theme-options-theme"></span>；各主题选项分别保存，切换主题不会丢失已有配置。</p>
+                        <div id="theme-options-body"></div>
+                        <div style="margin-top:16px;display:flex;gap:10px;">
+                            <button class="btn btn-primary" data-action="save-theme-options">保存外观设置</button>
+                            <button class="btn" data-action="reset-theme-options">恢复默认</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 插件：安装 / 启停 / 卸载 / 删除统一在本页管理 -->
+                <div id="tab-plugins" class="hidden">
+                    <div style="margin-bottom:14px;padding:12px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
+                        <strong><i data-icon="puzzle"></i> 主题插件 → 插件</strong><br>
+                        本页列出全部插件及安装状态，安装、启用 / 停用、卸载、删除统一在此操作；应用中心仅负责下载部署。<br>
+                        卸载保留文件与数据可重装；删除仅对应用中心下载的插件开放，需输入标识强确认并自动备份。
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <button class="btn" data-action="show-page" data-page="app-center">前往应用中心下载 →</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>名称</th><th>类型</th><th>版本</th><th>安装状态</th><th>说明</th><th>操作</th></tr></thead>
+                        <tbody id="plugin-installed-table"><tr><td colspan="6" style="color:var(--text-muted,#888);">加载中…</td></tr></tbody>
+                    </table>
                 </div>
             </div>
         </div>

@@ -10,12 +10,25 @@ class Response
     private int $code;
     private string $message;
     private mixed $data;
+    /** HTTP 状态码覆盖：null 表示与业务码一致（默认行为） */
+    private ?int $httpStatus = null;
 
     public function __construct(int $code = 200, string $message = 'success', mixed $data = null)
     {
         $this->code = $code;
         $this->message = $message;
         $this->data = $data;
+    }
+
+    /**
+     * 覆盖实际下发的 HTTP 状态码，业务码（响应体 code）保持不变。
+     * 用于「探测类」接口（如 /auth/me）：未登录是预期状态而非故障，
+     * 业务码仍是 401 让前端清理登录态，但 HTTP 200 让浏览器控制台不报红。
+     */
+    public function withHttpStatus(int $status): self
+    {
+        $this->httpStatus = $status;
+        return $this;
     }
 
     public static function success(mixed $data = null, string $message = 'success'): self
@@ -163,5 +176,11 @@ class Response
     public function getCode(): int
     {
         return $this->code;
+    }
+
+    /** 实际下发的 HTTP 状态码：未覆盖时与业务码一致 */
+    public function getHttpStatus(): int
+    {
+        return $this->httpStatus ?? $this->code;
     }
 }

@@ -206,7 +206,7 @@ try {
 
     $response = $router->dispatch();
     // P2-16：正常分支记录 HTTP status 给 access 日志
-    $httpStatus = $response->getCode() ?: (http_response_code() ?: 200);
+    $httpStatus = $response->getHttpStatus() ?: (http_response_code() ?: 200);
     $GLOBALS['hublog_access_status'] = (int)$httpStatus;
     // P1-10：把业务码同步为真实 HTTP 状态码。原实现 798 处 Response::error
     // 全部返回 HTTP 200（只有 throw HublogException 的 117 处有真状态），

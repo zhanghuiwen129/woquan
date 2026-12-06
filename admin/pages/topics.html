@@ -8,8 +8,14 @@
                     <thead><tr><th>ID</th><th>名称</th><th>描述</th><th>动态数</th><th>状态</th><th>操作</th></tr></thead>
                     <tbody id="topics-table"></tbody>
                 </table>
-                <div id="topic-form" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
-                    <h3 style="font-size:16px;margin-bottom:16px;" id="topic-form-title">添加话题</h3>
+            <div id="topic-form" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="topic-form-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog">
+                    <div class="admin-modal-head">
+                        <h3 id="topic-form-title">添加话题</h3>
+                        <button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button>
+                    </div>
+                    <div class="admin-modal-body">
                     <input type="hidden" id="topic-id">
                     <div class="form-group">
                         <label>话题名称</label>
@@ -22,10 +28,12 @@
                     <div class="form-group">
                         <label><input type="checkbox" id="topic-status" checked> 启用</label>
                     </div>
-                    <div style="display:flex;gap:12px;">
+                    </div>
+                    <div class="admin-modal-foot">
                         <button class="btn btn-primary" data-action="save-topic">保存</button>
                         <button class="btn btn-default" data-action="close-topic-form">取消</button>
                     </div>
                 </div>
+            </div>
             </div>
         </div>

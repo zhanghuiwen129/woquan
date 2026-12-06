@@ -36,9 +36,13 @@
                         <thead><tr><th>类型</th><th>标题</th><th>售价</th><th>配置</th><th>库存/销量</th><th>状态</th><th>操作</th></tr></thead>
                         <tbody id="shop-products-table"></tbody>
                     </table>
+                </div>
 
-                    <div id="shop-product-form" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
-                        <h3 style="font-size:16px;margin-bottom:16px;" id="shop-product-form-title"><i data-icon="shopping-bag"></i>上架商品</h3>
+            <div id="shop-product-form" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="shop-product-form-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog admin-modal-wide">
+                    <div class="admin-modal-head"><h3 id="shop-product-form-title"><i data-icon="shopping-bag"></i>上架商品</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                    <div class="admin-modal-body">
                         <input type="hidden" id="shop-p-id">
                         <div class="form-group">
                             <label>商品类型</label>
@@ -129,12 +133,10 @@
                         <div class="form-group">
                             <label><input type="checkbox" id="shop-p-status" checked> 立即上架</label>
                         </div>
-                        <div style="display:flex;gap:12px;">
-                            <button class="btn btn-primary" data-action="save-shop-product">保存</button>
-                            <button class="btn btn-default" data-action="close-shop-product-form">取消</button>
-                        </div>
                     </div>
+                    <div class="admin-modal-foot"><button class="btn btn-primary" data-action="save-shop-product">保存</button><button class="btn btn-default" data-modal-close>取消</button></div>
                 </div>
+            </div>
 
                 <!-- ============ 商城订单 ============ -->
                 <div id="shop-pane-orders" class="hidden">

@@ -8,8 +8,11 @@
                     <thead><tr><th>平台</th><th>版本名</th><th>版本号</th><th>更新类型</th><th>下载地址</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
                     <tbody id="app-versions-table"></tbody>
                 </table>
-                <div id="app-version-form" class="hidden" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
-                    <h3 style="font-size:16px;margin-bottom:16px;" id="app-version-form-title"><i data-icon="package"></i>发布新版本</h3>
+            <div id="app-version-form" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="app-version-form-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog">
+                    <div class="admin-modal-head"><h3 id="app-version-form-title"><i data-icon="package"></i>发布新版本</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                    <div class="admin-modal-body">
                     <input type="hidden" id="app-version-id">
                     <div class="form-group">
                         <label>平台</label>
@@ -45,11 +48,10 @@
                     <div class="form-group">
                         <label><input type="checkbox" id="app-version-status" checked> 启用（关闭后该版本不参与更新检测）</label>
                     </div>
-                    <div style="display:flex;gap:12px;">
-                        <button class="btn btn-primary" data-action="save-app-version">保存</button>
-                        <button class="btn btn-default" data-action="close-app-version-form">取消</button>
                     </div>
+                    <div class="admin-modal-foot"><button class="btn btn-primary" data-action="save-app-version">保存</button><button class="btn btn-default" data-modal-close>取消</button></div>
                 </div>
+            </div>
                 <p style="margin-top:16px;color:var(--text-3);font-size:12px;">
                     提示：发版时先在 HBuilderX 把 manifest 的 versionCode 各 +1（现 105 → 下次 106），导出包后传到服务器 <code>/downloads/</code> 目录，再把下载直链填到上面的「下载地址」。
                 </p>

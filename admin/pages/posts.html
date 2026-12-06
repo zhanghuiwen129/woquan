@@ -5,13 +5,46 @@
                     <button class="post-status-tab" data-status="1" data-action="filter-posts-by-status">已发布 <span class="post-status-count" id="post-count-published">0</span></button>
                     <button class="post-status-tab" data-status="0" data-action="filter-posts-by-status">已下架/受限 <span class="post-status-count" id="post-count-restricted">0</span></button>
                 </div>
-                <div class="search-bar">
-                    <select id="post-category" data-change="load-posts" style="min-width:140px;">
+                <div class="post-filter-grid">
+                    <select id="post-category" data-change="load-posts" title="分类">
                         <option value="">全部分类</option>
                     </select>
+                    <input type="text" id="post-author" placeholder="作者用户名/昵称" data-keydown="enter-posts" title="作者筛选">
+                    <select id="post-type" data-change="load-posts" title="帖型">
+                        <option value="">全部帖型</option>
+                        <option value="normal">普通</option>
+                        <option value="poll">投票</option>
+                        <option value="question">问答</option>
+                        <option value="team">组队</option>
+                        <option value="checkin">打卡</option>
+                    </select>
+                    <select id="post-audit" data-change="load-posts" title="审核状态">
+                        <option value="-1">全部审核状态</option>
+                        <option value="0">正常</option>
+                        <option value="1">待审核</option>
+                        <option value="2">已通过</option>
+                    </select>
+                    <select id="post-sort" data-change="load-posts" title="排序方式">
+                        <option value="id_desc">ID 降序（最新在前）</option>
+                        <option value="id_asc">ID 升序</option>
+                        <option value="created_desc">发布时间降序</option>
+                        <option value="created_asc">发布时间升序</option>
+                        <option value="pinned_first">置顶优先</option>
+                    </select>
+                    <select id="post-limit" data-change="load-posts" title="每页条数">
+                        <option value="15">每页 15 条</option>
+                        <option value="30">每页 30 条</option>
+                        <option value="50">每页 50 条</option>
+                    </select>
+                    <input type="date" id="post-date-from" data-change="load-posts" title="开始日期">
+                    <input type="date" id="post-date-to" data-change="load-posts" title="结束日期">
+                </div>
+                <div class="search-bar">
                     <input type="text" id="post-search" placeholder="搜索标题/内容/作者..." data-keydown="enter-posts">
                     <button class="btn btn-primary" data-action="load-posts">搜索</button>
+                    <button class="btn btn-default" data-action="reset-post-filters">重置筛选</button>
                 </div>
+                <div class="post-result-bar"><span id="post-total">共 0 条</span></div>
                 <div id="posts-batch-bar" class="hidden" style="display:flex;gap:8px;margin-bottom:12px;padding:12px;background:var(--notice-bg);border-radius:6px;align-items:center;flex-wrap:wrap;">
                     <span style="font-size:13px;color:var(--text-secondary);">已选择 <strong id="posts-selected-count">0</strong> 项：</span>
                     <button class="btn btn-danger" data-action="batch-posts" data-value="delete">批量删除</button>
@@ -23,7 +56,7 @@
                 </div>
                 <div class="table-scroll">
                 <table class="table-posts">
-                    <thead><tr><th style="width:32px;"><input type="checkbox" id="post-select-all" data-change="toggle-select-all-posts"></th><th style="width:48px;">ID</th><th style="width:64px;">作者</th><th style="width:64px;">分类</th><th>标题/内容</th><th style="width:58px;">状态</th><th style="width:72px;">置顶</th><th style="width:96px;">发布时间</th><th style="width:160px;">操作</th></tr></thead>
+                    <thead><tr><th style="width:32px;"><input type="checkbox" id="post-select-all" data-change="toggle-select-all-posts"></th><th style="width:48px;"><button class="column-sort" data-action="sort-posts" data-sort="id" title="点击切换 ID 正序/倒序">ID <span id="sort-arrow-id"></span></button></th><th style="width:64px;">作者</th><th style="width:64px;">分类</th><th>标题/内容</th><th style="width:96px;">状态</th><th style="width:72px;">置顶</th><th style="width:96px;"><button class="column-sort" data-action="sort-posts" data-sort="created_at" title="点击切换发布时间正序/倒序">发布时间 <span id="sort-arrow-created"></span></button></th><th style="width:160px;">操作</th></tr></thead>
                     <tbody id="posts-table"></tbody>
                 </table>
                 </div>
