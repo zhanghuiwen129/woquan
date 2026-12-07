@@ -1,0 +1,12 @@
+{
+  "provider": "Hublog\\Plugin\\daohangzhuti\\NavSiteSearchProvider",
+  "file": "plugins/daohangzhuti/NavSiteSearchProvider.php",
+  "scope": "nav",
+  "landing": "/sites",
+  "capabilities": {
+    "facets": ["category_id", "price"],
+    "sorts": ["new", "hot", "free"],
+    "pinyin": true,
+    "suggest": true
+  }
+}

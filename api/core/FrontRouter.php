@@ -52,6 +52,10 @@ final class FrontRouter
         $searchQuery = null;
         $isUnknownPath = null;
         $earlyExit = null;
+        // 导航主题 TDK 元数据（2026-12-07）：仅 daohangzhuti 生成，其他主题恒 null。
+        // 只携带"原始素材"（名称/描述/分类），模板拼装在 SeoInjector 完成，
+        // 这样 FrontRouter 不必依赖 siteName/siteSettings，也不改 index.php 注入顺序。
+        $navMeta = null;
         $templatePath = $this->themeDir . 'index.html';
         // SSR 固定游客视角：首屏/Meta/JSON-LD 全部按游客口径渲染，不引入登录态。
         // 片段在主查询与下面的首屏辅助查询中共用。
@@ -213,6 +217,9 @@ final class FrontRouter
             $isUnknownPath = !in_array($normalizePath($this->path), array_map($normalizePath, $homeCandidates), true);
         }
 
+        // 路由已定，生成导航主题 TDK 元数据（首页/分类/详情/用户页）
+        $navMeta = $this->buildNavMeta($templatePath);
+
         return [
             'templatePath' => $templatePath,
             'postDetail' => $postDetail,
@@ -220,9 +227,70 @@ final class FrontRouter
             'paywallHtml' => $paywallHtml,
             'searchQuery' => $searchQuery,
             'isUnknownPath' => $isUnknownPath,
+            'navMeta' => $navMeta,
             'ssrVisWhere' => $ssrVisWhere,
             'ssrVisParams' => $ssrVisParams,
             'earlyExit' => $earlyExit,
         ];
+    }
+
+    /**
+     * 导航主题四类页面的 TDK 原始素材（2026-12-07）。
+     *
+     * @return array{type:string,name:string,category:string,desc:string,best_for:string,price:string}|null
+     */
+    private function buildNavMeta(string $templatePath): ?array
+    {
+        // 主题守卫：只有导航主题生成；用 themeDir 末段判定，零额外查库。
+        $theme = basename(rtrim($this->themeDir, '/\\'));
+        if ($theme !== 'daohangzhuti') {
+            return null;
+        }
+        $baseName = basename($templatePath, '.html');
+        $q = $_GET;
+        try {
+            if ($baseName === 'index') {
+                return ['type' => 'home', 'name' => '', 'category' => '', 'desc' => '', 'best_for' => '', 'price' => ''];
+            }
+            if ($baseName === 'site') {
+                $id = (int)($q['id'] ?? 0);
+                if ($id <= 0) {
+                    return null;
+                }
+                $row = Database::fetchOne(
+                    'SELECT s.name, s.description, s.best_for, s.price, c.name AS category_name
+                     FROM plugin_nav_sites s LEFT JOIN plugin_nav_categories c ON c.id = s.category_id
+                     WHERE s.id = ? AND s.status = 1 LIMIT 1',
+                    [$id]
+                );
+                if (!$row) {
+                    return null;
+                }
+                return [
+                    'type' => 'site',
+                    'name' => (string)$row['name'],
+                    'category' => (string)($row['category_name'] ?? ''),
+                    'desc' => (string)($row['description'] ?? ''),
+                    'best_for' => (string)($row['best_for'] ?? ''),
+                    'price' => (string)($row['price'] ?? ''),
+                ];
+            }
+            if ($baseName === 'sites') {
+                $catId = (int)($q['category_id'] ?? 0);
+                $catName = '';
+                if ($catId > 0) {
+                    $cat = Database::fetchOne('SELECT name FROM plugin_nav_categories WHERE id = ? AND status = 1 LIMIT 1', [$catId]);
+                    $catName = $cat ? (string)$cat['name'] : '';
+                }
+                return ['type' => 'sites', 'name' => '', 'category' => $catName, 'desc' => '', 'best_for' => '', 'price' => ''];
+            }
+            if ($baseName === 'user' && preg_match('#/u/([a-zA-Z0-9_-]+)#', $this->path, $m)) {
+                return ['type' => 'user', 'name' => $m[1], 'category' => '', 'desc' => '', 'best_for' => '', 'price' => ''];
+            }
+        } catch (\Throwable $e) {
+            // TDK 取数失败一律降级：返回 null，SeoInjector 走全站默认，绝不 500
+            return null;
+        }
+        return null;
     }
 }

@@ -10,11 +10,9 @@ use Hublog\Core\BaseController;
 use Hublog\Core\Request;
 use Hublog\Core\Response;
 use Hublog\Core\Auth;
-use Hublog\Core\SearchRepository;
-use Hublog\Core\Cache;
 use Hublog\Core\Helper;
-use Hublog\Core\PostFormatter;
-use Hublog\Core\VisibilityPolicy;
+use Hublog\Core\ThemeSearchRegistry;
+use Hublog\Core\Theme;
 
 class SearchController extends BaseController
 {
@@ -49,132 +47,36 @@ class SearchController extends BaseController
             return Response::success(Helper::paginatedResponse([], 1, 20, 0));
         }
 
-        ['page' => $page, 'limit' => $limit, 'offset' => $offset] = $request->pagination(10, 20);
+        ['page' => $page, 'limit' => $limit] = $request->pagination(10, 20);
         // P1-4：向后兼容游标——传 before_id 时按 id 游标翻页（替代 OFFSET，避免深翻页性能问题）；
         // 不传则走原 offset 分页，老客户端无感。
         $beforeId = $request->getInt('before_id', 0);
-
         $categoryId = $request->getInt('category_id');
         $dateRange = $request->getString('date_range'); // 7d, 30d, all
         $mediaType = $request->getString('media_type'); // all, image, video, text
 
-        // 缓存键升 v2：v1 的缓存里可能含有未按可见范围过滤的结果，禁止复用旧键。
-        $cacheKey = 'search_v2_' . md5($q) . "_{$page}_{$limit}_{$userId}_{$categoryId}_{$dateRange}_{$mediaType}_{$beforeId}";
-        [$searchVisWhere, $searchVisParams] = VisibilityPolicy::where($userId);
-        $result = Cache::remember($cacheKey, function () use ($q, $page, $limit, $offset, $userId, $categoryId, $dateRange, $mediaType, $beforeId, $searchVisWhere, $searchVisParams) {
-            // P1-4 / V93：FULLTEXT 索引不可用时直接走 LIKE；WHERE 组装与 ? 绑定在仓储内完成
-            $useFulltext = mb_strlen($q) >= 2 && self::fulltextIndexAvailable();
+        // 【2026-12-07 搜索专项】委托 provider。
+        // 【修订3·防串味】空 scope 恒走 PostSearchProvider（posts 结构），
+        // 不因当前主题声明了 nav provider 就改吐站点结构——5 套主题前端按 posts 渲染。
+        $scope = trim($request->getString('scope'));
+        $provider = ThemeSearchRegistry::resolve(Theme::current(), $scope);
+        $out = $provider->search($q, $page, $limit, [
+            'uid' => $userId, // 【修订2】必须传 uid，否则可见性/缓存键失真
+            'category_id' => $categoryId,
+            'date_range' => $dateRange,
+            'media_type' => $mediaType,
+            'before_id' => $beforeId,
+        ]);
 
-            // 搜索 ID（FULLTEXT 不再用 LIMIT?,?，因为外层已传 offset/limit；这里保持分页兼容）
-            try {
-                $ids = SearchRepository::fetchPostIds(
-                    $q, $categoryId, $dateRange, $mediaType, $beforeId, $offset, $limit,
-                    $useFulltext, $searchVisWhere, $searchVisParams
-                );
-            } catch (\Throwable $e) {
-                // 老安装可能未建 FULLTEXT 索引（执行计划错误或语法错误），降级到 LIKE
-                error_log('[Hublog Search] FULLTEXT 查询失败，降级到 LIKE: ' . $e->getMessage()); // @allow-error-log
-                $useFulltext = false;
-                $ids = SearchRepository::fetchPostIds(
-                    $q, $categoryId, $dateRange, $mediaType, $beforeId, $offset, $limit,
-                    false, $searchVisWhere, $searchVisParams
-                );
-            }
-
-            // 统计总数（与上面同条件；FULLTEXT 失败时降级为 LIKE 口径）
-            $total = SearchRepository::countPosts(
-                $q, $categoryId, $dateRange, $mediaType, $beforeId, $useFulltext,
-                $searchVisWhere, $searchVisParams
-            );
-
-            if (empty($ids)) {
-                return Helper::paginatedResponse([], $page, $limit, $total);
-            }
-
-            $postIds = array_column($ids, 'id');
-            $list = $this->loadPostsBatch($postIds, $userId, $searchVisWhere, $searchVisParams);
-
-            $nextBeforeId = 0;
-            if (!empty($postIds)) {
-                $nextBeforeId = (int)$postIds[count($postIds) - 1];
-            }
-            $result = Helper::paginatedResponse($list, $page, $limit, $total);
-            // P1-4：游标翻页元数据，前端拿到 next_before_id 直接传给下一页 before_id；
-            // 老客户端不传 before_id 时也忽略这两个字段，无感。
-            $result['pagination']['next_before_id'] = $nextBeforeId;
-            $result['pagination']['has_more'] = count($postIds) >= $limit;
-            return $result;
-        }, 60);
-
+        // 响应契约不变：顶层 list + pagination（provider 返回的是 items）
+        $result = [
+            'list' => $out['items'] ?? [],
+            'pagination' => $out['pagination'] ?? [],
+        ];
+        if (($out['total'] ?? 0) > 0 && empty($result['pagination']['total'])) {
+            $result['pagination']['total'] = (int)$out['total'];
+        }
         return Response::success($result);
     }
 
-    /**
-     * 批量加载动态详情、点赞、评论，并按搜索结果顺序格式化
-     */
-    private function loadPostsBatch(array $postIds, int $currentUserId, string $visWhere, array $visParams): array
-    {
-        // P1-5 修复：补齐 p.is_anonymous / p.location 字段，避免匿名动态在搜索结果中泄露作者身份；
-        // 字段清单、JOIN、ORDER BY 与迁移前一致，post_type 为铁律追加的无害末列。
-        $posts = SearchRepository::fetchPostsByIds($postIds, $visWhere, $visParams);
-
-        // 批量获取点赞
-        $likesRaw = SearchRepository::fetchLikesByPostIds($postIds);
-        $likesMap = [];
-        foreach ($likesRaw as $l) {
-            $likesMap[$l['post_id']][] = ['id' => $l['id'], 'username' => $l['username'], 'nickname' => $l['nickname']];
-        }
-
-        // 批量获取评论（补齐 c.is_ai，避免 AI 标识丢失，与 PostRepository.fetchByIds 一致）
-        $commentsRaw = SearchRepository::fetchCommentsByPostIds($postIds);
-        $commentsMap = [];
-        foreach ($commentsRaw as $c) {
-            $commentsMap[$c['post_id']][] = $c;
-        }
-
-        // 批量获取被下架的图片/附件
-        $blockedUrls = SearchRepository::fetchBlockedUploadUrls($postIds);
-        $blockedSet = array_flip(array_column($blockedUrls, 'url'));
-
-        $list = [];
-        foreach ($posts as $post) {
-            $list[] = $this->formatPostBatch($post, $currentUserId, $likesMap[$post['id']] ?? [], $commentsMap[$post['id']] ?? [], $blockedSet);
-        }
-        return $list;
-    }
-
-    private function formatPostBatch(array $post, int $currentUserId, array $likes, array $comments, array $blockedSet = []): array
-    {
-        // 统一调用 PostFormatter，避免与核心服务实现脱节
-        // 旧本地实现缺少 videos / location / is_anonymous / 评论 is_ai 等字段
-        return PostFormatter::formatPostBatch($post, $currentUserId, $likes, $comments, $blockedSet);
-    }
-
-    /**
-     * posts 全文索引是否可用。
-     *
-     * V93：MariaDB 等数据库不支持 `WITH PARSER ngram`，索引可能从未建成；
-     * 此时 MATCH...AGAINST 会抛 MySQL 1191。这里缓存 10 分钟的判定结果，
-     * 避免每次搜索都去 information_schema 查一次。
-     */
-    private static function fulltextIndexAvailable(): bool
-    {
-        static $cached = null;
-        static $cachedAt = 0;
-
-        if ($cached !== null && (time() - $cachedAt) < 600) {
-            return $cached;
-        }
-
-        try {
-            $count = SearchRepository::countFulltextIndexes();
-            $cached = $count > 0;
-        } catch (\Throwable $e) {
-            // 查不到就按「不可用」处理：退化成 LIKE 不会 500，比 MATCH 报错安全
-            $cached = false;
-        }
-        $cachedAt = time();
-
-        return $cached;
-    }
 }

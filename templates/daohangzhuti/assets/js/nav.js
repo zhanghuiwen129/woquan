@@ -156,6 +156,67 @@ function initNavSearch() {
     });
 }
 
+/**
+ * 【2026-12-07 搜索专项 A7】搜索补全下拉：debounce 200ms 调 /api/nav/search-suggest。
+ * 仅增强，不替代原生 form submit（爬虫/无 JS 仍走 SSR）。任何异常静默降级。
+ */
+function initNavSuggest() {
+    const input = document.getElementById('nav-search-input');
+    const form = document.getElementById('nav-search-form');
+    if (!input || !form) return;
+    const base = window.HUBLOG_BASE_URL || '/';
+    let box = null;
+    let timer = null;
+    let controller = null;
+
+    const hide = () => { if (box) { box.hidden = true; } };
+    const show = (items) => {
+        if (!items || !items.length) { hide(); return; }
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'nav-suggest';
+            box.setAttribute('role', 'listbox');
+            form.appendChild(box);
+        }
+        box.innerHTML = '';
+        items.forEach((it) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'nav-suggest__item';
+            option.setAttribute('role', 'option');
+            option.textContent = it.label || it.value || '';
+            option.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                input.value = it.value || it.label || '';
+                hide();
+                form.requestSubmit ? form.requestSubmit() : form.submit();
+            });
+            box.appendChild(option);
+        });
+        box.hidden = false;
+    };
+
+    input.addEventListener('input', () => {
+        const q = input.value.trim();
+        if (q.length < 1) { hide(); return; }
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            try {
+                if (controller) controller.abort();
+                controller = new AbortController();
+                const url = `${base.replace(/\/$/, '')}/api/nav/search-suggest?q=${encodeURIComponent(q)}`;
+                const res = await fetch(url, { signal: controller.signal, credentials: 'omit' });
+                if (!res.ok) { hide(); return; }
+                const json = await res.json();
+                const data = Array.isArray(json?.data) ? json.data : (Array.isArray(json) ? json : []);
+                show(data.slice(0, 8));
+            } catch (_) { hide(); }
+        }, 200);
+    });
+    input.addEventListener('blur', () => setTimeout(hide, 150));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+}
+
 async function initNavSubmit() {
     const form = document.getElementById('nav-submit-form');
     if (!form) return;
@@ -514,8 +575,9 @@ async function initNavPromotion() {
     await navAppReady();
     const user = window.app?.user;
     const applicantId = Number(slot.dataset.applicantId || 0);
-    // 仅登录且是站点提交者本人可见
-    if (!user?.id || !applicantId || Number(user.id) !== applicantId) return;
+    // 登录即可推广：预设站点（applicant_id=0）谁都能买；用户申请站点仅本人可买
+    if (!user?.id) return;
+    if (applicantId > 0 && Number(user.id) !== applicantId) return;
 
     const siteId = Number(slot.dataset.siteId || 0);
     let plans = [];
@@ -528,8 +590,8 @@ async function initNavPromotion() {
     slot.className = 'nav-promo';
     slot.innerHTML = `
         <section class="nav-promo__card">
-            <div class="nav-promo__head"><h2>推广我的站点</h2>
-                <p>让自己的工具置顶或加推广标记，获得更多曝光。到期自动下架。</p></div>
+            <div class="nav-promo__head"><h2>推广这个站点</h2>
+                <p>为站点购买置顶或推广标记，获得更多曝光。到期自动下架。</p></div>
             <div class="nav-promo__plans">${plans.map((p) => `
                 <label class="nav-promo__plan">
                     <input type="radio" name="nav-promo-plan" value="${navEsc(p.slot)}_${Number(p.days)}" ${p.slot === 'pinned' && p.days === 7 ? 'checked' : ''}>
@@ -590,6 +652,150 @@ async function initNavPromotion() {
     });
 }
 
+/**
+ * 推广中心（/promotion）：选站点 → 选档位 → 购买 → 我的推广。
+ * 预设站点无归属人，任何登录用户都可推广；用户申请站点仅本人可推广（服务端最终校验）。
+ */
+async function initPromotionCenter() {
+    const root = document.getElementById('nav-promo-center');
+    if (!root) return;
+    await navAppReady();
+    if (!window.app?.user?.id) {
+        root.innerHTML = '<div class="nav-empty"><strong>请先登录</strong><span>登录后即可为站点购买推广位。</span>'
+            + '<button type="button" class="btn btn-primary" onclick="app.openAuthModal()">登录</button></div>';
+        return;
+    }
+
+    let plans = [];
+    try {
+        const data = await window.app.request('/nav/promotion/price');
+        plans = data?.plans || [];
+    } catch (_) { /* 定价接口失败时提示 */ }
+    if (!plans.length) {
+        root.innerHTML = '<div class="nav-empty"><strong>推广位暂未开放</strong><span>请联系站长配置定价。</span></div>';
+        return;
+    }
+
+    root.innerHTML = `
+        <div class="nav-promo-center__grid">
+            <section class="nav-promo__card">
+                <div class="nav-promo__head"><h2>1. 选择站点</h2><p>输入名称或网址搜索，也可从列表中选择。</p></div>
+                <input type="search" id="promo-site-q" class="nav-promo__input" placeholder="搜索站点名称或网址" autocomplete="off">
+                <div class="promo-site-list" id="promo-site-list"><div class="promo-site-empty">加载中…</div></div>
+                <p class="promo-site-picked" id="promo-site-picked" hidden></p>
+            </section>
+            <section class="nav-promo__card">
+                <div class="nav-promo__head"><h2>2. 购买曝光位</h2><p>服务端统一定价，到期自动下架。</p></div>
+                <div class="nav-promo__plans">${plans.map((p, i) => `
+                    <label class="nav-promo__plan">
+                        <input type="radio" name="promo-plan" value="${navEsc(p.slot)}_${Number(p.days)}" ${i === 0 ? 'checked' : ''}>
+                        <span class="nav-promo__plan-name">${p.slot === 'pinned' ? '置顶' : '推广标记'} · ${Number(p.days)}天</span>
+                        <span class="nav-promo__plan-price">¥${Number(p.price).toFixed(2)}</span>
+                    </label>`).join('')}</div>
+                <div class="nav-promo__row">
+                    <label>置顶竞价分 <input type="number" id="promo-bid" min="0" max="999999" value="0"></label>
+                    <label>使用积分抵扣 <input type="number" id="promo-points" min="0" value="0"></label>
+                </div>
+                <button type="button" class="btn btn-primary nav-promo__buy" id="promo-buy">立即购买</button>
+                <p class="nav-promo__result" id="promo-result" hidden></p>
+            </section>
+            <section class="nav-promo__card nav-promo__card--wide">
+                <div class="nav-promo__head"><h2>我的推广</h2><p>本人已购买的曝光位记录。</p></div>
+                <div class="nav-promo__mine" id="promo-mine"><div class="promo-site-empty">加载中…</div></div>
+            </section>
+        </div>`;
+
+    const listEl = root.querySelector('#promo-site-list');
+    const pickedEl = root.querySelector('#promo-site-picked');
+    const resultEl = root.querySelector('#promo-result');
+    const buyBtn = root.querySelector('#promo-buy');
+    let selectedSiteId = 0;
+    let selectedName = '';
+
+    const renderSites = (rows) => {
+        if (!rows.length) { listEl.innerHTML = '<div class="promo-site-empty">没有匹配的站点</div>'; return; }
+        listEl.innerHTML = rows.map((s) => `
+            <button type="button" class="promo-site-item${Number(s.id) === selectedSiteId ? ' selected' : ''}" data-id="${Number(s.id)}" data-name="${navEsc(s.name)}">
+                <span class="promo-site-item__name">${navEsc(s.name)}</span>
+                <span class="promo-site-item__url">${navEsc(String(s.url || '').replace(/^https?:\/\//, '').slice(0, 40))}</span>
+            </button>`).join('');
+        listEl.querySelectorAll('.promo-site-item').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectedSiteId = Number(btn.dataset.id || 0);
+                selectedName = btn.dataset.name || '';
+                pickedEl.hidden = false;
+                pickedEl.textContent = '已选择：' + selectedName;
+                listEl.querySelectorAll('.promo-site-item').forEach((b) => b.classList.toggle('selected', b === btn));
+            });
+        });
+    };
+
+    const loadSites = async (q = '') => {
+        try {
+            const data = await window.app.request('/nav/sites?limit=50' + (q ? '&q=' + encodeURIComponent(q) : ''));
+            const rows = Array.isArray(data) ? data : (data?.list || []);
+            renderSites(rows);
+        } catch (_) {
+            listEl.innerHTML = '<div class="promo-site-empty">站点列表加载失败，请重试</div>';
+        }
+    };
+
+    const renderMine = async () => {
+        const mine = root.querySelector('#promo-mine');
+        try {
+            const rows = await window.app.request('/nav/promotion/mine');
+            const active = (rows || []).filter((r) => r.status === 'active' && new Date(r.expire_at) > new Date());
+            if (!active.length) { mine.innerHTML = '<div class="promo-site-empty">暂无生效中的推广</div>'; return; }
+            mine.innerHTML = active.map((r) => `
+                <div class="nav-promo__mine-item">${navEsc(r.site_name || ('站点#' + r.site_id))} · ${r.slot_type === 'pinned' ? '置顶' : '推广标记'} ${Number(r.days)}天
+                    <span>到期 ${navEsc(String(r.expire_at).slice(0, 16))}</span></div>`).join('');
+        } catch (_) {
+            mine.innerHTML = '<div class="promo-site-empty">推广记录加载失败</div>';
+        }
+    };
+
+    let searchTimer = null;
+    root.querySelector('#promo-site-q').addEventListener('input', (e) => {
+        clearTimeout(searchTimer);
+        const q = e.target.value.trim();
+        searchTimer = setTimeout(() => loadSites(q), 300);
+    });
+
+    buyBtn.addEventListener('click', async () => {
+        if (!selectedSiteId) { resultEl.hidden = false; resultEl.textContent = '请先选择要推广的站点'; return; }
+        const checked = root.querySelector('input[name="promo-plan"]:checked');
+        if (!checked) { resultEl.hidden = false; resultEl.textContent = '请选择推广档位'; return; }
+        const [slotType, days] = checked.value.split('_');
+        buyBtn.disabled = true;
+        resultEl.hidden = false;
+        resultEl.textContent = '下单中…';
+        try {
+            const data = await window.app.request('/nav/promotion/buy', {
+                method: 'POST',
+                body: {
+                    site_id: selectedSiteId,
+                    slot_type: slotType,
+                    days: Number(days),
+                    bid: Number(root.querySelector('#promo-bid').value || 0),
+                    use_points: Number(root.querySelector('#promo-points').value || 0),
+                    request_id: 'np' + Date.now() + Math.random().toString(36).slice(2, 10),
+                },
+            });
+            resultEl.textContent = `购买成功：${selectedName} · 到期 ${navEsc(String(data.expire_at).slice(0, 16))}，实付 ¥${Number(data.pay_amount).toFixed(2)}`;
+            resultEl.className = 'nav-promo__result success';
+            renderMine();
+        } catch (error) {
+            resultEl.textContent = error.message || '下单失败，请稍后重试';
+            resultEl.className = 'nav-promo__result error';
+        } finally {
+            buyBtn.disabled = false;
+        }
+    });
+
+    loadSites();
+    renderMine();
+}
+
 function initNavIconFallback() {
     // 站点图标走远程 favicon：网络好就显示官方图标；主源失败依次换备用源，全失败才回退首字母。
     const fallback = (img) => {
@@ -634,8 +840,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initNavIconFallback();
     initNavAuth();
     initNavSearch();
+    initNavSuggest();
     if (document.body.dataset.page === 'nav-submit') initNavSubmit();
     if (document.body.dataset.page === 'nav-apply-status') initNavApplyStatus();
     if (document.body.dataset.page === 'nav-admin') initNavAdmin();
     if (document.body.dataset.page === 'nav-site') initNavPromotion();
+    if (document.body.dataset.page === 'nav-promotion') initPromotionCenter();
 });

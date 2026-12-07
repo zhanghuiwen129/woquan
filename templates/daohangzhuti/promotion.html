@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="推广中心 - 为站点购买置顶与推广曝光位">
+    <meta name="keywords" content="推广中心,站点置顶,曝光位">
+    <title>推广中心 - {{SITE_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-promotion">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-page--promotion">
+        <nav class="nav-breadcrumb" aria-label="面包屑"><a href="{{PAGE_BASE}}/">首页</a><span>/</span><span>推广中心</span></nav>
+
+        <section class="nav-hero nav-hero--compact">
+            <p class="nav-hero__eyebrow">PROMOTION</p>
+            <h1>推广中心</h1>
+            <p class="nav-hero__stat">为站点购买置顶或推广标记，获得更多曝光。到期自动下架。</p>
+        </section>
+
+        <div class="nav-promo-center" id="nav-promo-center">
+            <div class="nav-empty"><strong>加载中…</strong></div>
+        </div>
+    </main>
+    <!-- @include partials/nav-footer.html -->
+</div>
+<!-- @include partials/nav-auth.html -->
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+</body>
+</html>

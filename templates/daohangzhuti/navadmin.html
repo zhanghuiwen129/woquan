@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="导航站数据管理">
+    <meta name="robots" content="noindex,nofollow">
+    <title>导航管理 - {{THEME_OPT_BRAND_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-admin">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-admin-page">
+        <div class="nav-empty" id="nav-admin-denied" hidden><strong>需要管理员权限</strong><span>当前账号无权管理导航数据。</span><a href="{{PAGE_BASE}}/">返回首页</a></div>
+        <div id="nav-admin-workspace" hidden>
+            <div class="nav-admin-head"><div><p class="nav-hero__eyebrow">NAVIGATION ADMIN</p><h1>导航管理</h1><p>站点与分类数据由 daohangzhuti 插件提供，所有写接口均进行服务端管理员鉴权。</p></div><a class="btn btn-default" href="{{PAGE_BASE}}/sites" target="_blank" rel="noopener">查看前台</a></div>
+            <p class="nav-admin-message" id="nav-admin-message" role="status"></p>
+            <div class="nav-admin-toolbar">
+                <div class="nav-admin-tabs" role="tablist"><button class="active" type="button" data-admin-tab="sites">站点管理</button><button type="button" data-admin-tab="applications">申请审核 <span id="nav-pending-count"></span></button><button type="button" data-admin-tab="categories">分类管理</button><button type="button" data-admin-tab="promotion">付费位定价</button></div>
+                <div class="nav-admin-actions">
+                    <select class="form-input" id="nav-admin-status" aria-label="筛选状态"><option value="">全部状态</option><option value="1">公开</option><option value="0">待审核/停用</option></select>
+                    <button class="btn btn-primary" id="nav-add-site" type="button">新增站点</button>
+                    <button class="btn btn-default" id="nav-add-category" type="button">新增分类</button>
+                </div>
+            </div>
+            <section class="nav-admin-panel" data-admin-panel="sites">
+                <div class="nav-table-wrap"><table class="nav-table"><thead><tr><th>ID</th><th>站点</th><th>分类</th><th>价格</th><th>排序</th><th>状态</th><th>操作</th></tr></thead><tbody id="nav-site-rows"><tr><td colspan="7" class="nav-table-empty">正在加载…</td></tr></tbody></table></div>
+            </section>
+            <section class="nav-admin-panel" data-admin-panel="applications" hidden>
+                <div class="nav-admin-toolbar"><select class="form-input" id="nav-app-status" aria-label="筛选申请状态"><option value="0">待审核</option><option value="1">已通过</option><option value="2">已驳回</option><option value="">全部</option></select></div>
+                <div class="nav-table-wrap"><table class="nav-table"><thead><tr><th>ID</th><th>申请站点</th><th>分类</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead><tbody id="nav-app-rows"><tr><td colspan="6" class="nav-table-empty">正在加载…</td></tr></tbody></table></div>
+            </section>
+            <section class="nav-admin-panel" data-admin-panel="categories" hidden>
+                <div class="nav-table-wrap"><table class="nav-table"><thead><tr><th>ID</th><th>分类</th><th>站点数</th><th>排序</th><th>状态</th><th>操作</th></tr></thead><tbody id="nav-category-rows"><tr><td colspan="6" class="nav-table-empty">正在加载…</td></tr></tbody></table></div>
+            </section>
+            <section class="nav-admin-panel" data-admin-panel="promotion" hidden>
+                <div class="nav-promo-admin">
+                    <p>站长可在自己的站点详情页购买推广位。这里设置各档位价格（留空=使用默认值）。</p>
+                    <form id="nav-promo-price-form">
+                        <div class="nav-promo-price-grid" id="nav-promo-price-grid"><div class="nav-table-empty">正在加载…</div></div>
+                        <button class="btn btn-primary" type="submit">保存定价</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="modal-overlay" id="nav-site-modal">
+    <div class="modal-content nav-editor-modal">
+        <div class="modal-header"><h2 id="nav-site-modal-title">新增站点</h2><button class="btn-icon" type="button" data-close-modal aria-label="关闭">✕</button></div>
+        <form id="nav-site-form">
+            <input type="hidden" name="id" value="0">
+            <div class="modal-body nav-editor-body">
+                <div class="nav-form-grid">
+                    <label>网站名称 <span>*</span><input class="form-input" name="name" required maxlength="100"></label>
+                    <label>官方网站 <span>*</span><input class="form-input" type="url" name="url" required maxlength="500"></label>
+                    <label>分类<select class="form-input" name="category_id"><option value="0">未分类</option></select></label>
+                    <label>图标 URL<input class="form-input" type="url" name="icon" maxlength="500" placeholder="留空使用首字母头像"></label>
+                    <label>价格<input class="form-input" name="price" maxlength="100" placeholder="Free / Free + from $8/mo"></label>
+                    <label>免费额度<input class="form-input" name="free_tier" maxlength="100" placeholder="例如：每月 100 次"></label>
+                    <label>价格核对日期<input class="form-input" type="date" name="price_checked_at"></label>
+                    <label>信息核实日期<input class="form-input" type="date" name="last_verified_at"></label>
+                    <label>排序值<input class="form-input" type="number" name="sort_order" value="0"></label>
+                    <label>状态<select class="form-input" name="status"><option value="1">公开</option><option value="0">待审核/停用</option></select></label>
+                </div>
+                <div class="nav-form-grid">
+                    <label>置顶<select class="form-input" name="is_pinned"><option value="0">否</option><option value="1">是</option></select></label>
+                    <label>置顶竞价分<input class="form-input" type="number" name="pin_bid" value="0" min="0"></label>
+                    <label>置顶到期<input class="form-input" type="datetime-local" name="pin_until"></label>
+                    <label>推广标记<select class="form-input" name="is_sponsored"><option value="0">否</option><option value="1">是（赞助）</option></select></label>
+                </div>
+                <label>CPS 推广链接<input class="form-input" type="url" name="affiliate_url" maxlength="500" placeholder="留空则跳转原始网址"></label>
+                <label>付费内容<select class="form-input" name="is_paid_content"><option value="0">否</option><option value="1">是（前台显示付费墙）</option></select><small class="nav-form-hint">开启后：列表显示「付费」标记，详情页与 /go 跳转页显示付费墙；当前未开放在线购买。</small></label>
+                <label>一句话描述<textarea class="textarea" name="description" rows="3"></textarea></label>
+                <label>适合谁<textarea class="textarea" name="best_for" rows="2"></textarea></label>
+                <label>何时别用<textarea class="textarea" name="not_for" rows="2"></textarea></label>
+            </div>
+            <div class="modal-footer"><button class="btn btn-default" type="button" data-close-modal>取消</button><button class="btn btn-primary" type="submit">保存站点</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="nav-reject-modal">
+    <div class="modal-content nav-category-modal">
+        <div class="modal-header"><h2>驳回申请</h2><button class="btn-icon" type="button" data-close-modal aria-label="关闭">✕</button></div>
+        <form id="nav-reject-form">
+            <input type="hidden" name="id" value="0">
+            <div class="modal-body nav-editor-body">
+                <label>驳回原因 <span>*</span><textarea class="textarea" name="reason" rows="4" maxlength="500" required placeholder="例如：网址无法访问 / 与现有站点重复"></textarea></label>
+            </div>
+            <div class="modal-footer"><button class="btn btn-default" type="button" data-close-modal>取消</button><button class="btn btn-primary" type="submit">确认驳回</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="nav-category-modal">
+    <div class="modal-content nav-category-modal">
+        <div class="modal-header"><h2 id="nav-category-modal-title">新增分类</h2><button class="btn-icon" type="button" data-close-modal aria-label="关闭">✕</button></div>
+        <form id="nav-category-form">
+            <input type="hidden" name="id" value="0">
+            <div class="modal-body nav-editor-body">
+                <label>分类名称 <span>*</span><input class="form-input" name="name" required maxlength="50"></label>
+                <label>Emoji 图标<input class="form-input" name="icon" maxlength="100" placeholder="例如：🤖"></label>
+                <label>分类描述<textarea class="textarea" name="description" rows="3"></textarea></label>
+                <div class="nav-form-grid"><label>排序值<input class="form-input" type="number" name="sort_order" value="0"></label><label>状态<select class="form-input" name="status"><option value="1">启用</option><option value="0">停用</option></select></label></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-default" type="button" data-close-modal>取消</button><button class="btn btn-primary" type="submit">保存分类</button></div>
+        </form>
+    </div>
+</div>
+<!-- @include partials/nav-auth.html -->
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+</body>
+</html>

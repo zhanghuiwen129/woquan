@@ -1,0 +1,67 @@
+{
+  "name": "daohangzhuti",
+  "title": "导航站",
+  "description": "为站点提供导航数据、分类与站点管理接口",
+  "version": "1.0.0",
+  "author": "woquan",
+  "link": "https://woquan.com.cn",
+  "core_version": ">=2.16.0",
+  "permissions": [],
+  "hooks": ["routes_register"],
+  "required_tables": [
+    {
+      "name": "plugin_nav_sites",
+      "primary_key": "id",
+      "columns": [
+        { "name": "id", "type": "int", "unsigned": true, "auto_increment": true },
+        { "name": "category_id", "type": "int", "unsigned": true, "default": 0 },
+        { "name": "name", "type": "varchar", "length": 100 },
+        { "name": "url", "type": "varchar", "length": 500 },
+        { "name": "category", "type": "varchar", "length": 50, "nullable": true, "comment": "兼容旧版分类名" },
+        { "name": "icon", "type": "varchar", "length": 500, "nullable": true },
+        { "name": "description", "type": "text", "nullable": true },
+        { "name": "best_for", "type": "text", "nullable": true, "comment": "适合谁" },
+        { "name": "not_for", "type": "text", "nullable": true, "comment": "何时别用" },
+        { "name": "price", "type": "varchar", "length": 100, "nullable": true },
+        { "name": "price_checked_at", "type": "datetime", "nullable": true },
+        { "name": "last_verified_at", "type": "datetime", "nullable": true, "comment": "最后核实日期" },
+        { "name": "free_tier", "type": "varchar", "length": 100, "nullable": true },
+        { "name": "sort_order", "type": "int", "default": 0 },
+        { "name": "status", "type": "tinyint", "default": 1 },
+        { "name": "clicks", "type": "int", "default": 0 },
+        { "name": "created_at", "type": "datetime" },
+        { "name": "updated_at", "type": "datetime" }
+      ],
+      "indexes": [
+        { "name": "idx_cat_status_sort", "columns": ["category_id", "status", "sort_order"] },
+        { "name": "uk_url", "columns": ["url"], "unique": true }
+      ]
+    },
+    {
+      "name": "plugin_nav_categories",
+      "primary_key": "id",
+      "columns": [
+        { "name": "id", "type": "int", "unsigned": true, "auto_increment": true },
+        { "name": "name", "type": "varchar", "length": 50 },
+        { "name": "description", "type": "text", "nullable": true },
+        { "name": "icon", "type": "varchar", "length": 100, "nullable": true },
+        { "name": "sort_order", "type": "int", "default": 0 },
+        { "name": "status", "type": "tinyint", "default": 1 }
+      ],
+      "indexes": [
+        { "name": "idx_status_sort", "columns": ["status", "sort_order"] }
+      ]
+    }
+  ],
+  "required_columns": [],
+  "drop_tables_on_uninstall": false,
+  "admin_menu": [],
+  "admin_settings": {
+    "page": "settings.html",
+    "config_scope": "nav",
+    "title": "导航站设置"
+  },
+  "install_hook": false,
+  "uninstall_hook": false,
+  "upgrade_hook": false
+}

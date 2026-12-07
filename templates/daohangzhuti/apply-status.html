@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="查询导航站收录申请的审核状态">
+    <meta name="keywords" content="">
+    <title>查询申请状态 - {{SITE_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-apply-status">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-page--narrow">
+        <section class="nav-submit-head">
+            <p class="nav-hero__eyebrow">APPLICATION STATUS</p>
+            <h1>查询申请状态</h1>
+            <p>输入提交时的申请编号与网站地址，即可查看审核进度。</p>
+        </section>
+
+        <form class="nav-submit-form" id="nav-apply-form">
+            <div class="nav-form-grid">
+                <label>申请编号 <span>*</span><input class="form-input" type="number" name="id" min="1" required placeholder="例如：12"></label>
+                <label>提交网址 <span>*</span><input class="form-input" type="url" name="url" required placeholder="https://example.com/"></label>
+            </div>
+            <div class="nav-submit-actions"><button class="btn btn-primary" type="submit">查询</button><a href="{{PAGE_BASE}}/submit">提交收录</a></div>
+        </form>
+
+        <div id="nav-apply-result" class="nav-apply-result" hidden></div>
+    </main>
+    <!-- @include partials/nav-footer.html -->
+</div>
+<!-- @include partials/nav-auth.html -->
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>即将离开本站 - woquan</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body>
+<div class="app-container">
+    <!-- 导航栏 -->
+    <div class="navbar">
+        <button class="btn-icon" onclick="history.back()">←</button>
+        <div class="title">安全提示</div>
+        <div class="actions"></div>
+    </div>
+
+    <div class="go-warning">
+        <div class="go-icon">⚠️</div>
+        <h2>即将离开本站</h2>
+        <p>你即将访问外部网站，请注意账号与财产安全。</p>
+        <div class="go-url" id="go-target-url"></div>
+        <div class="go-actions" id="go-actions">
+            <button class="btn btn-default" onclick="history.back()">取消</button>
+            <button class="btn btn-primary" id="go-confirm">继续访问</button>
+        </div>
+        <div class="go-paywall" id="go-paywall" hidden>
+            <div class="go-paywall__lock" aria-hidden="true">🔒</div>
+            <h3>该站点资料需解锁后访问</h3>
+            <p id="go-paywall-price">付费内容</p>
+            <p class="go-paywall__hint">当前未开放在线购买，如需访问请联系站点管理员。</p>
+            <button class="btn btn-default" id="go-paywall-back">返回站点详情</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script>
+(function () {
+    const params = new URLSearchParams(window.location.search);
+    const target = params.get('url');
+    const paidFlag = params.get('paid') === '1';
+    const urlEl = document.getElementById('go-target-url');
+    const confirmBtn = document.getElementById('go-confirm');
+    const actionsEl = document.getElementById('go-actions');
+    const paywallEl = document.getElementById('go-paywall');
+    const priceEl = document.getElementById('go-paywall-price');
+    const backBtn = document.getElementById('go-paywall-back');
+    const siteId = Number.parseInt(params.get('id') || '0', 10);
+
+    const showPaywall = (pw) => {
+        urlEl.textContent = '付费站点';
+        actionsEl.hidden = true;
+        paywallEl.hidden = false;
+        if (pw && pw.price_label) priceEl.textContent = '解锁价格：' + pw.price_label;
+    };
+    backBtn.addEventListener('click', () => {
+        window.location.href = (window.HUBLOG_PAGE_BASE || '') + '/site?id=' + siteId;
+    });
+
+    if (!target) {
+        urlEl.textContent = '未提供目标网址';
+        confirmBtn.disabled = true;
+        return;
+    }
+
+    let safeUrl = target;
+    if (safeUrl.startsWith('www.')) safeUrl = 'https://' + safeUrl;
+    try {
+        const parsed = new URL(safeUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('unsafe');
+        safeUrl = parsed.href;
+    } catch (_) {
+        urlEl.textContent = '目标网址不安全或格式不正确';
+        confirmBtn.disabled = true;
+        return;
+    }
+    urlEl.textContent = safeUrl;
+
+    confirmBtn.addEventListener('click', () => {
+        const id = siteId;
+        const go = (finalUrl) => {
+            // 校验推广链接协议，防止跳转到非 http(s)
+            try {
+                const u = new URL(finalUrl);
+                if (!['http:', 'https:'].includes(u.protocol)) return;
+                window.location.href = u.href;
+            } catch (_) {
+                window.location.href = safeUrl;
+            }
+        };
+        if (id > 0) {
+            // POST /api/nav/hit：上报点击并取回 CPS 推广链接（若有）。
+            // 用 fetch 等待结果以应用推广链接；失败时回落到原始网址，不阻塞跳转。
+            const base = window.HUBLOG_BASE_URL || '/';
+            const endpoint = (base.endsWith('/') ? base : base + '/') + 'api/index.php/nav/hit';
+            const headers = { 'Content-Type': 'application/json' };
+            if (window.app?.csrfToken) headers['X-CSRF-Token'] = window.app.csrfToken;
+            fetch(endpoint, {
+                method: 'POST',
+                headers,
+                credentials: 'same-origin',
+                body: JSON.stringify({ id })
+            }).then((r) => r.json()).then((res) => {
+                if (res?.code === 200 && res?.data?.locked) {
+                    showPaywall(res.data.paywall);
+                    return;
+                }
+                go(res?.code === 200 && res?.data?.target ? res.data.target : safeUrl);
+            }).catch(() => {
+                // 付费站点在网络失败时必须留在付费墙，绝不回落到原始网址。
+                if (paidFlag) showPaywall(null);
+                else go(safeUrl);
+            });
+        } else {
+            go(safeUrl);
+        }
+    });
+})();
+</script>
+</body>
+</html>

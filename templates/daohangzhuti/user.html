@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-user">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-page--profile">
+        <nav class="nav-breadcrumb" aria-label="面包屑"><a href="{{PAGE_BASE}}/">首页</a><span>/</span><span>用户主页</span></nav>
+        {{SSR_NAV_PROFILE}}
+        {{SSR_NAV_USER_SITES}}
+    </main>
+    <!-- @include partials/nav-footer.html -->
+    <div class="bottom-nav" id="bottom-nav"></div>
+</div>
+<!-- @include partials/nav-auth.html -->
+
+<!-- 编辑资料 / 修改密码：保留必要交互，不参与页面视觉 -->
+<input type="file" id="avatar-upload" accept="image/*" style="display:none;" onchange="const f=this.files[0]; if(f) app.uploadAvatar(f).then(()=>app.showToast('头像更新成功')).catch(e=>app.showToast(e.message)); this.value='';">
+<div class="modal-overlay" id="profile-modal">
+    <div class="modal-content" style="max-width:440px;">
+        <div class="modal-header">
+            <h3>编辑资料</h3>
+            <button class="btn-icon" type="button" onclick="document.getElementById('profile-modal').classList.remove('active')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>头像</label>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <img id="profile-modal-avatar" src="assets/images/default-avatar.svg" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--border);">
+                    <label for="avatar-upload" class="btn btn-default" style="cursor:pointer;font-size:13px;padding:6px 16px;">更换头像</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>用户名（不可修改）</label>
+                <input type="text" class="form-input" id="profile-username" disabled style="opacity:0.6;">
+            </div>
+            <div class="form-group">
+                <label>昵称</label>
+                <input type="text" class="form-input" id="profile-nickname" placeholder="设置昵称" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label>个性签名</label>
+                <textarea class="form-input" id="profile-bio-input" placeholder="一句话介绍自己（最多 20 字）" maxlength="20" style="min-height:80px;resize:vertical;"></textarea>
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="app.saveProfile()">保存</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="password-modal">
+    <div class="modal-content" style="max-width:400px;">
+        <div class="modal-header">
+            <h3>修改密码</h3>
+            <button class="btn-icon" type="button" onclick="document.getElementById('password-modal').classList.remove('active')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>原密码</label>
+                <input type="password" class="form-input" id="password-old" placeholder="请输入原密码">
+            </div>
+            <div class="form-group">
+                <label>新密码</label>
+                <input type="password" class="form-input" id="password-new" placeholder="至少6位">
+            </div>
+            <div class="form-group">
+                <label>确认新密码</label>
+                <input type="password" class="form-input" id="password-confirm" placeholder="请再次输入新密码">
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="app.changePassword()">确认修改</button>
+        </div>
+    </div>
+</div>
+{{SSR_STRUCTURED}}
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script>
+(function () {
+    document.addEventListener('DOMContentLoaded', () => {
+        const app = window.app;
+        const wrap = document.querySelector('.nav-profile__actions');
+        if (!app || !wrap) return;
+
+        const username = (wrap.dataset.username || '').toLowerCase();
+        const userId = Number.parseInt(wrap.dataset.userId || '0', 10);
+        const show = (id, visible) => {
+            const el = document.getElementById(id);
+            if (el) el.hidden = !visible;
+        };
+
+        const apply = () => {
+            // app.authed 由 fetchUser() 异步写入；null 表示尚未确认登录态，
+            // 此时不能按游客渲染，否则登录用户的编辑/后台入口会短暂消失。
+            const isSelf = !!(app.user && app.user.username && username
+                && app.user.username.toLowerCase() === username);
+            show('nav-profile-edit', isSelf);
+            show('nav-profile-admin', isSelf && app.user && app.user.role === 'admin');
+            show('nav-profile-logout', isSelf);
+            show('btn-follow', !isSelf && app.authed === true && userId > 0);
+
+            const follow = document.getElementById('btn-follow');
+            if (follow && !isSelf && app.authed === true && userId > 0 && !follow.dataset.bound) {
+                follow.dataset.bound = '1';
+                follow.addEventListener('click', () => app.toggleFollow(userId));
+                if (typeof app.checkFollowing === 'function') {
+                    app.checkFollowing(userId).then((following) => {
+                        follow.textContent = following ? '已关注' : '关注';
+                        follow.classList.toggle('following', !!following);
+                    });
+                }
+            }
+        };
+
+        let tries = 0;
+        const waitAuth = () => {
+            if (app.authed === null && tries++ < 60) {
+                setTimeout(waitAuth, 50);
+                return;
+            }
+            apply();
+        };
+        waitAuth();
+    });
+})();
+</script>
+</body>
+</html>

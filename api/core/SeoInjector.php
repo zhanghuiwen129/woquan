@@ -95,6 +95,122 @@ final class SeoInjector
     }
 
     /**
+     * 由路由路径推导 canonical 三要素：干净路径 / 白名单参数 / 绝对 URL。
+     *
+     * 【2026-12-07 修订】canonical 与 sitemap loc 必须字节一致。原实现从
+     * REQUEST_URI 取 PATH，PATH_INFO 模式下会得到 /index.php/site，而 sitemap
+     * 拼的是 /site，两者打架。此方法只吃入口已规范化的 $path（两种部署模式都
+     * 是不含 /index.php 的干净路由路径），再交给 PathResolver::pageUrl() 按
+     * url_rewrite 统一决定是否插 /index.php——canonical / og:url 共用此结果。
+     *
+     * query 白名单：/site 只留正整数 id；/sites 留 category_id + page(>=2)；
+     * 其余（q/sort/utm/from/spm/before_id…）一律丢弃，避免无限 URL 空间。
+     *
+     * @return array{0:string, 1:array<string,int>, 2:string}
+     */
+    private function canonicalUrl(string $path, string $base, array $siteSettings): array
+    {
+        $clean = $path;
+        if ($base !== '' && str_starts_with($clean, $base)) {
+            $clean = substr($clean, strlen($base));
+        }
+        // 防御性兜底：即便入口漏剥，也不让 /index.php 混进 canonical 路径
+        if (str_starts_with($clean, '/index.php')) {
+            $clean = substr($clean, strlen('/index.php'));
+        }
+        $clean = '/' . ltrim($clean, '/');
+        $clean = rtrim($clean, '/') ?: '/';
+
+        $params = [];
+        if ($clean === '/site') {
+            $id = (string)($_GET['id'] ?? '');
+            if (ctype_digit($id) && (int)$id > 0) {
+                $params['id'] = (int)$id;
+            }
+        } elseif ($clean === '/sites') {
+            $cat = (string)($_GET['category_id'] ?? '');
+            if (ctype_digit($cat) && (int)$cat > 0) {
+                $params['category_id'] = (int)$cat;
+            }
+            $page = (string)($_GET['page'] ?? '');
+            if (ctype_digit($page) && (int)$page >= 2) {
+                $params['page'] = (int)$page;
+            }
+        }
+        return [$clean, $params, \Hublog\Core\PathResolver::pageUrl($clean, $siteSettings, $params, $base)];
+    }
+
+    /**
+     * 导航主题四类页面 TDK 拼装（2026-12-07）。
+     *
+     * 默认模板常量内置（P0 不依赖后台 UI）。后台一旦配置 seo_nav_* 覆盖值即优先使用，
+     * 未配置也不阻塞上线。description 用完整描述（不是心智默认的 300 字截断）。
+     *
+     * @return array{0:string,1:string,2:string} title / description / keywords
+     */
+    private function navTdk(array $meta, string $siteName, string $siteDesc, string $siteDescription, string $siteKeywords): array
+    {
+        $type = (string)($meta['type'] ?? '');
+        $name = trim((string)($meta['name'] ?? ''));
+        $category = trim((string)($meta['category'] ?? ''));
+        $desc = trim((string)($meta['desc'] ?? ''));
+        $bestFor = trim((string)($meta['best_for'] ?? ''));
+
+        // 后台覆盖键（P1 接 UI；这里先读，未配置用内置默认）
+        $settings = $this->env['siteSettings'] ?? [];
+        $homeTitle = trim((string)($settings['seo_nav_home_title'] ?? ''));
+        $homeDesc = trim((string)($settings['seo_nav_home_desc'] ?? ''));
+        $titleTpl = trim((string)($settings['seo_nav_title_tpl'] ?? ''));
+        $descTpl = trim((string)($settings['seo_nav_desc_tpl'] ?? ''));
+
+        if ($type === 'home') {
+            $title = $homeTitle !== '' ? $homeTitle : ('AI工具导航 - 精选AI工具与网站 | ' . $siteName);
+            $description = $homeDesc !== '' ? $homeDesc : $siteDescription;
+            $keywords = $siteKeywords !== '' ? $siteKeywords : 'AI工具,AI导航,人工智能工具';
+            return [$title, $description, $keywords];
+        }
+        if ($type === 'site' && $name !== '') {
+            $title = $titleTpl !== '' ? $titleTpl : ('{name} - {category}AI工具推荐 | ' . $siteName);
+            $title = str_replace(['{name}', '{category}', '{site}'], [$name, $category, $siteName], $title);
+            // 无分类时去掉空的连接段，避免出现 " - AI工具推荐"
+            if ($category === '') {
+                $title = str_replace(' - {category}AI工具推荐', ' - AI工具推荐', $title);
+            }
+            $descTplUse = $descTpl !== '' ? $descTpl : '{name}：{desc}适合{best_for}。查看功能介绍、价格与免费额度。';
+            // desc 已含 best_for 时避免"适合X。适合X。"重复
+            $bestForPart = ($bestFor !== '' && mb_strpos($desc, $bestFor) === false) ? $bestFor : '';
+            $description = str_replace(
+                ['{name}', '{desc}', '{best_for}', '{category}'],
+                [$name, $desc, $bestForPart, $category],
+                $descTplUse
+            );
+            // best_for 为空时不留"适合。"病句
+            if ($bestForPart === '') {
+                $description = str_replace('适合。', '', $description);
+            }
+            $description = self::plainText($description, 300);
+            $keywords = $name . ',' . ($category !== '' ? $category . 'AI工具,' : '') . $siteKeywords;
+            return [$title, $description, $keywords];
+        }
+        if ($type === 'sites') {
+            $label = $category !== '' ? $category : '全部AI工具';
+            $title = $label . ' - AI工具导航 | ' . $siteName;
+            $description = $category !== ''
+                ? ('按分类浏览' . $category . '相关AI工具，收录名称、简介、适用场景、价格与免费额度，持续更新。')
+                : $siteDescription;
+            $keywords = $label . ',' . $siteKeywords;
+            return [$title, $description, $keywords];
+        }
+        if ($type === 'user' && $name !== '') {
+            $title = $name . ' 提交的AI工具 - ' . $siteName;
+            $description = '查看 ' . $name . ' 提交收录的AI工具与网站，含简介、适用场景与价格信息。';
+            return [$title, $description, $siteKeywords];
+        }
+        // 兜底：理论上不会到这里（navMeta 只在上述四类生成），仍给全站默认
+        return [$siteName . ' - ' . $siteDesc, $siteDescription, $siteKeywords];
+    }
+
+    /**
      * 以只读依赖袋 + 路由结果完成全部 head/元信息注入。
      *
      * $env 键：base, path, theme, themeDir, siteSettings, siteName, siteDesc,
@@ -190,7 +306,17 @@ final class SeoInjector
         $html = str_replace('{{PAGE_BASE}}', htmlspecialchars($pageBase, ENT_QUOTES, 'UTF-8'), $html);
 
         // 注入页面标题与 SEO 信息
-        if ($postDetail) {
+        // 【2026-12-07 新增】导航主题 TDK 分支必须在 postDetail 之前：
+        // 导航页面不写 posts，落不到 postDetail/categoryDetail，原本全落 else 用全站默认标题。
+        // 仅 $navMeta 非空（FrontRouter 按主题守卫生成）时命中，其他主题零影响。
+        $navMeta = $route['navMeta'] ?? null;
+        if ($navMeta && !$postDetail && !$categoryDetail) {
+            [$navTitle, $navDesc, $navKeywords] = $this->navTdk($navMeta, $siteName, $siteDesc, $siteDescription, $siteKeywords);
+            $html = str_replace('{{PAGE_TITLE}}', htmlspecialchars($navTitle, ENT_QUOTES, 'UTF-8'), $html);
+            $html = str_replace('{{PAGE_DESCRIPTION}}', htmlspecialchars($navDesc, ENT_QUOTES, 'UTF-8'), $html);
+            $html = str_replace('{{PAGE_KEYWORDS}}', htmlspecialchars($navKeywords, ENT_QUOTES, 'UTF-8'), $html);
+            $html = str_replace('{{POST_ID}}', '', $html);
+        } elseif ($postDetail) {
             $plainContent = self::plainText((string)$postDetail['content']);
             if (!empty($postDetail['title'])) {
                 $pageTitle = $postDetail['title'] . ' - ' . $siteName;
@@ -219,16 +345,9 @@ final class SeoInjector
 
         // V36 新增：注入 Open Graph 和 Twitter Card 元标签（社交分享优化）
         // canonical / og:url 必须是绝对地址：相对地址会被搜索引擎忽略，分享出去的链接也无法定位。
-        // 优先用后台配置的 site_url，未配置时从请求头推导（兼容反向代理）。
+        // 【2026-12-07 修订】统一走 canonicalUrl() → PathResolver::pageUrl()，与 sitemap loc 同源。
         $siteOrigin = \Hublog\Core\PathResolver::origin($siteSettings);
-        $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-        if ($base !== '' && str_starts_with($requestPath, $base)) {
-            $requestPath = substr($requestPath, strlen($base));
-        }
-        if ($requestPath === '') {
-            $requestPath = '/';
-        }
-        $currentUrlRaw = $siteOrigin . $requestPath;
+        [$canonicalPath, , $currentUrlRaw] = $this->canonicalUrl($path, $base, $siteSettings);
         $currentUrl = htmlspecialchars($currentUrlRaw, ENT_QUOTES, 'UTF-8');
         // 分享封面：文章页取首图，其余页面用站点 logo
         $postImages = [];
@@ -315,6 +434,19 @@ final class SeoInjector
                 'description' => $siteDesc,
                 'url' => $currentUrlRaw
             ];
+            // 【2026-12-07 P0-4】导航主题首页加 SearchAction：让 Google 识别站内搜索框。
+            // 仅首页（canonicalPath === '/'）加，避免每个详情页重复声明同一 Website 实体。
+            if ($theme === 'daohangzhuti' && $canonicalPath === '/') {
+                // schema.org 规范要求占位符原样出现，不经 urlencode，故按 pageUrl 的前缀规则手拼
+                $searchRewrite = ($siteSettings['url_rewrite'] ?? '0') === '1';
+                $searchPrefix = $searchRewrite ? '' : '/index.php';
+                $searchActionTarget = $siteOrigin . rtrim($base, '/') . $searchPrefix . '/sites?q={search_term_string}';
+                $jsonLd['potentialAction'] = [
+                    '@type' => 'SearchAction',
+                    'target' => $searchActionTarget,
+                    'query-input' => 'required name=search_term_string',
+                ];
+            }
         }
         $headInjector->add('<script type="application/ld+json">' . json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>');
 
@@ -325,9 +457,15 @@ final class SeoInjector
         // 但不让无限 URL 空间进入索引。canonical 仍指向自身，避免与首页争权重。
         // 搜索结果页（带关键词）同样 noindex：任意关键词组合都能生成一个页面，
         // 收录只会制造重复内容并稀释权重。
-        $isSearchResult = preg_match('#^' . preg_quote($base, '#') . '/search/?$#', $path)
-            && trim((string)($_GET['q'] ?? '')) !== '';
-        if (!empty($isUnknownPath) || $isSearchResult) {
+        // 【2026-12-07 修订】导航主题的 /sites?q=与 /apps?q= 也是搜索结果页，同样 noindex；
+        // 仅导航主题生效（$theme 守卫），其他主题的扩展页不受影响。canonical 已按白名单
+        // 丢掉 q，指向干净路径，不会因 noindex 页与筛选页争权重。
+        $hasQuery = trim((string)($_GET['q'] ?? '')) !== '';
+        $isSearchResult = $canonicalPath === '/search' && $hasQuery;
+        $isNavSearch = $theme === 'daohangzhuti'
+            && in_array($canonicalPath, ['/sites', '/apps'], true)
+            && $hasQuery;
+        if (!empty($isUnknownPath) || $isSearchResult || $isNavSearch) {
             $headInjector->add('<meta name="robots" content="noindex,follow">');
         }
 

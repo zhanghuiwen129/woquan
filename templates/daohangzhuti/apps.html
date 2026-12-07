@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="站内应用">
+    <title>应用中心 - {{THEME_OPT_BRAND_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-apps">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-page--narrow">
+        <section class="nav-hero nav-hero--compact"><p class="nav-hero__eyebrow">APPLICATIONS</p><h1>站内应用</h1><p class="nav-hero__stat">围绕同一套用户、会员与钱包体系扩展站点能力</p></section>
+        <section class="nav-feed-section" aria-label="应用列表">
+            <article class="nav-row">
+                <a class="nav-row__main" href="{{PAGE_BASE}}/app"><span class="nav-row__avatar">导</span><span class="nav-row__body"><span class="nav-row__title"><strong class="nav-row__name">简洁导航站</strong><span class="nav-row__price">已安装</span></span><span class="nav-row__desc">多引擎搜索、事实密集型目录、收录审核与分类管理</span><span class="nav-row__meta"><span class="nav-row__tag">#导航工具</span><span>daohangzhuti 插件 + daohangzhuti 主题</span></span></span></a>
+                <a class="nav-row__open" href="{{PAGE_BASE}}/app">查看</a>
+            </article>
+        </section>
+    </main>
+    <!-- @include partials/nav-footer.html -->
+</div>
+<!-- @include partials/nav-auth.html -->
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+</body>
+</html>

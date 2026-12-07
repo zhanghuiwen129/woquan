@@ -56,6 +56,36 @@
 .notify-badge { display: inline-block; min-width: 8px; }
 .nav-legacy[hidden], [hidden] { display: none !important; }
 
+/* ============ 右上角用户下拉菜单 ============ */
+.nav-user-menu { position: relative; }
+.nav-topbar .profile-info .nav-user-menu__arrow { width: 14px; height: 14px; margin-left: 2px; opacity: .7; transition: transform .18s ease; }
+.nav-user-menu.open .nav-topbar .profile-info .nav-user-menu__arrow,
+.nav-user-menu.open > .profile-info .nav-user-menu__arrow { transform: rotate(180deg); }
+.nav-user-menu__panel {
+    position: absolute; top: calc(100% + 8px); right: 0; min-width: 210px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--nav-radius); box-shadow: 0 12px 32px rgba(16, 24, 40, .14);
+    padding: 6px; z-index: 80; opacity: 0; visibility: hidden;
+    transform: translateY(-6px); transition: opacity .16s ease, transform .16s ease, visibility .16s;
+}
+.nav-user-menu.open .nav-user-menu__panel { opacity: 1; visibility: visible; transform: translateY(0); }
+.nav-user-menu__head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 12px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.nav-user-menu__avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.nav-user-menu__id { display: flex; flex-direction: column; min-width: 0; }
+.nav-user-menu__id strong { font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-user-menu__id span { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-user-menu__group { padding: 4px 0; }
+.nav-user-menu__group + .nav-user-menu__group { border-top: 1px solid var(--border); }
+.nav-user-menu__group a, .nav-user-menu__group button {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 8px 10px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--ink); font-size: 13px; text-align: left; text-decoration: none; cursor: pointer;
+}
+.nav-user-menu__group a:hover, .nav-user-menu__group button:hover { background: var(--bg); color: var(--brand); }
+@media (max-width: 768px) {
+    .nav-user-menu__panel { right: -8px; min-width: 200px; }
+}
+
 /* ============ 首页页头（Toolify 式规模感） ============ */
 .nav-hero {
     max-width: none;
@@ -715,3 +745,52 @@ body.home-style-simple .nav-feed--grid .nav-row { min-height: 0; align-self: sta
 .nav-promo-price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .nav-promo-price-item { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 @media (max-width: 640px) { .nav-promo-price-grid { grid-template-columns: 1fr; } }
+
+/* ============ 推广中心页 /promotion ============ */
+.nav-page--promotion { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
+.nav-promo-center__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 20px; }
+.nav-promo__card--wide { grid-column: 1 / -1; }
+.nav-promo__input { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg, #fff); color: var(--ink, #222); font-size: 14px; margin-bottom: 10px; }
+.promo-site-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+.promo-site-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--ink, #222); text-align: left; cursor: pointer; }
+.promo-site-item:last-child { border-bottom: 0; }
+.promo-site-item:hover { background: var(--bg, #f6f7f9); }
+.promo-site-item.selected { background: var(--bg, #f6f7f9); box-shadow: inset 3px 0 var(--brand, #2563eb); }
+.promo-site-item__name { font-size: 13px; font-weight: 500; }
+.promo-site-item__url { font-size: 11px; color: var(--sub, #888); }
+.promo-site-empty { padding: 14px 12px; font-size: 13px; color: var(--sub, #888); text-align: center; }
+.promo-site-picked { margin: 10px 0 0; font-size: 13px; color: var(--brand, #2563eb); }
+.nav-promo__card--wide .nav-promo__mine { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (max-width: 768px) {
+    .nav-promo-center__grid { grid-template-columns: 1fr; }
+    .nav-page--promotion { padding: 0 12px 30px; }
+}
+
+/* ============ 2026-12-07 SEO/搜索专项新增 ============ */
+/* 搜索补全下拉 */
+.nav-suggest { position: absolute; z-index: 40; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--bg, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); overflow: hidden; }
+.nav-suggest[hidden] { display: none; }
+.nav-search { position: relative; }
+.nav-suggest__item { display: block; width: 100%; padding: 9px 14px; border: 0; background: transparent; color: var(--ink, #222); text-align: left; font-size: 14px; cursor: pointer; }
+.nav-suggest__item:hover, .nav-suggest__item:focus { background: var(--bg-hover, #f3f4f6); }
+/* 高亮命中词 */
+.nav-hl { color: var(--brand, #2563eb); font-weight: 600; }
+/* 空态热搜词 */
+.nav-empty__hot { display: block; margin: 6px 0; font-size: 13px; color: var(--sub, #888); }
+.nav-empty__hot a { margin-right: 8px; color: var(--brand, #2563eb); }
+/* 分页控件 */
+.nav-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: center; margin: 20px 0; }
+.nav-pagination a, .nav-pagination span { min-width: 32px; padding: 6px 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 8px; color: var(--ink, #222); text-decoration: none; font-size: 13px; text-align: center; }
+.nav-pagination a:hover { border-color: var(--brand, #2563eb); color: var(--brand, #2563eb); }
+.nav-pagination [aria-current="page"] { background: var(--brand, #2563eb); border-color: var(--brand, #2563eb); color: #fff; }
+/* 同分类相关推荐 */
+.nav-related { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border, #e5e7eb); }
+.nav-related h2 { font-size: 17px; margin: 0 0 12px; }
+.nav-related ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.nav-related li a { display: inline-block; padding: 5px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; color: var(--ink, #222); text-decoration: none; font-size: 13px; }
+.nav-related li a:hover { border-color: var(--brand, #2563eb); color: var(--brand, #2563eb); }
+/* 面包屑（详情页动态版） */
+.nav-breadcrumb { font-size: 13px; color: var(--sub, #888); margin-bottom: 12px; }
+.nav-breadcrumb a { color: var(--sub, #888); text-decoration: none; }
+.nav-breadcrumb a:hover { color: var(--brand, #2563eb); }
+.nav-breadcrumb span { margin: 0 6px; }

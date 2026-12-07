@@ -99,6 +99,52 @@ class PathResolver
     }
 
     /**
+     * 统一生成"前台页面绝对 URL"——canonical / og:url / sitemap loc 的唯一来源。
+     *
+     * 【为什么需要】历史上 canonical 取 $_SERVER['REQUEST_URI'] 的 PATH（PATH_INFO
+     * 模式下带 /index.php），sitemap loc 由 origin() + 硬编码路径拼出（不带
+     * /index.php）。当 url_rewrite=0 时两者必然不一致，违反"canonical 与 sitemap
+     * loc 完全一致"的约束，等于告诉搜索引擎这些页是重复内容。此函数按 url_rewrite
+     * 统一决定路径前缀，调用方只传"不含 base / index.php 的干净路径"，杜绝漂移。
+     *
+     * @param string $path     干净路径，必须以 / 开头，如 /site /sites /p/123 /
+     * @param array  $settings 站点设置（取 site_url、url_rewrite）
+     * @param array  $params   已白名单过滤的 query 参数（键=>值，标量）
+     * @param string $base     子目录部署前缀（根目录传空串）
+     * @return string 绝对 URL，形如 https://host[/base][/index.php]/site?id=6
+     */
+    public static function pageUrl(
+        string $path,
+        array $settings = [],
+        array $params = [],
+        string $base = ''
+    ): string {
+        $origin = self::origin($settings);
+        if ($origin === '') {
+            return '';
+        }
+        // 规范化路径：强制单个前导斜杠，首页统一为 /
+        $path = '/' . ltrim($path, '/');
+        $base = rtrim($base, '/');
+        $urlRewrite = ($settings['url_rewrite'] ?? '0') === '1';
+        $prefix = $urlRewrite ? '' : '/index.php';
+        $url = $origin . $base . $prefix . ($path === '/' ? '/' : $path);
+
+        // 参数只接受标量，稳定排序后编码——canonical 与 sitemap 拼出的字节完全一致
+        $clean = [];
+        foreach ($params as $key => $value) {
+            if (is_scalar($value) && $value !== '' && $value !== null) {
+                $clean[(string)$key] = $value;
+            }
+        }
+        if ($clean !== []) {
+            ksort($clean);
+            $url .= '?' . http_build_query($clean, '', '&', PHP_QUERY_RFC3986);
+        }
+        return $url;
+    }
+
+    /**
      * 生成带基路径的 URL
      */
     public static function url(string $path): string

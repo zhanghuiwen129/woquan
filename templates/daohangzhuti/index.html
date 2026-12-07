@@ -7,7 +7,7 @@
     <meta name="keywords" content="{{PAGE_KEYWORDS}}">
     <title>{{PAGE_TITLE}}</title>
     <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
-    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.15">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
     <link rel="stylesheet" href="assets/css/dynamic-home.css?v=20261206.20">
     <link rel="stylesheet" href="/assets/vendor/vditor/dist/index.css">
     <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
@@ -108,10 +108,35 @@
                         <span class="notify-badge" id="notify-badge" aria-live="polite" aria-atomic="true"></span>
                     </button>
                     <button class="nav-login-btn" type="button" onclick="app.openAuthModal()">登录</button>
-                    <button class="profile-info" style="display:none;" type="button" onclick="if(app.user) app.goUser(app.user.username)">
-                        <span class="nickname" id="header-nickname">woquan</span>
-                        <img src="assets/images/default-avatar.svg" class="avatar" id="header-avatar" alt="avatar">
-                    </button>
+                    <div class="nav-user-menu" id="nav-user-menu">
+                        <button class="profile-info" style="display:none;" type="button" id="nav-user-trigger" aria-haspopup="true" aria-expanded="false" onclick="navToggleUserMenu(event)">
+                            <span class="nickname" id="header-nickname">woquan</span>
+                            <img src="assets/images/default-avatar.svg" class="avatar" id="header-avatar" alt="avatar">
+                            <svg class="nav-user-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="nav-user-menu__panel" id="nav-user-menu-panel" role="menu">
+                            <div class="nav-user-menu__head">
+                                <img src="assets/images/default-avatar.svg" class="nav-user-menu__avatar" id="menu-avatar" alt="">
+                                <div class="nav-user-menu__id"><strong id="menu-nickname">woquan</strong><span id="menu-username">@user</span></div>
+                            </div>
+                            <div class="nav-user-menu__group">
+                                <a role="menuitem" href="{{PAGE_BASE}}/u/me" data-nav-user="profile">👤 个人主页</a>
+                                <a role="menuitem" href="{{PAGE_BASE}}/favorites" data-nav-user="favorites">⭐ 我的收藏</a>
+                                <a role="menuitem" href="{{PAGE_BASE}}/wallet" data-nav-user="wallet">💳 会员中心</a>
+                                <a role="menuitem" href="{{PAGE_BASE}}/points" data-nav-user="points">🎁 积分中心</a>
+                                <a role="menuitem" href="{{PAGE_BASE}}/promotion" data-nav-user="promotion">🚀 推广中心</a>
+                            </div>
+                            <div class="nav-user-menu__group">
+                                <a role="menuitem" href="{{PAGE_BASE}}/submit" data-nav-user="submit">📝 提交收录</a>
+                                <a role="menuitem" href="{{PAGE_BASE}}/apply-status" data-nav-user="apply">📋 收录进度</a>
+                                <a role="menuitem" href="{{PAGE_BASE}}/navadmin" data-nav-user="admin" id="menu-admin" hidden>⚙️ 导航管理</a>
+                            </div>
+                            <div class="nav-user-menu__group">
+                                <button role="menuitem" type="button" data-nav-user="edit" onclick="app.openProfileModal()">✏️ 编辑资料</button>
+                                <button role="menuitem" type="button" data-nav-user="logout" onclick="app.logout()">🚪 退出登录</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <!-- moments 契约锚点仅保留给共享 JS，导航首页不展示社交封面与发布入口。 -->
                 <div class="nav-legacy" hidden aria-hidden="true">
@@ -506,8 +531,8 @@
 <script src="/assets/vendor/vditor/dist/index.min.js"></script>
 <script src="/assets/vendor/markdown/marked.umd.js"></script>
 <script src="/assets/vendor/markdown/purify.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261129.15"></script>
-<script type="module" src="assets/js/nav.js?v=20261206.10"></script>
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
 <!-- 旧程序化星空已停用，改用真实星空视频背景；回滚时取消下一行注释即可 -->
 <!-- <script src="assets/js/dynamic-sky.js?v=20261206.1"></script> -->
 <script src="assets/js/dynamic-home.js?v=20261206.2"></script>

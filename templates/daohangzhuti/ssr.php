@@ -5,13 +5,22 @@ namespace Hublog\Themes\Daohangzhuti;
 
 use Hublog\Core\Database;
 use Hublog\Core\PluginConfigRepository;
-use Hublog\Plugin\daohangzhuti\NavPayService;
+use Hublog\Plugin\daohangzhuti\NavSiteSearchProvider;
+use Hublog\Plugin\daohangzhuti\SearchLogger;
 
-// 插件类不在框架 AutoLoader 映射内；SSR 可能在插件 init 之前执行，按需引入。
-if (!class_exists(NavPayService::class, false)) {
-    $navPayServiceFile = dirname(__DIR__, 2) . '/plugins/daohangzhuti/NavPayService.php';
-    if (is_file($navPayServiceFile)) {
-        require_once $navPayServiceFile;
+// 【2026-12-07 决策1】导航主题不再使用 NavPayService：游客免费查看全部站点资料。
+// NavPayService 类本身保留（其他主题/后台逻辑仍可能用到），此处不再引入。
+// 【2026-12-07 搜索专项】provider 类不在框架 AutoLoader 内，按需引入（SSR 可能早于插件 init）。
+if (!class_exists(NavSiteSearchProvider::class, false)) {
+    $navSearchFile = dirname(__DIR__, 2) . '/plugins/daohangzhuti/NavSiteSearchProvider.php';
+    if (is_file($navSearchFile)) {
+        require_once $navSearchFile;
+    }
+}
+if (!class_exists(SearchLogger::class, false)) {
+    $navLoggerFile = dirname(__DIR__, 2) . '/plugins/daohangzhuti/SearchLogger.php';
+    if (is_file($navLoggerFile)) {
+        require_once $navLoggerFile;
     }
 }
 
@@ -22,11 +31,15 @@ if (!class_exists(SsrRenderer::class, false)) {
         private const VERSION = '20261206.16';
 
         private string $pageBase = '';
+        private string $origin = '';
         private array $opts = [];
 
         public function __invoke(array $ctx = []): array
         {
             $this->pageBase = rtrim((string)($ctx['pageBase'] ?? ''), '/');
+            // 【2026-12-07 P0-4】结构化数据用站内绝对 URL：origin 由框架 SSR 上下文传入，
+            // 与 canonical 的 site_url 可能不同（反向代理场景），但同为本站域名，足够做 url 字段。
+            $this->origin = rtrim((string)($ctx['origin'] ?? ''), '/');
             $this->opts = is_array($ctx['themeOpts'] ?? null) ? $ctx['themeOpts'] : [];
             $path = '/' . trim((string)($ctx['path'] ?? '/'), '/');
             $query = is_array($ctx['query'] ?? null) ? $ctx['query'] : [];
@@ -43,6 +56,10 @@ if (!class_exists(SsrRenderer::class, false)) {
             }
             if ($path === '/submit') {
                 return $this->renderSubmit();
+            }
+            if ($path === '/promotion') {
+                // 推广中心：交互与数据全部由 nav.js 调用公开接口渲染，SSR 只给出路由标识。
+                return ['route' => 'promotion', 'key' => '', 'items' => []];
             }
             if (preg_match('#^/u/([a-zA-Z0-9_-]+)$#', $path, $matches)) {
                 return $this->renderUser($matches[1]);
@@ -149,12 +166,9 @@ if (!class_exists(SsrRenderer::class, false)) {
                     $iconHtml = '<span class="dyn-node-abbr">' . $abbrEsc . '</span>';
                 }
 
-                // 悬停简介：与详情页同一套付费口径，付费站点只给试读，不泄漏完整介绍。
-                $locked = !empty(NavPayService::paywall($row, 0)['locked']);
+                // 【2026-12-07 决策1】导航主题无付费墙：简介对游客完整展示，仅做长度截断。
                 $desc = trim((string)($row['description'] ?? ''));
-                if ($locked) {
-                    $desc = NavPayService::preview($desc, 30);
-                } elseif (mb_strlen($desc) > 84) {
+                if (mb_strlen($desc) > 84) {
                     $desc = mb_substr($desc, 0, 84) . '…';
                 }
                 $descHtml = $desc !== ''
@@ -164,13 +178,11 @@ if (!class_exists(SsrRenderer::class, false)) {
                 $catHtml = $category !== ''
                     ? '<span class="dyn-tip__cat">#' . htmlspecialchars($category, ENT_QUOTES, 'UTF-8') . '</span>' : '';
                 $bestFor = trim((string)($row['best_for'] ?? ''));
-                $bestHtml = (!$locked && $bestFor !== '')
+                $bestHtml = $bestFor !== ''
                     ? '<span class="dyn-tip__best">适合：' . htmlspecialchars(mb_strlen($bestFor) > 40 ? mb_substr($bestFor, 0, 40) . '…' : $bestFor, ENT_QUOTES, 'UTF-8') . '</span>'
                     : '';
-                // 底部是可点击链接：弹窗移上去后仍能点进详情页（付费站点进入后看购买卡）。
-                $footHtml = $locked
-                    ? '<a class="dyn-tip__foot dyn-tip__foot--locked dyn-tip__link" href="' . $detail . '">🔒 付费资料 · 查看解锁说明 →</a>'
-                    : '<a class="dyn-tip__foot dyn-tip__link" href="' . $detail . '">点击查看完整资料 →</a>';
+                // 底部是可点击链接：弹窗移上去后仍能点进详情页。
+                $footHtml = '<a class="dyn-tip__foot dyn-tip__link" href="' . $detail . '">点击查看完整资料 →</a>';
                 $tipId = 'dyn-tip-' . (int)$row['id'];
                 $tipHtml = '<span class="dyn-node-tip" id="' . $tipId . '" role="tooltip">'
                     . '<span class="dyn-tip__head"><span class="dyn-tip__icon">' . $iconHtml . '</span>'
@@ -207,21 +219,74 @@ if (!class_exists(SsrRenderer::class, false)) {
 
         private function renderSites(array $query): array
         {
-            $rows = $this->sites($query, 200);
+            // 【2026-12-07 P0-5】去写死的 LIMIT 200（302 条中约 100 条永远不可达），
+            // 改为 perPage=24 分页。URL 用 page 参数；category_id/q/sort 由 hidden 字段保持。
+            $perPage = 24;
+            $page = max(1, (int)($query['page'] ?? 1));
+            $offset = ($page - 1) * $perPage;
+            $rows = $this->sites($query, $perPage, false, $offset);
+            $total = $this->siteCount($query);
+            $totalPages = $total > 0 ? (int)ceil($total / $perPage) : 1;
+            if ($page > $totalPages) {
+                $page = $totalPages;
+                $offset = ($page - 1) * $perPage;
+                $rows = $this->sites($query, $perPage, false, $offset);
+            }
+            $catId = (int)($query['category_id'] ?? 0);
+            $catName = '';
+            if ($catId > 0) {
+                try {
+                    $cat = Database::fetchOne('SELECT name FROM plugin_nav_categories WHERE id = ? AND status = 1 LIMIT 1', [$catId]);
+                    $catName = $cat ? (string)$cat['name'] : '';
+                } catch (\Throwable $e) {
+                    $catName = '';
+                }
+            }
             return [
                 'route' => 'sites',
-                'key' => (string)($query['category_id'] ?? ''),
+                'key' => (string)$catId,
                 'pending_class' => '',
-                'count' => (string)$this->siteCount($query),
+                'count' => (string)$total,
                 'stat' => $this->stat(),
                 'cats' => $this->cats(),
+                'cat_head' => '<h1>' . ($catName !== ''
+                    ? htmlspecialchars($catName, ENT_QUOTES, 'UTF-8') . ' - AI工具导航'
+                    : '全部工具与网站') . '</h1>',
                 'feed' => $this->rows($rows),
+                'pagination' => $this->pagination($query, $page, $totalPages),
                 'tabs' => $this->tabs($query, '/sites'),
                 'engines' => $this->engines(),
                 'q' => htmlspecialchars(trim((string)($query['q'] ?? '')), ENT_QUOTES, 'UTF-8'),
                 'query_inputs' => $this->queryInputs($query),
                 'items' => $this->itemList($rows),
             ];
+        }
+
+        /** 【P0-5】分页控件：保留 q / category_id / sort，page 走链接参数，爬虫可抓。 */
+        private function pagination(array $query, int $page, int $totalPages): string
+        {
+            if ($totalPages <= 1) {
+                return '';
+            }
+            $pageBase = $this->pageBase;
+            $link = static function (int $p) use ($query, $pageBase): string {
+                $params = array_intersect_key($query, array_flip(['q', 'category_id', 'sort']));
+                $params['page'] = $p;
+                return $pageBase . '/sites?' . http_build_query($params);
+            };
+            $html = '<nav class="nav-pagination" aria-label="分页">';
+            if ($page > 1) {
+                $html .= '<a rel="prev" href="' . htmlspecialchars($link($page - 1), ENT_QUOTES, 'UTF-8') . '">上一页</a>';
+            }
+            for ($p = max(1, $page - 2); $p <= min($totalPages, $page + 2); $p++) {
+                $html .= $p === $page
+                    ? '<span aria-current="page">' . $p . '</span>'
+                    : '<a href="' . htmlspecialchars($link($p), ENT_QUOTES, 'UTF-8') . '">' . $p . '</a>';
+            }
+            if ($page < $totalPages) {
+                $html .= '<a rel="next" href="' . htmlspecialchars($link($page + 1), ENT_QUOTES, 'UTF-8') . '">下一页</a>';
+            }
+            return $html . '</nav>';
         }
 
         private function renderSite(array $query): array
@@ -253,10 +318,9 @@ if (!class_exists(SsrRenderer::class, false)) {
 
             $name = (string)$row['name'];
             $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-            $paywall = NavPayService::paywall($row, 0); // SSR 一律按游客视角，登录态由接口层判定
-            $locked = !empty($paywall['locked']);
-            $go = $this->pageBase . '/go?url=' . rawurlencode((string)$row['url']) . '&id=' . $id
-                . ($locked ? '&paid=1' : '');
+            // 【2026-12-07 决策1】导航主题游客免费查看站点资料，无付费墙。
+            // 付费标记/试读截断全部移除；NavPayService 类与其他主题逻辑不动。
+            $go = $this->pageBase . '/go?url=' . rawurlencode((string)$row['url']) . '&id=' . $id;
             $icon = $this->icon($row);
             $verified = !empty($row['last_verified_at']) ? mb_substr((string)$row['last_verified_at'], 0, 10) : '未记录';
             $priceChecked = !empty($row['price_checked_at']) ? mb_substr((string)$row['price_checked_at'], 0, 10) : $verified;
@@ -264,29 +328,14 @@ if (!class_exists(SsrRenderer::class, false)) {
             $freeTier = trim((string)($row['free_tier'] ?? ''));
             $price = trim((string)($row['price'] ?? ''));
 
-            if ($locked) {
-                // 付费墙：试读简介复用核心 ContentPayService 截断口径，完整资料与外链暂不展示。
-                $preview = NavPayService::preview((string)($row['description'] ?? ''), 30);
-                $facts = '<section class="nav-paywall" data-site-id="' . $id . '" data-paywall="locked">'
-                    . '<div class="nav-paywall__lock" aria-hidden="true">🔒</div>'
-                    . '<h2>该站点资料需解锁后查看</h2>'
-                    . '<p class="nav-paywall__preview">'
-                    . $e($preview !== '' ? $preview : '这是一条付费收录的优质站点资料。') . '</p>'
-                    . '<p class="nav-paywall__price">'
-                    . $e((string)($paywall['price_label'] ?? '联系管理员')) . '</p>'
-                    . '<button type="button" class="btn btn-primary nav-paywall__unlock" disabled>暂未开放在线购买</button>'
-                    . '<p class="nav-paywall__hint">适用人群、价格明细与官网链接解锁后可见；如需查看请联系站点管理员。</p>'
-                    . '</section>';
-                $cta = '<span class="btn btn-locked" aria-disabled="true">🔒 付费资料</span>';
-            } else {
-                $facts = $this->fact('网站简介', (string)($row['description'] ?? ''), '暂未填写简介', true)
-                    . $this->fact('适合谁', (string)($row['best_for'] ?? ''), '暂未填写适用人群')
-                    . $this->fact('何时别用', (string)($row['not_for'] ?? ''), '暂未填写不适用场景')
-                    . '<section class="nav-fact"><h2>价格</h2><p>' . $e($price !== '' ? $price : '暂未记录价格')
-                    . '<small>价格核对：' . $e($priceChecked) . ' · 信息核实：' . $e($verified) . '</small></p></section>'
-                    . $this->fact('免费额度', $freeTier, $price !== '' && stripos($price, 'free') === 0 ? '提供免费方案，具体额度以官网为准' : '暂未记录免费额度');
-                $cta = '<a class="btn btn-primary nav-detail__cta" href="' . $e($go) . '" target="_blank" rel="noopener nofollow">访问官网 <span aria-hidden="true">↗</span></a>';
-            }
+            // 【2026-12-07 决策1】完整资料对游客公开：简介/适合谁/何时别用/价格/免费额度全部直出。
+            $facts = $this->fact('网站简介', (string)($row['description'] ?? ''), '暂未填写简介', true)
+                . $this->fact('适合谁', (string)($row['best_for'] ?? ''), '暂未填写适用人群')
+                . $this->fact('何时别用', (string)($row['not_for'] ?? ''), '暂未填写不适用场景')
+                . '<section class="nav-fact"><h2>价格</h2><p>' . $e($price !== '' ? $price : '暂未记录价格')
+                . '<small>价格核对：' . $e($priceChecked) . ' · 信息核实：' . $e($verified) . '</small></p></section>'
+                . $this->fact('免费额度', $freeTier, $price !== '' && stripos($price, 'free') === 0 ? '提供免费方案，具体额度以官网为准' : '暂未记录免费额度');
+            $cta = '<a class="btn btn-primary nav-detail__cta" href="' . $e($go) . '" target="_blank" rel="noopener nofollow">访问官网 <span aria-hidden="true">↗</span></a>';
 
             $host = (string)parse_url((string)$row['url'], PHP_URL_HOST);
             $detail = '<article class="nav-detail">'
@@ -305,24 +354,109 @@ if (!class_exists(SsrRenderer::class, false)) {
                 . '<footer class="nav-detail__footer"><span>' . (int)$row['clicks'] . ' 次访问</span>'
                 . '<a href="' . $this->pageBase . '/sites">← 浏览全部工具</a></footer></article>';
 
+            // 【2026-12-07 P0-4】结构化数据实体修正：
+            //  - url 用站内详情页绝对地址（不再把权重导向官网）
+            //  - 官网放 sameAs；软件/编程/AI 生成类用 SoftwareApplication，其余 WebSite
+            //  - offers.price 只在能解析出数字时出现，解析失败省略（不填 "0" 报错价）
+            $isSoftware = (bool)preg_match(
+                '/编程|代码|开发|IDE|模型|生成|绘画|写作|翻译|AI|GPT|chat|code|design|image/i',
+                $category . ' ' . $name
+            );
             $ld = [
                 '@context' => 'https://schema.org',
-                '@type' => 'WebSite',
+                '@type' => $isSoftware ? 'SoftwareApplication' : 'WebSite',
                 'name' => $name,
-                'url' => (string)$row['url'],
-                'description' => $locked
-                    ? NavPayService::preview((string)($row['description'] ?? ''), 30)
-                    : (string)($row['description'] ?? ''),
+                'url' => $this->origin . $this->pageBase . '/site?id=' . $id,
+                'sameAs' => (string)$row['url'],
+                'description' => (string)($row['description'] ?? ''),
+                // 决策1：导航主题游客免费查看，完整公开
+                'isAccessibleForFree' => true,
             ];
-            $ld['isAccessibleForFree'] = !$locked && ($freeTier !== '' || ($price !== '' && stripos($price, 'free') === 0));
+            // 价格：仅当能提取出非负数字时输出 offers；"Free/免费"统一 price=0 + 明确文案
+            $priceRaw = trim((string)($row['price'] ?? ''));
+            if ($priceRaw !== '') {
+                if (stripos($priceRaw, 'free') === 0 || mb_strpos($priceRaw, '免费') !== false) {
+                    $ld['offers'] = ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'CNY',
+                        'description' => '提供免费方案'];
+                } elseif (preg_match('/\d+(?:\.\d+)?/', $priceRaw, $pm)) {
+                    $ld['offers'] = ['@type' => 'Offer', 'price' => $pm[0], 'priceCurrency' => 'CNY'];
+                }
+                // 解析失败：不输出 offers，避免报错价被 GSC 判定结构化数据错误
+            }
             $json = json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+            // 【2026-12-07 P0-5】内链：动态面包屑（首页→全部工具→分类→站点）
+            $breadcrumb = '<nav class="nav-breadcrumb" aria-label="面包屑">'
+                . '<a href="' . $this->pageBase . '/">首页</a><span>/</span>'
+                . '<a href="' . $this->pageBase . '/sites">全部工具</a><span>/</span>'
+                . ($category !== ''
+                    ? '<a href="' . $this->pageBase . '/sites?category_id=' . (int)$row['category_id'] . '">' . $e($category) . '</a><span>/</span>'
+                    : '')
+                . '<span>' . $e($name) . '</span></nav>';
+
             return [
                 'route' => 'site',
                 'key' => (string)$id,
+                'breadcrumb' => $breadcrumb,
                 'detail' => $detail,
+                'related' => $this->relatedSites((int)$row['category_id'], $id),
                 'structured' => is_string($json) ? '<script type="application/ld+json">' . $json . '</script>' : '',
                 'items' => [],
             ];
+        }
+
+        /** 【搜索专项 A6】无结果时展示 Top 热搜词链接（读 jsonl 聚合，失败降级空串）。 */
+        private function hotTermLinks(): string
+        {
+            if (!class_exists(SearchLogger::class, false)) {
+                return '';
+            }
+            try {
+                $top = SearchLogger::top(5);
+            } catch (\Throwable $e) {
+                return '';
+            }
+            $html = '';
+            foreach ($top as $t) {
+                $q = (string)($t['q'] ?? '');
+                if ($q === '') {
+                    continue;
+                }
+                $url = $this->pageBase . '/sites?q=' . rawurlencode($q);
+                $html .= '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">'
+                    . htmlspecialchars($q, ENT_QUOTES, 'UTF-8') . '</a>';
+            }
+            return $html;
+        }
+
+        /**
+         * 【2026-12-07 P0-5】同分类相关推荐 6 条（内链，爬虫可抓、用户可点）。
+         * 与 itemList 同源：整卡链到站内详情页，不直接外跳；失败降级为空串不影响详情。
+         */
+        private function relatedSites(int $categoryId, int $excludeId): string
+        {
+            if ($categoryId <= 0) {
+                return '';
+            }
+            try {
+                $rows = Database::fetchAll(
+                    'SELECT id, name, description FROM plugin_nav_sites
+                     WHERE status = 1 AND category_id = ? AND id <> ?
+                     ORDER BY clicks DESC, id ASC LIMIT 6',
+                    [$categoryId, $excludeId]
+                );
+            } catch (\Throwable $e) {
+                return '';
+            }
+            if (!$rows) {
+                return '';
+            }
+            $html = '<section class="nav-related"><h2>同分类的其他工具</h2><ul>';
+            foreach ($rows as $row) {
+                $name = htmlspecialchars((string)$row['name'], ENT_QUOTES, 'UTF-8');
+                $url = $this->pageBase . '/site?id=' . (int)$row['id'];
+                $html .= '<li><a href="' . $url . '">' . $name . '</a></li>';
+            }
+            return $html . '</ul></section>';
         }
 
         /**
@@ -465,8 +599,13 @@ if (!class_exists(SsrRenderer::class, false)) {
             $showBest = ($this->opts['show_best_for'] ?? true) !== false;
             $showHeat = ($this->opts['show_heat'] ?? true) !== false;
             if (!$rows) {
-                return '<div class="nav-empty"><strong>暂无符合条件的工具</strong><span>可以调整筛选条件，或提交一个新网站。</span><a href="'
-                    . $this->pageBase . '/submit">提交收录</a></div>';
+                // 【2026-12-07 搜索专项 A6】无结果引导：热搜词 + 清除筛选 + 提交收录 CTA。
+                $hotHtml = $this->hotTermLinks();
+                return '<div class="nav-empty"><strong>暂无符合条件的工具</strong>'
+                    . '<span>换个关键词试试，或清除筛选条件。</span>'
+                    . ($hotHtml !== '' ? '<span class="nav-empty__hot">大家都在搜：' . $hotHtml . '</span>' : '')
+                    . '<a href="' . $this->pageBase . '/sites">清除筛选</a>'
+                    . '<a href="' . $this->pageBase . '/submit">提交收录</a></div>';
             }
 
             $html = '';
@@ -479,13 +618,10 @@ if (!class_exists(SsrRenderer::class, false)) {
                 $verified = !empty($row['last_verified_at']) ? mb_substr((string)$row['last_verified_at'], 0, 10) : '';
                 $clicks = (int)($row['clicks'] ?? 0);
                 $heat = $clicks >= 1000 ? round($clicks / 1000, 1) . 'k' : (string)$clicks;
-                $locked = !empty(NavPayService::paywall($row, 0)['locked']);
-                $go = $this->pageBase . '/go?url=' . rawurlencode((string)$row['url']) . '&id=' . (int)$row['id']
-                    . ($locked ? '&paid=1' : '');
+                // 【2026-12-07 决策1】无付费墙：Open 正常输出，不再有付费锁定态。
+                $go = $this->pageBase . '/go?url=' . rawurlencode((string)$row['url']) . '&id=' . (int)$row['id'];
                 $detail = $this->pageBase . '/site?id=' . (int)$row['id'];
-                $open = $locked
-                    ? '<span class="nav-row__open nav-row__open--locked" aria-disabled="true">🔒 付费</span>'
-                    : '<a class="nav-row__open" href="' . htmlspecialchars($go, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener nofollow">Open</a>';
+                $open = '<a class="nav-row__open" href="' . htmlspecialchars($go, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener nofollow">Open</a>';
                 $created = (string)($row['created_at'] ?? '');
                 $isNew = $markNew && $created !== '' && strtotime($created) > strtotime('-30 days');
                 $newBadge = $isNew ? '<span class="nav-row__new">新</span>' : '';
@@ -508,7 +644,6 @@ if (!class_exists(SsrRenderer::class, false)) {
                     . '<span class="nav-row__body"><span class="nav-row__title">'
                     . '<strong class="nav-row__name">' . $name . '</strong>'
                     . $newBadge
-                    . ($locked ? '<span class="nav-row__paid">付费</span>' : '')
                     . ($simpleCard ? '' : $priceHtml)
                     . '</span>'
                     . ($simpleCard ? $priceHtml : '')
@@ -759,29 +894,31 @@ if (!class_exists(SsrRenderer::class, false)) {
             foreach ($rows as $row) {
                 $items[] = [
                     'title' => $row['name'],
-                    'url' => $row['url'],
+                    // 【2026-12-07 P0-4】ItemList 的 url 改为站内详情页绝对地址，
+                    // 不再把权重导向第三方官网；官网链接放在详情页的 sameAs。
+                    'url' => $this->origin . $this->pageBase . '/site?id=' . (int)$row['id'],
+                    // 【2026-12-07 决策1】paywall 字段移除，全部条目一视同仁。
                     'best_for' => $row['best_for'] ?? '',
                     'price' => $row['price'] ?? '',
                     'last_verified_at' => $row['last_verified_at'] ?? '',
-                    'paywall' => NavPayService::paywall($row, 0),
                 ];
             }
             return $items;
         }
 
-        /** $homeMode=true 仅首页：置顶 → 推广/付费 → 浏览量，超出 limit 的自动不显示；其他页面口径不变。 */
-        private function sites(array $query, int $limit, bool $homeMode = false): array
+        /** $homeMode=true 仅首页：置顶 → 推广 → 浏览量，超出 limit 的自动不显示；其他页面口径不变。 */
+        private function sites(array $query, int $limit, bool $homeMode = false, int $offset = 0): array
         {
             [$where, $args] = $this->filters($query);
             // 置顶优先（且未过期），其余按所选排序；与 API 列表口径一致
             $pinned = '(s.is_pinned = 1 AND (s.pin_until IS NULL OR s.pin_until > NOW())) DESC, s.pin_bid DESC';
             $sort = $this->sort($query);
             if ($homeMode) {
-                // 首页：置顶 → 推广 → 付费（三档各自独立）→ 其余按浏览量；超出 limit 直接不显示
+                // 【2026-12-07 决策1】首页排序移除付费档，置顶 → 推广 → 其余按浏览量。
+                // 付费标记本身不决定排序与可见性（推广位是另一码事，保留 is_sponsored）。
                 $sort = $sort === '' ? 'hot' : $sort;
                 $order = $pinned
                     . ', (s.is_sponsored = 1) DESC'
-                    . ', (s.is_paid_content = 1) DESC'
                     . ', ' . match ($sort) {
                         'new' => 's.created_at DESC, s.id DESC',
                         'hot' => 's.clicks DESC, s.id DESC',
@@ -796,14 +933,40 @@ if (!class_exists(SsrRenderer::class, false)) {
                     default => 's.sort_order ASC, s.id DESC',
                 };
             }
-            $args[] = $limit;
             try {
-                return Database::fetchAll(
-                    'SELECT s.*, c.name AS category_name FROM plugin_nav_sites s '
+                // MySQL/SQLite 通用：offset 为 0 时走 LIMIT ?，>0 时走 LIMIT ?, ?
+                $sql = 'SELECT s.*, c.name AS category_name FROM plugin_nav_sites s '
                     . 'LEFT JOIN plugin_nav_categories c ON c.id = s.category_id '
-                    . "WHERE {$where} ORDER BY {$order} LIMIT ?",
-                    $args
-                );
+                    . "WHERE {$where} ORDER BY {$order} ";
+
+                // 【2026-12-07 搜索专项】q 非空时按相关性打分排序：
+                // 先取全候选（最多 1000）打分，再按 _score DESC 切片，避免分页后再排序错位。
+                $q = trim((string)($query['q'] ?? ''));
+                if ($q !== '' && !$homeMode && class_exists(NavSiteSearchProvider::class, false)) {
+                    $all = Database::fetchAll($sql . 'LIMIT 1000', $args);
+                    $terms = NavSiteSearchProvider::ssrWhere($q, (int)($query['category_id'] ?? 0))[2];
+                    $scored = [];
+                    foreach ($all as $row) {
+                        $sc = NavSiteSearchProvider::ssrScore($row, $q, $terms);
+                        if ($sc > 0) {
+                            $row['_score'] = $sc;
+                            $scored[] = $row;
+                        }
+                    }
+                    usort($scored, static fn($a, $b): int => ($b['_score'] ?? 0) <=> ($a['_score'] ?? 0)
+                        ?: ((int)($b['clicks'] ?? 0)) <=> ((int)($a['clicks'] ?? 0)));
+                    return array_slice($scored, $offset, $limit);
+                }
+
+                if ($offset > 0) {
+                    $sql .= 'LIMIT ?, ?';
+                    $args[] = $offset;
+                    $args[] = $limit;
+                } else {
+                    $sql .= 'LIMIT ?';
+                    $args[] = $limit;
+                }
+                return Database::fetchAll($sql, $args);
             } catch (\Throwable $e) {
                 return [];
             }
@@ -813,7 +976,13 @@ if (!class_exists(SsrRenderer::class, false)) {
         {
             [$where, $args] = $this->filters($query);
             try {
-                return (int)Database::fetchColumn("SELECT COUNT(*) FROM plugin_nav_sites s WHERE {$where}", $args);
+                // 【2026-12-07】JOIN 分类表：搜索口径的 where 含 c.name LIKE，COUNT 必须与列表同源
+                return (int)Database::fetchColumn(
+                    'SELECT COUNT(*) FROM plugin_nav_sites s '
+                    . 'LEFT JOIN plugin_nav_categories c ON c.id = s.category_id '
+                    . "WHERE {$where}",
+                    $args
+                );
             } catch (\Throwable $e) {
                 return 0;
             }
@@ -830,7 +999,17 @@ if (!class_exists(SsrRenderer::class, false)) {
                 $args[] = $cat;
             }
             if ($q !== '') {
-                // ESCAPE '!' 是 MySQL / SQLite 通用写法；参数侧先 ! 后 %/_，配对 !! / !% / !_。
+                // 【2026-12-07 搜索专项】与 API 同一口径：同义词/拼音展开 + 5 字段匹配。
+                // provider 不可用时降级为原 3 字段 LIKE，绝不因搜索增强让列表 500。
+                if (class_exists(NavSiteSearchProvider::class, false)) {
+                    try {
+                        [$navWhere, $navArgs] = NavSiteSearchProvider::ssrWhere($q, $cat);
+                        // ssrWhere 已含 s.status=1 与 category_id 条件，整体替换当前 where/args
+                        return [$navWhere, $navArgs];
+                    } catch (\Throwable $e) {
+                        // 落到下面的原口径
+                    }
+                }
                 $where .= " AND (s.name LIKE ? ESCAPE '!' OR s.description LIKE ? ESCAPE '!' OR s.best_for LIKE ? ESCAPE '!')";
                 $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
                 array_push($args, $like, $like, $like);

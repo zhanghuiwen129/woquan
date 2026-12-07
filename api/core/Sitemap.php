@@ -126,6 +126,63 @@ class Sitemap
             Logger::warning('[Hublog Sitemap] topics 查询失败', ['err' => $e->getMessage()]);
         }
 
+        // ===== 导航主题站点（2026-12-07 新增）=====
+        // 与 canonical 共用 PathResolver::pageUrl()：url_rewrite=0 时 loc 带 /index.php，
+        // 与 SeoInjector 输出字节一致，杜绝"canonical 与 sitemap 打架"。
+        // 独立 try/catch：老测试库的 SQLite 内存库没有 plugin_nav_* 表，查询失败只跳过本段，
+        // 绝不让整个 sitemap.xml 500，也不影响上面的 posts/users/categories/topics。
+        // 无付费例外：全部 status=1 站点同一标准纳入（决策1：导航主题游客免费查看）。
+        try {
+            $navSites = Database::fetchAll(
+                "SELECT id, name, description, best_for, not_for, price, updated_at, created_at
+                 FROM plugin_nav_sites WHERE status = 1 ORDER BY id ASC"
+            );
+            foreach ($navSites as $site) {
+                // 质量闸门：描述 >= 60 字，且 best_for / not_for / price 至少一个非空。
+                // 不满足者不进 sitemap——避免薄页稀释全站质量，运营补齐后再自动纳入。
+                $desc = trim((string)($site['description'] ?? ''));
+                $hasExtra = trim((string)($site['best_for'] ?? '')) !== ''
+                    || trim((string)($site['not_for'] ?? '')) !== ''
+                    || trim((string)($site['price'] ?? '')) !== '';
+                if (mb_strlen($desc) < 60 || !$hasExtra) {
+                    continue;
+                }
+                $lastmod = !empty($site['updated_at']) ? $site['updated_at'] : $site['created_at'];
+                $item = [
+                    'loc' => PathResolver::pageUrl('/site', $settings, ['id' => (int)$site['id']], $base),
+                    'changefreq' => 'weekly',
+                    'priority' => '0.7',
+                ];
+                if (!empty($lastmod)) {
+                    $item['lastmod'] = date('Y-m-d', strtotime((string)$lastmod) ?: time());
+                }
+                $urls[] = $item;
+            }
+        } catch (\Throwable $e) {
+            Logger::warning('[Hublog Sitemap] 导航站点查询跳过（表不存在或无插件）', ['err' => $e->getMessage()]);
+        }
+
+        // 导航分类页 /sites?category_id=N（11 个）与列表总入口 /sites。
+        try {
+            $navCats = Database::fetchAll(
+                'SELECT id FROM plugin_nav_categories WHERE status = 1 ORDER BY sort_order ASC, id ASC'
+            );
+            $urls[] = [
+                'loc' => PathResolver::pageUrl('/sites', $settings, [], $base),
+                'changefreq' => 'daily',
+                'priority' => '0.8',
+            ];
+            foreach ($navCats as $cat) {
+                $urls[] = [
+                    'loc' => PathResolver::pageUrl('/sites', $settings, ['category_id' => (int)$cat['id']], $base),
+                    'changefreq' => 'weekly',
+                    'priority' => '0.6',
+                ];
+            }
+        } catch (\Throwable $e) {
+            Logger::warning('[Hublog Sitemap] 导航分类查询跳过（表不存在或无插件）', ['err' => $e->getMessage()]);
+        }
+
         if (count($seenTopics) < self::MAX_TOPICS) {
             try {
                 // 至少 2 篇才收录，避免把只有一篇的薄页面塞进 sitemap。

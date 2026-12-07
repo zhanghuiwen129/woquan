@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="简洁导航站应用详情">
+    <title>简洁导航站 - {{THEME_OPT_BRAND_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-app">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-page--detail">
+        <nav class="nav-breadcrumb" aria-label="面包屑"><a href="{{PAGE_BASE}}/apps">应用中心</a><span>/</span><span>简洁导航站</span></nav>
+        <article class="nav-detail">
+            <header class="nav-detail__header"><span class="nav-row__avatar">导</span><div><h1>简洁导航站</h1><p class="nav-detail__url">版本 1.0.0 · woquan</p></div><a class="btn btn-primary" href="{{PAGE_BASE}}/">打开应用</a></header>
+            <div class="nav-detail__facts">
+                <section class="nav-fact"><h2>目录与搜索</h2><p>Toolify 式规模页头、多引擎搜索与 TAAFT 式单列密集条目，兼顾发现效率与可扫读性。</p></section>
+                <section class="nav-fact"><h2>事实密度</h2><p>价格、适合谁、何时别用、免费额度与核实日期均由真实数据驱动，不展示虚假的评分或排名。</p></section>
+                <section class="nav-fact"><h2>收录审核</h2><p>访客提交的网站进入待审核状态，管理员可在导航管理页完善事实字段并决定公开展示。</p></section>
+                <section class="nav-fact"><h2>安全跳转</h2><p>外链统一经过安全提示页，只有用户确认继续访问时才记录一次真实点击。</p></section>
+                <section class="nav-fact"><h2>账号能力</h2><p>直接复用我圈用户、会员、积分、钱包与后台，不引入独立账号或支付体系。</p></section>
+                <section class="nav-fact"><h2>数据归属</h2><p>站点和分类保存在 daohangzhuti 插件自己的数据表中，卸载插件默认保留数据。</p></section>
+            </div>
+            <footer class="nav-detail__footer"><span>主题 daohangzhuti + 插件 daohangzhuti</span><a href="{{PAGE_BASE}}/navadmin">进入导航管理</a></footer>
+        </article>
+    </main>
+    <!-- @include partials/nav-footer.html -->
+</div>
+<!-- @include partials/nav-auth.html -->
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<div class="card">
+    <h3 style="margin:0 0 12px;">导航站设置</h3>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;line-height:1.7;">
+        此处保存少量键值配置；站点与分类的增删改请在前台「导航管理」页进行（需管理员登录）。
+    </p>
+
+    <div class="form-group">
+        <label class="form-label">搜索引擎（每行一条，格式：名称|搜索前缀，{q} 为关键词占位）</label>
+        <textarea class="form-input" rows="4" data-config-key="engines"
+            placeholder="Google|https://www.google.com/search?q=&#10;Bing|https://www.bing.com/search?q=&#10;百度|https://www.baidu.com/s?wd="></textarea>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">首页条目数</label>
+        <input type="number" class="form-input" data-config-key="home_limit" min="10" max="100" placeholder="50">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">默认排序</label>
+        <select class="form-input" data-config-key="default_sort">
+            <option value="">后台排序（sort_order）</option>
+            <option value="new">最新收录</option>
+            <option value="hot">访问最热</option>
+            <option value="free">免费优先</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">收录申请入口</label>
+        <select class="form-input" data-config-key="submit_enabled">
+            <option value="1">开放</option>
+            <option value="0">关闭</option>
+        </select>
+        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;">关闭后前台「收录申请」页不再接受提交。</p>
+    </div>
+</div>

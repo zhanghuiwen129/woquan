@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
+    <link rel="stylesheet" href="assets/css/mobile-fix.css">
+</head>
+<body data-page="nav-submit">
+<div class="app-container nav-shell">
+    <!-- @include partials/nav-topbar.html -->
+    <main class="nav-page nav-page--narrow">
+        <section class="nav-submit-head">
+            <p class="nav-hero__eyebrow">SUBMIT A SITE</p>
+            <h1>提交收录</h1>
+            <p>推荐真正好用、信息透明的工具与网站。本站不承诺收录，也没有付费插队。</p>
+        </section>
+        <p class="nav-submit-notice">{{SSR_SUBMIT_NOTICE}}</p>
+        <form class="nav-submit-form" id="nav-submit-form" {{SSR_SUBMIT_FORM_ATTR}}>
+            <div class="nav-form-grid">
+                <label>网站名称 <span>*</span><input class="form-input" type="text" name="name" required maxlength="100" placeholder="例如：Example AI"></label>
+                <label>官方网站 <span>*</span><input class="form-input" type="url" name="url" required maxlength="500" placeholder="https://example.com/"></label>
+                <label>建议分类<select class="form-input" name="category_id"><option value="0">未分类</option></select></label>
+                <label>适合谁<input class="form-input" type="text" name="best_for" maxlength="500" placeholder="例如：需要整理研究资料的学生"></label>
+            </div>
+            <label>一句话介绍<textarea class="textarea" name="description" rows="5" maxlength="2000" placeholder="它解决什么问题？有什么核心特点？"></textarea></label>
+            <div class="nav-form-grid">
+                <label>价格<input class="form-input" type="text" name="price" maxlength="100" placeholder="例如：免费 / Pro $20 每月"></label>
+                <label>免费额度<input class="form-input" type="text" name="free_tier" maxlength="100" placeholder="例如：免费版有少量额度"></label>
+            </div>
+            <label>何时别用<input class="form-input" type="text" name="not_for" maxlength="500" placeholder="例如：不适合需要离线使用的场景"></label>
+            <div class="nav-submit-actions"><button class="btn btn-primary" type="submit">提交审核</button><a href="{{PAGE_BASE}}/apply-status">查询申请状态</a><a href="{{PAGE_BASE}}/sites">返回全部工具</a></div>
+            <p class="nav-form-result" id="nav-submit-result" role="status"></p>
+        </form>
+    </main>
+    <!-- @include partials/nav-footer.html -->
+</div>
+<!-- @include partials/nav-auth.html -->
+<script type="module" src="assets/js/app.js?v=20261206.1"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+</body>
+</html>

@@ -1,0 +1,2886 @@
+{
+  "version": "2026-12-06",
+  "categories": [
+    {
+      "name": "对话助手",
+      "description": "通用大模型对话与写作",
+      "icon": "chat",
+      "sort_order": 10,
+      "status": 1
+    },
+    {
+      "name": "AI 编程",
+      "description": "代码补全、Agent 与 IDE",
+      "icon": "code",
+      "sort_order": 20,
+      "status": 1
+    },
+    {
+      "name": "图像生成",
+      "description": "文生图与视觉创作",
+      "icon": "image",
+      "sort_order": 30,
+      "status": 1
+    },
+    {
+      "name": "视频生成",
+      "description": "文生视频与数字人",
+      "icon": "video",
+      "sort_order": 40,
+      "status": 1
+    },
+    {
+      "name": "搜索与研究",
+      "description": "带引用的 AI 搜索与文献",
+      "icon": "search",
+      "sort_order": 50,
+      "status": 1
+    },
+    {
+      "name": "效率与办公",
+      "description": "文档、写作与自动化",
+      "icon": "tool",
+      "sort_order": 60,
+      "status": 1
+    },
+    {
+      "name": "AI Agent",
+      "description": "自主代理、工作流与浏览器自动化",
+      "icon": "bot",
+      "sort_order": 70,
+      "status": 1
+    },
+    {
+      "name": "模型与平台",
+      "description": "开源模型、API 网关与训练部署",
+      "icon": "cube",
+      "sort_order": 80,
+      "status": 1
+    },
+    {
+      "name": "音频与语音",
+      "description": "语音识别、TTS、克隆与音乐",
+      "icon": "audio",
+      "sort_order": 90,
+      "status": 1
+    },
+    {
+      "name": "资讯与研究",
+      "description": "AI 资讯、榜单、学术与检测",
+      "icon": "news",
+      "sort_order": 100,
+      "status": 1
+    },
+    {
+      "name": "其他 AI 工具",
+      "description": "机器人、具身智能等新兴方向",
+      "icon": "sparkles",
+      "sort_order": 110,
+      "status": 1
+    }
+  ],
+  "sites": [
+    {
+      "category": "对话助手",
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com",
+      "description": "OpenAI 通用对话助手，支持推理、图像生成、语音与数据分析，生态最全。",
+      "price": "免费 / Go $8 / Plus $20 / Pro $100 起（月付）",
+      "free_tier": "免费版有额度限制",
+      "best_for": "需要覆盖多种任务类型的通用用户",
+      "not_for": "只做单一写作任务，轻量工具更划算",
+      "sort_order": 10
+    },
+    {
+      "category": "对话助手",
+      "name": "Cherry Studio",
+      "url": "https://github.com/CherryHQ/cherry-studio",
+      "description": "Cherry Studio is a desktop client that supports for multiple LLM providers, available on Windows, Mac and Linux.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "对话助手",
+      "name": "Claude",
+      "url": "https://claude.ai",
+      "description": "Anthropic 出品的对话模型，长文写作、深度分析与代码能力突出。",
+      "price": "免费 / Pro $20（年付$17）/ Max $100 / Ultra $200",
+      "free_tier": "免费版有限额",
+      "best_for": "长文档分析、专业写作与开发者",
+      "not_for": "需要海量图片生成，能力不在此",
+      "sort_order": 30
+    },
+    {
+      "category": "对话助手",
+      "name": "Cloudflare Clef",
+      "url": "https://developers.cloudflare.com/workers-ai/models/clef",
+      "description": "Workers AI decision-model family for typed judgments and option probabilities.",
+      "price": "$0.038–0.24 by model; free allowance available",
+      "free_tier": "",
+      "sort_order": 40
+    },
+    {
+      "category": "对话助手",
+      "name": "DeepSeek",
+      "url": "https://chat.deepseek.com",
+      "description": "国产开源大模型对话产品，推理能力强，API 价格低。",
+      "price": "网页免费 / API 按量计费",
+      "free_tier": "网页端免费使用",
+      "best_for": "预算敏感、需要推理能力的用户",
+      "not_for": "需要稳定 SLA 的企业生产环境",
+      "sort_order": 50
+    },
+    {
+      "category": "对话助手",
+      "name": "Dola",
+      "url": "https://www.dola.com",
+      "description": "ByteDance's AI assistant.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "对话助手",
+      "name": "Future AGI",
+      "url": "https://github.com/future-agi/future-agi",
+      "description": "Open-source platform to simulate, evaluate, trace, guardrail, route, and optimize LLM and AI agent apps in one feedback loop, so agents don't just get monito...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "对话助手",
+      "name": "GLM",
+      "url": "https://chat.z.ai",
+      "description": "Zhipu AI's AI assistant.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "对话助手",
+      "name": "Gemini",
+      "url": "https://gemini.google.com",
+      "description": "Google 多模态助手，深度整合 Gmail、Docs 与 Google 云盘。",
+      "price": "免费 / Google AI Plus $4.99 / Pro $19.99 / Ultra $99.99",
+      "free_tier": "免费版含 15GB 存储",
+      "best_for": "已深度使用 Google 生态的用户",
+      "not_for": "不用 Google 服务，优势发挥不出来",
+      "sort_order": 90
+    },
+    {
+      "category": "对话助手",
+      "name": "Gemini Decisions API",
+      "url": "https://ai.google.dev/gemini-api/docs/decisions",
+      "description": "Google's multimodal decision API returns yes/no judgments, multiple-choice answers, and rubric scores with probabilities and confidence.",
+      "price": "$0.10; free tier available",
+      "free_tier": "",
+      "sort_order": 100
+    },
+    {
+      "category": "对话助手",
+      "name": "Gemini Notebook (formerly NotebookLM)",
+      "url": "https://notebook.google.com",
+      "description": "Google's AI research assistant, formerly NotebookLM.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "对话助手",
+      "name": "Google AI Studio",
+      "url": "https://aistudio.google.com",
+      "description": "Google's web workspace for prototyping with Gemini models, including Gemini 4 Argon.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 120
+    },
+    {
+      "category": "对话助手",
+      "name": "Grok",
+      "url": "https://grok.com",
+      "description": "xAI 对话助手，与 X 平台整合，擅长实时热点与轻松幽默的对话风格。",
+      "price": "随 X 订阅：Plus $8 / Premium $30 / Ultra $200",
+      "free_tier": "免费版有限额",
+      "best_for": "关注实时资讯与 X 平台用户",
+      "not_for": "严肃商务文档场景",
+      "sort_order": 130
+    },
+    {
+      "category": "对话助手",
+      "name": "Harbor",
+      "url": "https://github.com/av/harbor",
+      "description": "Effortlessly run LLM backends, APIs, frontends, and services with one command.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 140
+    },
+    {
+      "category": "对话助手",
+      "name": "Helicone AI",
+      "url": "https://github.com/Helicone/helicone",
+      "description": "Helicone is the open-source LLM observability platform for logging, monitoring, and debugging AI applications.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "对话助手",
+      "name": "HuggingChat",
+      "url": "https://github.com/huggingface/chat-ui",
+      "description": "Open source codebase powering the HuggingChat app.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "对话助手",
+      "name": "Jev",
+      "url": "https://typesafe.ai",
+      "description": "TypeSafe AI's decision model returns typed answers and calibrated probabilities instead of generating text.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 170
+    },
+    {
+      "category": "对话助手",
+      "name": "Jev Chat Assistant",
+      "url": "https://github.com/jev-chat/jev-chat-jarvis",
+      "description": "Open-source Android chat decision assistant.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "对话助手",
+      "name": "Kimi",
+      "url": "https://kimi.moonshot.cn",
+      "description": "月之暗面出品，主打超长上下文，适合阅读长文档与资料整理。",
+      "price": "免费 / 会员制（以官网为准）",
+      "free_tier": "免费额度可用",
+      "best_for": "需要读长文、整理资料的用户",
+      "not_for": "追求最新多模态能力",
+      "sort_order": 190
+    },
+    {
+      "category": "对话助手",
+      "name": "Langfuse",
+      "url": "https://langfuse.com",
+      "description": "Open-source LLM engineering platform for tracing, evaluating, and debugging AI applications, with prompt management, datasets, and evaluation workflows on to...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "对话助手",
+      "name": "Learn about",
+      "url": "https://learning.google.com/experiments/learn-about",
+      "description": "AI learning Assistant developed by Google.Grasp new topics and deepen your understanding with a conversational learning companion that adapts to your unique ...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "对话助手",
+      "name": "Meta Muse",
+      "url": "https://muse.ai",
+      "description": "Meta's personal AI agent for booking travel, shopping, forms, and email/calendar work.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 220
+    },
+    {
+      "category": "对话助手",
+      "name": "Microsoft-Decision-1",
+      "url": "https://azure.microsoft.com/en-us/products/ai-foundry",
+      "description": "Microsoft's decision-scoring model returns calibrated probabilities over fixed answer options instead of generating text.",
+      "price": "$0.042 on OpenRouter",
+      "free_tier": "",
+      "sort_order": 230
+    },
+    {
+      "category": "对话助手",
+      "name": "Morphik.ai",
+      "url": "https://morphik.ai",
+      "description": "Open source AI-driven search engine for private documents",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 240
+    },
+    {
+      "category": "对话助手",
+      "name": "NadirClaw",
+      "url": "https://github.com/NadirRouter/NadirClaw",
+      "description": "Open-source LLM router that classifies prompts in ~10ms and routes to the optimal model tier (free/cheap/premium/reasoning).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 250
+    },
+    {
+      "category": "对话助手",
+      "name": "OmniRoute",
+      "url": "https://github.com/diegosouzapw/OmniRoute",
+      "description": "Self-hostable AI gateway with 4-tier automatic fallback routing across 36+ providers.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 260
+    },
+    {
+      "category": "对话助手",
+      "name": "Open WebUI",
+      "url": "https://github.com/open-webui/open-webui",
+      "description": "Popular open-source, self-hosted AI interface for Ollama and OpenAI-compatible backends.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 270
+    },
+    {
+      "category": "对话助手",
+      "name": "OpenAI Decisions API",
+      "url": "https://developers.openai.com/api/docs/guides/decisions#pricing-and-availability",
+      "description": "Dedicated decision endpoint returning predicate probabilities, multiple-choice selections, and rubric scores.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 280
+    },
+    {
+      "category": "对话助手",
+      "name": "OpenRouter",
+      "url": "https://openrouter.ai",
+      "description": "A unified API gateway for 500+ AI models (OpenAI, Anthropic, Google, DeepSeek, etc.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 290
+    },
+    {
+      "category": "对话助手",
+      "name": "Poe",
+      "url": "https://poe.com",
+      "description": "Quora's multi-model AI chat platform.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 300
+    },
+    {
+      "category": "对话助手",
+      "name": "Qwen",
+      "url": "https://chat.qwen.ai",
+      "description": "Alibaba's AI assistant, with next-generation flagship Qwen4-Max-Preview now in preview for complex coding, knowledge work, and agent tasks.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 310
+    },
+    {
+      "category": "对话助手",
+      "name": "SemIf (formerly OpenJev)",
+      "url": "https://openjev.com",
+      "description": "Independent MIT-licensed project, unaffiliated with Jev or TypeSafe.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 320
+    },
+    {
+      "category": "对话助手",
+      "name": "WFGY ProblemMap",
+      "url": "https://github.com/onestardao/WFGY/blob/main/ProblemMap/README.md",
+      "description": "Open-source RAG failure-mode checklist and diagnostics toolkit for LLM pipelines (data, embeddings, retrievers, tools, evaluation).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 330
+    },
+    {
+      "category": "对话助手",
+      "name": "langchain",
+      "url": "https://github.com/langchain-ai/langchain",
+      "description": "LangChain is a framework for developing applications powered by language models.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 340
+    },
+    {
+      "category": "对话助手",
+      "name": "ollama",
+      "url": "https://github.com/ollama/ollama",
+      "description": "Get up and running with Llama, Qwen, DeepSeek, Gemma, and other large language models locally.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 350
+    },
+    {
+      "category": "对话助手",
+      "name": "screenshot-to-code",
+      "url": "https://github.com/abi/screenshot-to-code",
+      "description": "Converts screenshots, mockups, Figma designs, and screen recordings into clean, functional code.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 360
+    },
+    {
+      "category": "对话助手",
+      "name": "together.ai chat",
+      "url": "https://chat.together.ai",
+      "description": "Similar to HuggingChat, with the option of different open source models, support for DeepSeek R1, LLaMA, QWen, Flux Schnell.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 370
+    },
+    {
+      "category": "对话助手",
+      "name": "智谱清言",
+      "url": "https://chatglm.cn",
+      "description": "智谱 AI 对话助手，中文能力强，支持文件解析与多模态。",
+      "price": "免费 / API 按量计费",
+      "free_tier": "免费额度可用",
+      "best_for": "中文办公与学术研究",
+      "not_for": "纯英文深度写作",
+      "sort_order": 380
+    },
+    {
+      "category": "对话助手",
+      "name": "豆包",
+      "url": "https://www.doubao.com",
+      "description": "字节跳动旗下 AI 助手，中文体验好，支持语音、图片与多模态交互。",
+      "price": "核心功能免费",
+      "free_tier": "永久免费",
+      "best_for": "国内日常使用、中文场景用户",
+      "not_for": "专业级复杂推理任务",
+      "sort_order": 390
+    },
+    {
+      "category": "对话助手",
+      "name": "通义千问",
+      "url": "https://tongyi.aliyun.com",
+      "description": "阿里旗下大模型助手，中文理解强，支持文档阅读与多轮对话。",
+      "price": "免费 / API 按量计费",
+      "free_tier": "网页端免费使用",
+      "best_for": "国内办公与中文内容创作",
+      "not_for": "海外模型生态需求",
+      "sort_order": 400
+    },
+    {
+      "category": "AI 编程",
+      "name": "AGENTS.md",
+      "url": "https://github.com/agentsmd/agents.md",
+      "description": "An open standard for codebase documentation designed specifically for AI coding agents.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 10
+    },
+    {
+      "category": "AI 编程",
+      "name": "AI-Codereview-Gitlab",
+      "url": "https://github.com/sunmh207/AI-Codereview-Gitlab",
+      "description": "GitLab automatic code review tool based on LLMs (DeepSeek, OpenAI, etc.).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "AI 编程",
+      "name": "Antigravity",
+      "url": "https://antigravity.google",
+      "description": "Google's agent-first AI coding platform, available as a desktop app, IDE, terminal CLI (agy), and SDK.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 30
+    },
+    {
+      "category": "AI 编程",
+      "name": "Bolt.new",
+      "url": "https://bolt.new",
+      "description": "浏览器里的全栈 AI 开发环境，自然语言生成并运行完整应用。",
+      "price": "Free / Pro $25 / Teams $30 每人每月",
+      "free_tier": "每天 30 万 token",
+      "best_for": "快速做原型与demo的人",
+      "not_for": "大型生产级项目",
+      "sort_order": 40
+    },
+    {
+      "category": "AI 编程",
+      "name": "CC Switch",
+      "url": "https://github.com/farion1231/cc-switch",
+      "description": "Cross-platform desktop app to manage Claude Code, Codex, Gemini CLI, OpenCode, and OpenClaw.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "AI 编程",
+      "name": "CLI Printing Press",
+      "url": "https://printingpress.dev",
+      "description": "Open-source generator that turns any API into an agent-first Go CLI, plus a Claude Code skill and an MCP server.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "AI 编程",
+      "name": "CLIProxyAPI",
+      "url": "https://github.com/router-for-me/CLIProxyAPI",
+      "description": "A proxy server that exposes AI CLI tools and subscriptions (Claude Code, Codex, Gemini, Grok, etc.) through OpenAI/Gemini/Claude/Codex-compatible API interfa...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "AI 编程",
+      "name": "Cate",
+      "url": "https://cate.cero-ai.com",
+      "description": "Open source desktop IDE on an infinite zoomable canvas.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "AI 编程",
+      "name": "Claude Code",
+      "url": "https://claude.com/product/claude-code",
+      "description": "终端里的 AI 编程 Agent，擅长跨文件规划与执行、运行测试并自主迭代。",
+      "price": "随 Claude Pro $20 / Max $100 / Ultra $200",
+      "free_tier": "不含在免费版",
+      "best_for": "需要代理完成大型任务的开发者",
+      "not_for": "只想做简单补全",
+      "sort_order": 90
+    },
+    {
+      "category": "AI 编程",
+      "name": "Cline",
+      "url": "https://cline.bot",
+      "description": "开源 VS Code 编程 Agent，可自由接入各家模型 API。",
+      "price": "开源免费 / 模型 API 自付",
+      "free_tier": "完全免费",
+      "best_for": "想自主掌控模型与成本的开发者",
+      "not_for": "零配置开箱即用需求",
+      "sort_order": 100
+    },
+    {
+      "category": "AI 编程",
+      "name": "Cortex",
+      "url": "https://github.com/cortex-docs/cortex",
+      "description": "Open-source CLI that generates interactive API documentation, typed SDKs, and MCP servers from OpenAPI, AsyncAPI, GraphQL, gRPC, OpenRPC, and Markdown.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "AI 编程",
+      "name": "Cursor",
+      "url": "https://cursor.com",
+      "description": "基于 VS Code 的 AI 编辑器，多行补全、跨文件 Agent 与代码库索引体验一流。",
+      "price": "Free / Plus $8（仅Grok）/ Premium $30 / Super $100 / Ultra $200",
+      "free_tier": "免费版有限额",
+      "best_for": "每天写代码的专业开发者",
+      "not_for": "只偶尔改几行代码",
+      "sort_order": 120
+    },
+    {
+      "category": "AI 编程",
+      "name": "ECC",
+      "url": "https://github.com/affaan-m/ECC",
+      "description": "Open-source enhancement framework for AI coding agents.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 130
+    },
+    {
+      "category": "AI 编程",
+      "name": "GitHub Copilot",
+      "url": "https://github.com/features/copilot",
+      "description": "GitHub 官方编程助手，覆盖 VS Code、JetBrains 等主流 IDE 与 CLI。",
+      "price": "Free / Pro $10 / Pro+ $39 / Max $100",
+      "free_tier": "每月 2000 次免费补全",
+      "best_for": "GitHub 重度用户与团队",
+      "not_for": "完全离线开发场景",
+      "sort_order": 140
+    },
+    {
+      "category": "AI 编程",
+      "name": "Happy Coder",
+      "url": "https://happy.engineering",
+      "description": "Mobile and Web client for Codex and Claude Code, with realtime voice, encryption and fully featured",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "AI 编程",
+      "name": "Kodus",
+      "url": "https://github.com/kodustech/kodus-ai",
+      "description": "Open Source Code Review Agent",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "AI 编程",
+      "name": "Lovable",
+      "url": "https://lovable.dev",
+      "description": "对话式全栈应用生成工具，适合非程序员快速做出可部署产品。",
+      "price": "Free / Pro $25 / Business $50",
+      "free_tier": "免费版无需信用卡",
+      "best_for": "不会写代码但想做产品的人",
+      "not_for": "需要精细控制代码的工程师",
+      "sort_order": 170
+    },
+    {
+      "category": "AI 编程",
+      "name": "Markstream",
+      "url": "https://markstream.simonhe.me/frameworks",
+      "description": "Open-source streaming Markdown renderer family for AI chat interfaces.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "AI 编程",
+      "name": "OpenAI Codex",
+      "url": "https://chatgpt.com/codex",
+      "description": "OpenAI 编程 Agent，已内含在 ChatGPT 各档位中，支持云端任务。",
+      "price": "随 ChatGPT Free / Go $8 / Plus $20 / Pro $100 起",
+      "free_tier": "免费版含少量额度",
+      "best_for": "已订阅 ChatGPT 的开发者",
+      "not_for": "需要完全独立编程工具",
+      "sort_order": 190
+    },
+    {
+      "category": "AI 编程",
+      "name": "OpenChamber",
+      "url": "https://openchamber.dev",
+      "description": "Desktop and web GUI for the OpenCode AI agent.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "AI 编程",
+      "name": "Spec Kit",
+      "url": "https://github.com/github/spec-kit",
+      "description": "GitHub's open-source toolkit for Spec-Driven Development (SDD).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "AI 编程",
+      "name": "Termux",
+      "url": "https://github.com/termux/termux-app",
+      "description": "Android terminal emulator and Linux environment app that allows you to run coding tools, AI models and development environments directly on your mobile devic...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 220
+    },
+    {
+      "category": "AI 编程",
+      "name": "TestMu AI Test Manager",
+      "url": "https://www.testmuai.com/test-manager",
+      "description": "AI-native test case management from TestMu AI (formerly LambdaTest).",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 230
+    },
+    {
+      "category": "AI 编程",
+      "name": "Trae",
+      "url": "https://www.trae.ai",
+      "description": "ByteDance's AI coding IDE built around agentic programming: AI Q&A, code auto-completion, and autonomous multi-step coding tasks.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 240
+    },
+    {
+      "category": "AI 编程",
+      "name": "Windsurf",
+      "url": "https://windsurf.com",
+      "description": "Agent 优先的 AI IDE，Tab 补全无限量，支持流式协作编辑。",
+      "price": "Free / Pro $20 / Max $200 / Teams $80 起",
+      "free_tier": "免费版有轻量 Agent 额度",
+      "best_for": "偏好 IDE 内流畅协作的开发者",
+      "not_for": "需要最强单模型能力",
+      "sort_order": 250
+    },
+    {
+      "category": "AI 编程",
+      "name": "Zed",
+      "url": "https://zed.dev",
+      "description": "Rust 编写的高性能编辑器，内置 AI 补全，可接入多种模型。",
+      "price": "免费 / 按模型用量计费",
+      "free_tier": "编辑器免费",
+      "best_for": "追求极致性能的开发者",
+      "not_for": "不想配置模型密钥的新手",
+      "sort_order": 260
+    },
+    {
+      "category": "AI 编程",
+      "name": "alibaba/open-code-review",
+      "url": "https://github.com/alibaba/open-code-review",
+      "description": "Open-source AI code-review CLI/agent by Alibaba.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 270
+    },
+    {
+      "category": "AI 编程",
+      "name": "code-review-graph",
+      "url": "https://github.com/tirth8205/code-review-graph",
+      "description": "Builds a structural code graph with Tree-sitter, tracks incremental changes, and exposes precise review context to AI coding assistants via MCP to reduce red...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 280
+    },
+    {
+      "category": "AI 编程",
+      "name": "codex-plugin-cc",
+      "url": "https://github.com/openai/codex-plugin-cc",
+      "description": "Claude Code plugin that enables using OpenAI Codex for code reviews and task delegation directly within Claude Code workflow.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 290
+    },
+    {
+      "category": "AI 编程",
+      "name": "git-lrc",
+      "url": "https://github.com/HexmosTech/git-lrc",
+      "description": "Free, Unlimited AI Code Reviews That Run on Every Commit",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 300
+    },
+    {
+      "category": "AI 编程",
+      "name": "musistudio/claude-code-router",
+      "url": "https://github.com/musistudio/claude-code-router",
+      "description": "A powerful tool to route Claude Code requests to different models and customize any request.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 310
+    },
+    {
+      "category": "AI 编程",
+      "name": "scalene",
+      "url": "https://github.com/plasma-umass/scalene",
+      "description": "Scalene: a high-performance, high-precision CPU, GPU, and memory profiler for Python with AI-powered optimization proposals",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 320
+    },
+    {
+      "category": "图像生成",
+      "name": "Adobe Firefly",
+      "url": "https://firefly.adobe.com",
+      "description": "Adobe 生成式 AI 平台，深度集成 Photoshop，商用版权更清晰。",
+      "price": "Free / 随 Creative Cloud $59.99 起",
+      "free_tier": "免费版有额度",
+      "best_for": "Adobe 用户与注重商用授权的设计师",
+      "not_for": "完全免费的创作需求",
+      "sort_order": 10
+    },
+    {
+      "category": "图像生成",
+      "name": "Anatomy",
+      "url": "https://github.com/wheresryan22/anatomy",
+      "description": "A Claude Code / Codex / OpenCode / Antigravity skill that explains technical ideas by building them as interactive isometric figures.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "图像生成",
+      "name": "Flux",
+      "url": "https://flux1.ai",
+      "description": "Black Forest Labs 图像模型，写实与细节表现优秀，支持开源部署。",
+      "price": "网页按量 / 开源模型免费自部署",
+      "free_tier": "开源权重可免费使用",
+      "best_for": "追求写实质感与技术玩家",
+      "not_for": "零门槛开箱即用",
+      "sort_order": 30
+    },
+    {
+      "category": "图像生成",
+      "name": "Flux",
+      "url": "https://bfl.ai",
+      "description": "Black Forest Labs' image generation model family; current lineup FLUX.2 — photorealistic output and multi-reference editing, with open-source [klein] 4B for ...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 40
+    },
+    {
+      "category": "图像生成",
+      "name": "GPT Image",
+      "url": "https://chatgpt.com/images",
+      "description": "OpenAI's image generation model GPT Image 2.5 (Sep 2026).",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "图像生成",
+      "name": "Grok Imagine",
+      "url": "https://grok.com/imagine",
+      "description": "xAI's image generation model (formerly Grok Image / Aurora; listed as SpaceXAI on LMArena), integrated in Grok and X.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "图像生成",
+      "name": "Ideogram",
+      "url": "https://ideogram.ai",
+      "description": "擅长图中文字渲染的 AI 绘图工具，适合海报与带字创意。",
+      "price": "Free / Plus $20 / Pro $60 / Team $30 每人",
+      "free_tier": "免费版有额度",
+      "best_for": "需要图中文字准确的设计场景",
+      "not_for": "纯艺术风格插画",
+      "sort_order": 70
+    },
+    {
+      "category": "图像生成",
+      "name": "Midjourney",
+      "url": "https://www.midjourney.com",
+      "description": "以画面质感与艺术风格见长的 AI 绘图工具，风格化能力突出。",
+      "price": "Basic $10 / Standard $30 / Pro $60 / Mega $120（月付）",
+      "free_tier": "无免费版（部分活动体验）",
+      "best_for": "设计师、插画师与视觉创作者",
+      "not_for": "需要精准文字排版的商用海报",
+      "sort_order": 80
+    },
+    {
+      "category": "图像生成",
+      "name": "Nero AI",
+      "url": "https://ai.nero.com",
+      "description": "AI picture upscale, AI repair scratches, AI picture coloring, AI picture noise removal, AI one-click to change the background, AI magical erasing pen, AI por...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "图像生成",
+      "name": "Skybox AI",
+      "url": "https://www.blockadelabs.com",
+      "description": "Generate 360-degree panoramic images using text prompts",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "图像生成",
+      "name": "Stable Diffusion",
+      "url": "https://stability.ai",
+      "description": "开源图像生成模型，可本地部署、自由训练 LoRA，生态极其丰富。",
+      "price": "开源免费 / 在线版按量计费",
+      "free_tier": "模型开源免费",
+      "best_for": "技术玩家与需要深度定制的团队",
+      "not_for": "没有显卡或不愿折腾的用户",
+      "sort_order": 110
+    },
+    {
+      "category": "图像生成",
+      "name": "Stable diffusion webui",
+      "url": "https://github.com/AUTOMATIC1111/stable-diffusion-webui",
+      "description": "Open source project, input text or pictures to create pictures, Stable diffusion webui is the GUI of Stable Diffusion, and it is an image user interface that...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 120
+    },
+    {
+      "category": "图像生成",
+      "name": "Stitch",
+      "url": "https://stitch.withgoogle.com",
+      "description": "Google Labs' AI-powered UI design tool for \"vibe design.\" Generate high-fidelity multi-screen prototypes, design systems, and frontend code from text prompts...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 130
+    },
+    {
+      "category": "图像生成",
+      "name": "Topaz Photo AI",
+      "url": "https://www.topazlabs.com/topaz-photo-ai",
+      "description": "AI-powered image enhancement suite for photographers.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 140
+    },
+    {
+      "category": "图像生成",
+      "name": "Z-Image",
+      "url": "https://github.com/Tongyi-MAI/Z-Image",
+      "description": "Z-Image is a high-performance image generation model recently open-sourced by Alibaba's Tongyi Lab.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "图像生成",
+      "name": "civitai",
+      "url": "https://civitai.com",
+      "description": "civitai.com is a website platform for sharing AI image creation model resources, with a large number of models, has become the main model exchange place in t...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "图像生成",
+      "name": "clipdrop",
+      "url": "https://clipdrop.co",
+      "description": "clipdrop (owned by Jasper since Feb 2024, previously Stability AI).",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 170
+    },
+    {
+      "category": "图像生成",
+      "name": "goodbye.bg",
+      "url": "https://goodbye.bg",
+      "description": "Open-source background remover that runs in the browser: BiRefNet and ISNet on WebGPU or WebAssembly, so photos are cut out on the device.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "图像生成",
+      "name": "即梦 AI",
+      "url": "https://jimeng.jianying.com",
+      "description": "字节旗下创作平台，文生图、图生视频一体，与剪映抖音生态打通。",
+      "price": "基础会员 69 元/月 / 进阶 199 元/月",
+      "free_tier": "每日签到领免费积分",
+      "best_for": "国内短视频与自媒体创作者",
+      "not_for": "海外商业交付场景",
+      "sort_order": 190
+    },
+    {
+      "category": "图像生成",
+      "name": "通义万相",
+      "url": "https://tongyi.aliyun.com/wanxiang",
+      "description": "阿里 AI 绘画工具，中文语义理解好，支持国风等多种风格。",
+      "price": "网页以官网为准 / API 按量计费",
+      "free_tier": "网页端有免费额度",
+      "best_for": "中文语境创作与国风设计",
+      "not_for": "追求极致写实摄影感",
+      "sort_order": 200
+    },
+    {
+      "category": "视频生成",
+      "name": "Claude Video",
+      "url": "https://github.com/bradautomates/claude-video",
+      "description": "Open-source tool that lets AI agents watch and summarize videos.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 10
+    },
+    {
+      "category": "视频生成",
+      "name": "Dream Machine",
+      "url": "https://lumalabs.ai",
+      "description": "Luma AI's video generator (the Dream Machine brand has been retired; old links redirect to lumalabs.ai/app).",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 20
+    },
+    {
+      "category": "视频生成",
+      "name": "Gemini Omni",
+      "url": "https://deepmind.google/models/gemini-omni",
+      "description": "Google DeepMind's video generation model family for conversational, multi-shot video creation.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 30
+    },
+    {
+      "category": "视频生成",
+      "name": "Google Flow",
+      "url": "https://labs.google/flow",
+      "description": "Google 基于 Veo 模型的影视级创作工具，支持多镜头一致性。",
+      "price": "随 Google AI Pro $19.99 / Ultra $99.99",
+      "free_tier": "积分随 Google AI 套餐赠送",
+      "best_for": "Google 生态用户与影视创作",
+      "not_for": "需要本地化中文支持",
+      "sort_order": 40
+    },
+    {
+      "category": "视频生成",
+      "name": "HeyGen",
+      "url": "https://www.heygen.com",
+      "description": "AI 数字人视频平台，多语言口播与虚拟形象，适合批量出海内容。",
+      "price": "Creator $29 / Pro $49 每月",
+      "free_tier": "免费版有导出限制",
+      "best_for": "做数字人口播与跨境营销",
+      "not_for": "需要实拍质感的视频",
+      "sort_order": 50
+    },
+    {
+      "category": "视频生成",
+      "name": "HeyGen",
+      "url": "https://app.heygen.com",
+      "description": "Generate digital-human (avatar) dubbing video from text — the go-to platform for realistic AI avatars and multilingual presenter videos.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 60
+    },
+    {
+      "category": "视频生成",
+      "name": "Higgsfield",
+      "url": "https://higgsfield.ai",
+      "description": "Multi-model AI video studio: one subscription fronts 15+ third-party frontier models (Seedance, Kling, Veo, Sora, Nano Banana, etc.) behind a unified credit ...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "视频生成",
+      "name": "HyperFrames",
+      "url": "https://hyperframes.dev",
+      "description": "HeyGen's open-source framework for rendering deterministic MP4 video from HTML/CSS, media, and seekable animations — the first code-level \"write HTML, get vi...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "视频生成",
+      "name": "MiniMax H3",
+      "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
+      "description": "Open-source omni-modal generative system by MiniMax for video and audio generation.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "视频生成",
+      "name": "OpenMontage",
+      "url": "https://github.com/calesthio/OpenMontage",
+      "description": "Open-source agentic video production system.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "视频生成",
+      "name": "OpenShorts",
+      "url": "https://www.openshorts.app",
+      "description": "Open-source app that turns long videos into vertical short clips: faster-whisper transcription, LLM-based clip selection, face-tracking 9:16 reframing, anima...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "视频生成",
+      "name": "Palmier Pro",
+      "url": "https://github.com/palmier-io/palmier-pro",
+      "description": "macOS video editor built for AI (note: closed-source and proprietary since v0.7.6; the repo keeps only the historic GPLv3 sources).",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 120
+    },
+    {
+      "category": "视频生成",
+      "name": "Runway",
+      "url": "https://runwayml.com",
+      "description": "海外专业 AI 视频工具，Gen-4.5 支持帧级创意控制与 VFX 能力。",
+      "price": "Standard $15 / Pro $35 / Max $95 每月",
+      "free_tier": "有限免费额度",
+      "best_for": "专业创作者与特效制作",
+      "not_for": "国内稳定访问需求",
+      "sort_order": 130
+    },
+    {
+      "category": "视频生成",
+      "name": "Seedance",
+      "url": "https://dreamina.capcut.com",
+      "description": "ByteDance's video generation model family.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 140
+    },
+    {
+      "category": "视频生成",
+      "name": "Sora",
+      "url": "https://sora.com",
+      "description": "OpenAI 视频生成模型，画面连贯性与叙事表现优秀。",
+      "price": "随 ChatGPT Plus $20 / Pro $100 起",
+      "free_tier": "包含在订阅内（有额度）",
+      "best_for": "已订阅 ChatGPT 的视频创作者",
+      "not_for": "高频量产短视频",
+      "sort_order": 150
+    },
+    {
+      "category": "视频生成",
+      "name": "Topaz Video AI",
+      "url": "https://www.topazlabs.com/topaz-video-ai",
+      "description": "AI-powered video enhancement, upscaling, deinterlacing, stabilization, frame interpolation, and motion deblur for professional video restoration.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 160
+    },
+    {
+      "category": "视频生成",
+      "name": "VideoLingo",
+      "url": "https://github.com/Huanshere/VideoLingo",
+      "description": "All-in-one video translation and localization dubbing tool: one-click Netflix-grade subtitles plus high-quality cloned voice dubbing.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 170
+    },
+    {
+      "category": "视频生成",
+      "name": "Wan 3.0",
+      "url": "https://create.wan.video",
+      "description": "Alibaba's all-in-one video generation model.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "视频生成",
+      "name": "capcut",
+      "url": "https://www.capcut.com",
+      "description": "Subtitle-generated speech, speech recognition, and very convenient and powerful video editing",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 190
+    },
+    {
+      "category": "视频生成",
+      "name": "explainroo",
+      "url": "https://www.explainroo.com",
+      "description": "Open-source (MIT) video tool for coding agents.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "视频生成",
+      "name": "hailuoai",
+      "url": "https://hailuoai.com/video",
+      "description": "AI video creation by MiniMax, powered by MiniMax H3 / Hailuo 3 — known for natural, lifelike motion in generated video.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "视频生成",
+      "name": "pixverse",
+      "url": "https://app.pixverse.ai",
+      "description": "Create Amazing AI Videos from Text & Photos",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 220
+    },
+    {
+      "category": "视频生成",
+      "name": "可灵 AI",
+      "url": "https://klingai.com",
+      "description": "快手旗下视频生成工具，写实感突出，支持最长 5 分钟视频。",
+      "price": "黄金 66 元 / 铂金 268 元 / 钻石 666 元每月",
+      "free_tier": "每日登录送 66 灵感值",
+      "best_for": "真人风格短剧与写实创作者",
+      "not_for": "需要电影级运镜的专业团队",
+      "sort_order": 230
+    },
+    {
+      "category": "视频生成",
+      "name": "海螺 AI",
+      "url": "https://hailuoai.com",
+      "description": "MiniMax 旗下视频工具，文案到视频全流程内置素材与配音。",
+      "price": "连续包月 49 元起，每月赠 5000 积分",
+      "free_tier": "新模型期有每日免费积分",
+      "best_for": "知识口播与书单视频新手",
+      "not_for": "对画面精度要求高的场景",
+      "sort_order": 240
+    },
+    {
+      "category": "搜索与研究",
+      "name": "Elicit",
+      "url": "https://elicit.com",
+      "description": "AI 文献综述工具，自动筛选论文、提取关键信息并做对比。",
+      "price": "免费 / Pro $10 每月（以官网为准）",
+      "free_tier": "免费版有额度",
+      "best_for": "做文献综述的研究人员",
+      "not_for": "通用网页搜索",
+      "sort_order": 10
+    },
+    {
+      "category": "搜索与研究",
+      "name": "Google Deep Research",
+      "url": "https://one.google.com/about/google-ai-plans",
+      "description": "Gemini 内置的深度研究能力，自动多轮检索并生成带引用的报告。",
+      "price": "含在 Google AI Pro $19.99 中",
+      "free_tier": "免费版有少量额度",
+      "best_for": "需要系统性调研的用户",
+      "not_for": "简单事实查询",
+      "sort_order": 20
+    },
+    {
+      "category": "搜索与研究",
+      "name": "Perplexity",
+      "url": "https://www.perplexity.ai",
+      "description": "带引用来源的 AI 搜索引擎，答案可溯源，支持深度研究模式。",
+      "price": "Free / Pro $20（年付$17）/ Max $200",
+      "free_tier": "每天少量免费 Pro 搜索",
+      "best_for": "需要查资料并要引用的研究者",
+      "not_for": "纯创意写作场景",
+      "sort_order": 30
+    },
+    {
+      "category": "搜索与研究",
+      "name": "秘塔 AI 搜索",
+      "url": "https://metaso.cn",
+      "description": "国内 AI 搜索引擎，无广告、结构化输出，学术搜索能力强。",
+      "price": "免费 / 会员制（以官网为准）",
+      "free_tier": "基础搜索免费",
+      "best_for": "中文资料检索与学术研究",
+      "not_for": "需要英文实时资讯",
+      "sort_order": 40
+    },
+    {
+      "category": "效率与办公",
+      "name": "AlphaSift",
+      "url": "https://alphasift.zhulinsen.tech",
+      "description": "Open-source cross-market stock screening CLI, STDIO MCP server, and verifiable T+N paper track-record engine covering CN, US, HK, JP, KR, TW, and IN equities.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 10
+    },
+    {
+      "category": "效率与办公",
+      "name": "Coze",
+      "url": "https://www.coze.cn",
+      "description": "字节旗下 AI Bot 搭建平台，零代码创建智能体并发布到多渠道。",
+      "price": "免费 / 按资源用量计费",
+      "free_tier": "免费额度可用",
+      "best_for": "想快速搭建 AI 应用的人",
+      "not_for": "需要私有化部署的企业",
+      "sort_order": 20
+    },
+    {
+      "category": "效率与办公",
+      "name": "Deep L",
+      "url": "https://www.deepl.com/translator",
+      "description": "Accurate and instant translation tool, supporting 30+ languages for text and speech, and 100+ languages for document translation",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 30
+    },
+    {
+      "category": "效率与办公",
+      "name": "Deep L Write",
+      "url": "https://www.deepl.com/write",
+      "description": "English and German writing tools to fix writing errors and rewrite sentences promptly.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 40
+    },
+    {
+      "category": "效率与办公",
+      "name": "Dexter",
+      "url": "https://github.com/virattt/dexter",
+      "description": "Autonomous financial research agent designed to perform deep analysis by thinking, planning, and learning through iteration.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "效率与办公",
+      "name": "Dify",
+      "url": "https://dify.ai",
+      "description": "开源 LLM 应用开发平台，支持 RAG、Agent 与工作流编排。",
+      "price": "开源免费 / 云服务按量计费",
+      "free_tier": "开源版可自部署",
+      "best_for": "开发者与企业 AI 应用落地",
+      "not_for": "零技术背景的个人用户",
+      "sort_order": 60
+    },
+    {
+      "category": "效率与办公",
+      "name": "Fincept Terminal",
+      "url": "https://github.com/Fincept-Corporation/FinceptTerminal",
+      "description": "Native C++20 financial terminal (Qt6 + embedded Python), AGPL-3.0 and free for personal/study/academic use, with the commercial Enterprise edition at $15/$30...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "效率与办公",
+      "name": "Gamma",
+      "url": "https://gamma.app",
+      "description": "AI 一键生成演示文稿与文档，排版美观，快速出稿。",
+      "price": "Free / Plus $10 / Pro $20 每月",
+      "free_tier": "免费版有额度",
+      "best_for": "需要快速做 PPT 的人",
+      "not_for": "需要精细自定义排版",
+      "sort_order": 80
+    },
+    {
+      "category": "效率与办公",
+      "name": "Google Translate",
+      "url": "https://translate.google.com",
+      "description": "Support text, picture, document and URL",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "效率与办公",
+      "name": "Google Workspace CLI",
+      "url": "https://github.com/googleworkspace/cli",
+      "description": "Community-built unofficial command-line tool for Google Workspace that provides unified access to all Google Workspace APIs including Drive, Gmail, Calendar,...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "效率与办公",
+      "name": "Grammarly",
+      "url": "https://www.grammarly.com",
+      "description": "英文写作辅助工具，语法检查、润色与语气调整。",
+      "price": "Free / Pro $30 / Business $65 每月",
+      "free_tier": "免费版含基础语法检查",
+      "best_for": "英文写作与商务邮件场景",
+      "not_for": "中文写作",
+      "sort_order": 110
+    },
+    {
+      "category": "效率与办公",
+      "name": "Notion AI",
+      "url": "https://www.notion.com/product/ai",
+      "description": "Notion 内置 AI，可在文档内直接写作、总结与问答。",
+      "price": "随 Notion 套餐，AI 附加 $8-10 每人每月",
+      "free_tier": "免费版有少量 AI 额度",
+      "best_for": "Notion 重度用户与团队协作",
+      "not_for": "不用 Notion 的人",
+      "sort_order": 120
+    },
+    {
+      "category": "效率与办公",
+      "name": "Notion AI",
+      "url": "https://www.notion.so",
+      "description": "AI-assisted note-taking software",
+      "price": "with certain free AI trials, AI features $10/month",
+      "free_tier": "",
+      "sort_order": 130
+    },
+    {
+      "category": "效率与办公",
+      "name": "Obsidian",
+      "url": "https://obsidian.md",
+      "description": "Powerful local-first markdown note-taking tool with extensive AI plugin ecosystem - supports AI summarization, RAG, and intelligent note processing via commu...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 140
+    },
+    {
+      "category": "效率与办公",
+      "name": "OpenBB",
+      "url": "https://github.com/openbq-org/OpenBB",
+      "description": "Open-source investment research platform that integrates multiple financial data sources (Yahoo Finance, Alpha Vantage, etc.) with unified API.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "效率与办公",
+      "name": "OpenConnector",
+      "url": "https://github.com/oomol-lab/open-connector",
+      "description": "Open-source connector gateway for AI agents.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "效率与办公",
+      "name": "Parallel Search MCP",
+      "url": "https://parallel.ai",
+      "description": "Hosted web search and page extraction for AI agents, with source URLs and relevant Markdown excerpts.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 170
+    },
+    {
+      "category": "效率与办公",
+      "name": "RTranslator",
+      "url": "https://github.com/niedev/RTranslator",
+      "description": "RTranslator is an open-source, free, and offline real-time translation app for Android.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "效率与办公",
+      "name": "TimesFM",
+      "url": "https://github.com/google-research/timesfm",
+      "description": "Google Research's open-source pretrained time-series foundation model for time-series forecasting.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 190
+    },
+    {
+      "category": "效率与办公",
+      "name": "TradingAgents",
+      "url": "https://github.com/TauricResearch/TradingAgents",
+      "description": "A multi-agent LLM financial trading framework that mirrors the dynamics of real-world trading firms.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "效率与办公",
+      "name": "Umi-OCR",
+      "url": "https://github.com/hiroi-sora/Umi-OCR",
+      "description": "Comes with a highly efficient offline OCR engine.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "效率与办公",
+      "name": "VNPy",
+      "url": "https://github.com/vnpy/vnpy",
+      "description": "A comprehensive open-source quantitative trading framework in Python, supports strategy backtesting, live trading across multiple exchanges, and integrates A...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 220
+    },
+    {
+      "category": "效率与办公",
+      "name": "WPS AI",
+      "url": "https://www.wps.cn",
+      "description": "集成在 WPS 里的 AI，写文档、做表格、生成 PPT 零门槛。",
+      "price": "约 25 元/月（以官网为准）",
+      "free_tier": "部分功能免费",
+      "best_for": "重度办公用户与 WPS 使用者",
+      "not_for": "追求专业设计级排版",
+      "sort_order": 230
+    },
+    {
+      "category": "效率与办公",
+      "name": "allenai/olmocr",
+      "url": "https://github.com/allenai/olmocr",
+      "description": "A toolkit for training language models to work with PDF documents in the wild.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 240
+    },
+    {
+      "category": "效率与办公",
+      "name": "immersive-translate",
+      "url": "https://github.com/immersive-translate/immersive-translate",
+      "description": "Open source project.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 250
+    },
+    {
+      "category": "效率与办公",
+      "name": "light-ocr",
+      "url": "https://github.com/arcships/light-ocr",
+      "description": "Fast, offline OCR for Node.js and C++ with bundled PP-OCRv6 models and cross-platform runtimes.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 260
+    },
+    {
+      "category": "效率与办公",
+      "name": "openai-translator",
+      "url": "https://github.com/nextai-translator/nextai-translator",
+      "description": "Open source project.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 270
+    },
+    {
+      "category": "效率与办公",
+      "name": "yfinance",
+      "url": "https://github.com/ranaroussi/yfinance",
+      "description": "Open-source Python library for accessing Yahoo Finance data.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 280
+    },
+    {
+      "category": "效率与办公",
+      "name": "秘塔写作猫",
+      "url": "https://xiezuocat.com",
+      "description": "中文写作辅助，纠错、润色、改写与 AI 续写一体。",
+      "price": "免费 / 会员制（以官网为准）",
+      "free_tier": "基础功能免费",
+      "best_for": "中文内容创作者",
+      "not_for": "英文专业润色",
+      "sort_order": 290
+    },
+    {
+      "category": "AI Agent",
+      "name": "ARTEMIS",
+      "url": "https://github.com/google/artemis",
+      "description": "Google's open-source framework that turns natural-language instructions into reliable Android automation: cross-app task execution, multimodal targeting, and...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 10
+    },
+    {
+      "category": "AI Agent",
+      "name": "AX",
+      "url": "https://github.com/google/ax",
+      "description": "Google's open-source agentic orchestration runtime — positioned as \"the Kubernetes for agents\".",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "AI Agent",
+      "name": "AgentsMesh",
+      "url": "https://github.com/AgentsMesh/AgentsMesh",
+      "description": "The AI Agent Workforce Platform.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 30
+    },
+    {
+      "category": "AI Agent",
+      "name": "BrowserAct Skills",
+      "url": "https://skills.browseract.com",
+      "description": "Directory of reusable AI-agent skills and browser automation workflows for research, ecommerce, social/search extraction, video platforms, maps, and operatio...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 40
+    },
+    {
+      "category": "AI Agent",
+      "name": "Buzz",
+      "url": "https://github.com/block/buzz",
+      "description": "Open-source, self-hostable workspace where humans and AI agents share the same rooms.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "AI Agent",
+      "name": "CLI-Anything",
+      "url": "https://github.com/HKUDS/CLI-Anything",
+      "description": "An open-source framework that makes all software agent-native — auto-generates production-ready CLIs for any application via a 7-phase pipeline, enabling AI ...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "AI Agent",
+      "name": "Chrome DevTools MCP",
+      "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "description": "Official Model Context Protocol server from Chrome DevTools that enables AI coding agents (like Claude Code, Gemini CLI) to control and inspect a live Chrome...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "AI Agent",
+      "name": "Claude Code",
+      "url": "https://github.com/anthropics/claude-code",
+      "description": "Anthropic's AI agent for code, file, and terminal tasks.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "AI Agent",
+      "name": "ClawHub",
+      "url": "https://clawhub.ai",
+      "description": "A fast skill registry for AI agents, with vector search capabilities.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "AI Agent",
+      "name": "Codex",
+      "url": "https://github.com/openai/codex",
+      "description": "OpenAI's open-source (Apache-2.0) AI agent with a terminal interface, written in Rust.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "AI Agent",
+      "name": "Codex Security",
+      "url": "https://github.com/openai/codex-security",
+      "description": "OpenAI's open-source CLI and TypeScript SDK (alias cs) for finding, validating and fixing security vulnerabilities in code.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "AI Agent",
+      "name": "Conductor",
+      "url": "https://github.com/conductor-oss/conductor",
+      "description": "Netflix-originated open-source durable workflow engine now focused on AI agent orchestration.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 120
+    },
+    {
+      "category": "AI Agent",
+      "name": "Cua",
+      "url": "https://github.com/trycua/cua",
+      "description": "Open-source infrastructure for Computer-Use Agents (CUA).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 130
+    },
+    {
+      "category": "AI Agent",
+      "name": "DeepSeek Harness",
+      "url": "https://github.com/deepseek-ai/deepseek-harness",
+      "description": "DeepSeek's open-source (MIT) agent harness — a full agent runtime (CLI + Web UI) built on an \"everything is a plugin\" architecture with 40+ built-in packages...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 140
+    },
+    {
+      "category": "AI Agent",
+      "name": "DeepTutor",
+      "url": "https://github.com/HKUDS/DeepTutor",
+      "description": "An agent-native learning workspace by HKUDS that unifies AI tutoring, problem solving, quiz generation, research, visualization, and mastery practice.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "AI Agent",
+      "name": "Devin",
+      "url": "https://devin.ai",
+      "description": "Cognition's autonomous AI software engineer — the pioneer of the assign-a-ticket model: hand tasks to Devin via Slack, Jira or Linear, and it plans, writes c...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "AI Agent",
+      "name": "Firecrawl",
+      "url": "https://www.firecrawl.dev/?utm_source=awesome-aitools&utm_medium=integration",
+      "description": "Open-source (AGPL-3.0, self-hostable core) context API for AI agents.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 170
+    },
+    {
+      "category": "AI Agent",
+      "name": "FlowGram.AI",
+      "url": "https://github.com/bytedance/flowgram.ai",
+      "description": "An extensible visual AI workflow development framework with built-in canvas, form engine, variable scope chain, and ready-to-use materials (LLM, Condition, C...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "AI Agent",
+      "name": "Grok build",
+      "url": "https://github.com/xai-org/grok-build",
+      "description": "xAI's terminal-based AI agent, open-sourced and written in Rust.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 190
+    },
+    {
+      "category": "AI Agent",
+      "name": "Hermes Agent",
+      "url": "https://github.com/NousResearch/hermes-agent",
+      "description": "Open-source agentic framework built by NousResearch, fine-tuned on Hermes models with strong tool calling and reasoning capabilities for building autonomous ...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "AI Agent",
+      "name": "JimLiu/baoyu-skills",
+      "url": "https://github.com/JimLiu/baoyu-skills",
+      "description": "Community skills repository for Claude Code, providing practical Chinese-language and region-specific skills including Weibo posting functionality",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "AI Agent",
+      "name": "Kimi Code",
+      "url": "https://github.com/MoonshotAI/kimi-code",
+      "description": "Moonshot AI's AI agent CLI that runs in your terminal — stands out with native video input and first-class Chinese-language support.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 220
+    },
+    {
+      "category": "AI Agent",
+      "name": "Kortix",
+      "url": "https://github.com/kortix-ai/suna",
+      "description": "The open-source AI Management System — run a company's agent workforce with agents, skills, memory and 3,000+ connectors as files in one git repo you own; ea...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 230
+    },
+    {
+      "category": "AI Agent",
+      "name": "LangGraph",
+      "url": "https://www.langchain.com/langgraph",
+      "description": "LangChain's low-level orchestration framework for building stateful, multi-agent LLM applications as graphs.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 240
+    },
+    {
+      "category": "AI Agent",
+      "name": "Lightpanda",
+      "url": "https://github.com/lightpanda-io/browser",
+      "description": "A lightweight, high-performance headless browser written in Zig, designed for AI agents.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 250
+    },
+    {
+      "category": "AI Agent",
+      "name": "Manus",
+      "url": "https://manus.im",
+      "description": "An action engine that goes beyond answering questions to executing tasks and automating workflows.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 260
+    },
+    {
+      "category": "AI Agent",
+      "name": "MastraAI",
+      "url": "https://github.com/mastra-ai/mastra",
+      "description": "Mastra is an opinionated TypeScript framework that helps you build AI applications and features quickly.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 270
+    },
+    {
+      "category": "AI Agent",
+      "name": "MemPalace",
+      "url": "https://github.com/MemPalace/mempalace",
+      "description": "Open-source AI memory system that stores full conversations and project data locally without cloud dependencies.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 280
+    },
+    {
+      "category": "AI Agent",
+      "name": "Microsoft Agent Framework",
+      "url": "https://github.com/microsoft/agent-framework",
+      "description": "Microsoft's MIT-licensed framework for production AI agents and multi-agent workflows, and the recommended successor to archived AutoGen.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 290
+    },
+    {
+      "category": "AI Agent",
+      "name": "Multica",
+      "url": "https://github.com/multica-ai/multica",
+      "description": "Open-source managed agents platform to integrate AI coding agents (Claude Code, Codex, Cursor, Copilot, OpenCode, OpenClaw, Hermes, Gemini, Pi, Kimi, Kiro CL...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 300
+    },
+    {
+      "category": "AI Agent",
+      "name": "NVIDIA/SkillSpector",
+      "url": "https://github.com/NVIDIA/SkillSpector",
+      "description": "Open-source security scanner for AI agent skills from NVIDIA.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 310
+    },
+    {
+      "category": "AI Agent",
+      "name": "Obscura",
+      "url": "https://github.com/h4ckf0r0day/obscura",
+      "description": "Open-source (Apache-2.0) headless browser engine written in Rust for AI agents and web scraping.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 320
+    },
+    {
+      "category": "AI Agent",
+      "name": "OpenClaw",
+      "url": "https://github.com/openclaw/openclaw",
+      "description": "Open-source, self-hosted AI agent that runs locally and autonomously executes tasks.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 330
+    },
+    {
+      "category": "AI Agent",
+      "name": "OpenCode",
+      "url": "https://opencode.ai",
+      "description": "Open-source AI coding agent with desktop, terminal, mobile and SDK clients.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 340
+    },
+    {
+      "category": "AI Agent",
+      "name": "OpenDots",
+      "url": "https://github.com/CopilotKit/OpenDots",
+      "description": "CopilotKit's open-source self-hosted agent workspace template (open alternative to OpenAI Dots).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 350
+    },
+    {
+      "category": "AI Agent",
+      "name": "OpenWorker",
+      "url": "https://github.com/andrewyng/openworker",
+      "description": "Open-source, local-first desktop AI coworker by Andrew Ng.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 360
+    },
+    {
+      "category": "AI Agent",
+      "name": "Orca",
+      "url": "https://www.onorca.dev",
+      "description": "Cross-platform Agent Development Environment (ADE) for orchestrating fleets of parallel AI coding agents.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 370
+    },
+    {
+      "category": "AI Agent",
+      "name": "Orchestrator",
+      "url": "https://orchestrator.inc",
+      "description": "Open-source (Apache-2.0) desktop app for running many coding agents in parallel.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 380
+    },
+    {
+      "category": "AI Agent",
+      "name": "Orkas",
+      "url": "https://orkas.ai?source=github_awesome_aitools",
+      "description": "Open-source, local-first multi-agent AI desktop client.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 390
+    },
+    {
+      "category": "AI Agent",
+      "name": "Paperclip",
+      "url": "https://github.com/paperclipai/paperclip",
+      "description": "Open-source AI agent orchestration platform that models AI operations as a company.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 400
+    },
+    {
+      "category": "AI Agent",
+      "name": "Paseo",
+      "url": "https://github.com/getpaseo/paseo",
+      "description": "Open-source agentic development environment that unifies Claude Code, Codex, Copilot, OpenCode, Pi, Antigravity, and Muse Code in one interface.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 410
+    },
+    {
+      "category": "AI Agent",
+      "name": "PentAGI",
+      "url": "https://pentagi.com",
+      "description": "Open-source, self-hosted multi-agent system for autonomous penetration testing: give it a target and a goal; agents plan and run 20+ professional tools (nmap...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 420
+    },
+    {
+      "category": "AI Agent",
+      "name": "Pi",
+      "url": "https://github.com/earendil-works/pi",
+      "description": "Open-source (MIT) self-extensible AI agent by earendil-works.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 430
+    },
+    {
+      "category": "AI Agent",
+      "name": "QM",
+      "url": "https://github.com/yc-software/qm",
+      "description": "YC open-source multi-agent harness for organizations.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 440
+    },
+    {
+      "category": "AI Agent",
+      "name": "REA",
+      "url": "https://github.com/morluto/rea",
+      "description": "Open-source MCP toolkit that turns AI coding agents into reverse-engineering assistants.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 450
+    },
+    {
+      "category": "AI Agent",
+      "name": "Screenpipe",
+      "url": "https://github.com/screenpipe/screenpipe",
+      "description": "Searchable screen-text and audio history for recall, meeting notes, and work summaries via MCP or a local API.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 460
+    },
+    {
+      "category": "AI Agent",
+      "name": "Security Audit Skill",
+      "url": "https://github.com/cloudflare/security-audit-skill",
+      "description": "Cloudflare's open-source (MIT) skill that turns a coding agent into a rigorous security auditor.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 470
+    },
+    {
+      "category": "AI Agent",
+      "name": "Steel Browser",
+      "url": "https://github.com/steel-dev/steel-browser",
+      "description": "Open-source browser sandbox and automation infrastructure for AI agents and apps with session-backed workflows, screenshots, PDFs, proxies, and anti-bot tool...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 480
+    },
+    {
+      "category": "AI Agent",
+      "name": "Superpowers",
+      "url": "https://github.com/obra/superpowers",
+      "description": "A complete software development methodology for coding agents, built on composable skills.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 490
+    },
+    {
+      "category": "AI Agent",
+      "name": "Symphony",
+      "url": "https://github.com/openai/symphony",
+      "description": "OpenAI's open-source project-to-delivery harness.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 500
+    },
+    {
+      "category": "AI Agent",
+      "name": "TencentDB Agent Memory",
+      "url": "https://github.com/TencentCloud/TencentDB-Agent-Memory",
+      "description": "Tencent Cloud's open-source memory infrastructure for agent teams.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 510
+    },
+    {
+      "category": "AI Agent",
+      "name": "Understand Anything",
+      "url": "https://github.com/Egonex-AI/Understand-Anything",
+      "description": "AI-powered codebase and knowledge base analysis tool that builds interactive visual knowledge graphs.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 520
+    },
+    {
+      "category": "AI Agent",
+      "name": "addyosmani/agent-skills",
+      "url": "https://github.com/addyosmani/agent-skills",
+      "description": "A curated library of 20+ engineering workflow skills for AI coding assistants.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 530
+    },
+    {
+      "category": "AI Agent",
+      "name": "agentscope",
+      "url": "https://github.com/agentscope-ai/agentscope",
+      "description": "Agent-Oriented Programming for Building LLM Applications, Open-sourced by Alibaba",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 540
+    },
+    {
+      "category": "AI Agent",
+      "name": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills",
+      "description": "Official skills repository for Claude Code skills, providing reusable tool integrations and extensions for Claude Code AI assistant",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 550
+    },
+    {
+      "category": "AI Agent",
+      "name": "autoresearch",
+      "url": "https://github.com/karpathy/autoresearch",
+      "description": "An autonomous AI agent for machine learning research by Karpathy.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 560
+    },
+    {
+      "category": "AI Agent",
+      "name": "bb-browser",
+      "url": "https://github.com/epiral/bb-browser",
+      "description": "Enable AI agents to control your real Chrome browser session, accessing sites with your existing login state without APIs.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 570
+    },
+    {
+      "category": "AI Agent",
+      "name": "browser-use",
+      "url": "https://browser-use.com",
+      "description": "Open-source (MIT) Python library that lets AI agents control web browsers: natural-language tasks, DOM extraction, form filling and multi-step navigation, wi...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 580
+    },
+    {
+      "category": "AI Agent",
+      "name": "codesight",
+      "url": "https://github.com/Houseofmvps/codesight",
+      "description": "CLI token optimizer and AI context generator with built-in MCP server.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 590
+    },
+    {
+      "category": "AI Agent",
+      "name": "deer-flow",
+      "url": "https://github.com/bytedance/deer-flow",
+      "description": "ByteDance's open-source long-horizon SuperAgent harness.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 600
+    },
+    {
+      "category": "AI Agent",
+      "name": "garrytan/gstack",
+      "url": "https://github.com/garrytan/gstack",
+      "description": "An opinionated collection of Claude Code skills that transform the AI agent into a specialized team of experts (CEO, PM, QA, DevOps).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 610
+    },
+    {
+      "category": "AI Agent",
+      "name": "last30days-skill",
+      "url": "https://github.com/mvanhorn/last30days-skill",
+      "description": "AI agent skill that researches any topic across Reddit, X, YouTube, Hacker News, Polymarket, GitHub, arXiv, and the web, then synthesizes a grounded summary ...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 620
+    },
+    {
+      "category": "AI Agent",
+      "name": "ml-intern",
+      "url": "https://github.com/huggingface/ml-intern",
+      "description": "An open-source, autonomous AI agent by Hugging Face designed to function as a specialized Machine Learning Engineer.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 630
+    },
+    {
+      "category": "AI Agent",
+      "name": "msitarzewski/agency-agents",
+      "url": "https://github.com/msitarzewski/agency-agents",
+      "description": "Open-source AI agency toolkit with 230+ specialized agent personas across engineering, design, marketing, sales, finance, game dev, healthcare, and more.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 640
+    },
+    {
+      "category": "AI Agent",
+      "name": "mu",
+      "url": "https://github.com/qybaihe/mu",
+      "description": "Open-source (MIT) AI agent built on Pi, with a CLI and a desktop app for macOS, Windows and Linux (the app is based on AionUi, Apache-2.0).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 650
+    },
+    {
+      "category": "AI Agent",
+      "name": "oh-my-pi",
+      "url": "https://github.com/can1357/oh-my-pi",
+      "description": "Fork of Pi by @can1357.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 660
+    },
+    {
+      "category": "AI Agent",
+      "name": "openai/skills",
+      "url": "https://github.com/openai/skills",
+      "description": "Official skills repository for OpenAI GPT models, providing reusable tools and extensions for OpenAI's AI assistants",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 670
+    },
+    {
+      "category": "AI Agent",
+      "name": "phuryn/pm-skills",
+      "url": "https://github.com/phuryn/pm-skills",
+      "description": "Product-management skills marketplace for Claude Code and Claude Cowork, providing PM skills and chained workflows across discovery, strategy, execution, lau...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 680
+    },
+    {
+      "category": "AI Agent",
+      "name": "potpie-ai/potpie",
+      "url": "https://potpie.ai",
+      "description": "Open Source AI Agents for your codebase in minutes.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 690
+    },
+    {
+      "category": "AI Agent",
+      "name": "skills.sh",
+      "url": "https://skills.sh",
+      "description": "Community-driven skills registry and marketplace for AI assistants, providing a curated collection of reusable skills for various AI platforms including Clau...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 700
+    },
+    {
+      "category": "AI Agent",
+      "name": "webcmd",
+      "url": "https://github.com/agentrhq/webcmd",
+      "description": "Browser skills for AI agents: learns how a site is navigated once, then compiles it into deterministic per-site CLI commands.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 710
+    },
+    {
+      "category": "模型与平台",
+      "name": "AirLLM",
+      "url": "https://github.com/lyogavin/airllm",
+      "description": "A Python library that reduces LLM inference memory usage by loading one layer at a time, enabling 70B models on 4GB GPUs, 405B on 8GB, and 671B DeepSeek-V3 o...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 10
+    },
+    {
+      "category": "模型与平台",
+      "name": "Artificial Analysis",
+      "url": "https://artificialanalysis.ai",
+      "description": "Independent AI benchmarking for choosing models and API providers.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "模型与平台",
+      "name": "BenchGecko",
+      "url": "https://benchgecko.ai",
+      "description": "The data layer of the AI economy — an independent AI model benchmark leaderboard with cross-provider pricing comparison across hundreds of providers.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 30
+    },
+    {
+      "category": "模型与平台",
+      "name": "DeepInfer",
+      "url": "https://github.com/deepseek-ai/DeepInfer",
+      "description": "DeepSeek's open-source, production-grade inference framework that powers DeepSeek-V4.1-Flash at scale — high throughput and low latency, integrating DeepSeek...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 40
+    },
+    {
+      "category": "模型与平台",
+      "name": "DeepSeek models",
+      "url": "https://huggingface.co/collections/deepseek-ai/deepseek-v4",
+      "description": "DeepSeek's open-weight model family for reasoning, coding, and agent tasks.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "模型与平台",
+      "name": "DwarfStar (ds4)",
+      "url": "https://github.com/antirez/ds4",
+      "description": "antirez's (creator of Redis) from-scratch native inference engine in C (MIT) — built to run a few near-frontier open models on consumer hardware: DeepSeek V4...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "模型与平台",
+      "name": "GLM-5.3-Flash",
+      "url": "https://huggingface.co/zai-org/GLM-5.3-Flash",
+      "description": "Zhipu's open-weight (MIT) natively multimodal MoE model supporting 1M context — matches Claude Opus 4.8 on Zhipu's composite intelligence index at roughly 1/...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "模型与平台",
+      "name": "Gemma 4",
+      "url": "https://github.com/google/gemma.cpp",
+      "description": "Google's open-weight LLM series built on the Gemini architecture — Gemini-derived quality in small, deployable sizes (2B–31B) from on-device to server.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "模型与平台",
+      "name": "Google Colab",
+      "url": "https://colab.research.google.com",
+      "description": "Google's hosted Jupyter notebook environment — the de facto standard free GPU runtime for ML/AI work: the free tier includes GPU (T4-class) and TPU access wi...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "模型与平台",
+      "name": "Hugging Face",
+      "url": "https://huggingface.co",
+      "description": "The leading open AI platform and community.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "模型与平台",
+      "name": "Jev Decision Index",
+      "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+      "description": "A Hugging Face Space tracking open-source reproductions and alternatives to TypeSafe's Jev (System One / RLCD).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "模型与平台",
+      "name": "Kaggle",
+      "url": "https://www.kaggle.com",
+      "description": "Google-owned ML competition and data platform: Kaggle Notebooks come with ~30 hours/week of free GPU quota, 200K+ public datasets, and a competition communit...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 120
+    },
+    {
+      "category": "模型与平台",
+      "name": "Kapitsa",
+      "url": "https://github.com/nace-ai/kapitsa",
+      "description": "Native C++ LLM inference engine for Apple silicon Macs (Apache-2.0): hand-written Metal kernels plus the Neural Engine, with no MLX or llama.cpp runtime.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 130
+    },
+    {
+      "category": "模型与平台",
+      "name": "LLM Stats",
+      "url": "https://llm-stats.com",
+      "description": "LLM Stats, an independent, comprehensive LLM leaderboard founded by Jonathan Chavez & Sebastian Crossa (Y Combinator-backed), benchmarks and compares API mod...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 140
+    },
+    {
+      "category": "模型与平台",
+      "name": "LMArena (Chatbot Arena)",
+      "url": "https://arena.ai/leaderboard",
+      "description": "LMArena (formerly LMSYS Chatbot Arena; renamed Arena in 2026) is a crowdsourced open platform for LLM evals, born from UC Berkeley's SkyLab (LMSYS, with Stan...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "模型与平台",
+      "name": "LeetCUDA",
+      "url": "https://github.com/xlite-dev/LeetCUDA",
+      "description": "An open-source educational repository and question bank for CUDA programming and deep learning operator optimization.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "模型与平台",
+      "name": "LeetGPU",
+      "url": "https://www.leetgpu.com",
+      "description": "GPU programming platform for learning, practicing, and competing on GPU programming challenges.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 170
+    },
+    {
+      "category": "模型与平台",
+      "name": "LiveCodeBench",
+      "url": "https://livecodebench.github.io/leaderboard.html",
+      "description": "LiveCodeBench is a holistic and contamination-free evaluation benchmark of LLMs for code, built by UC Berkeley + MIT + Cornell, that continuously collects ne...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "模型与平台",
+      "name": "Llama 4",
+      "url": "https://github.com/meta-llama/llama-models",
+      "description": "Meta's open-weight multimodal model family — the safest choice for ecosystem and deployment support.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 190
+    },
+    {
+      "category": "模型与平台",
+      "name": "ModelCap",
+      "url": "https://modelcap.ai",
+      "description": "ModelCap, an independent platform, publishes live AI model rankings (the ModelCap Index) compiled only from named public sources — benchmark boards such as S...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "模型与平台",
+      "name": "Muse Glimmer",
+      "url": "https://huggingface.co/meta-models/Muse-Glimmer-30B",
+      "description": "Meta's 30B-parameter open-weight multimodal model for local agents under Apache 2.0.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "模型与平台",
+      "name": "Muse Spark Open",
+      "url": "https://research.meta.ai/blog/muse-spark-open",
+      "description": "Meta's open-weight multimodal model for coding and long-running agent tasks, with a 1M-token context.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 220
+    },
+    {
+      "category": "模型与平台",
+      "name": "Phi-4",
+      "url": "https://github.com/microsoft/PhiCookBook",
+      "description": "Microsoft's open-weight small language model (SLM) family — efficient small models for on-device and cloud deployment.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 230
+    },
+    {
+      "category": "模型与平台",
+      "name": "Price Per Token",
+      "url": "https://pricepertoken.com",
+      "description": "Compare LLM API pricing across 200+ models from OpenAI, Anthropic, Google, and more, built by Alex Ellman.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 240
+    },
+    {
+      "category": "模型与平台",
+      "name": "Qwen3 / Qwen3.8",
+      "url": "https://github.com/QwenLM/Qwen3",
+      "description": "Alibaba Cloud's open-weight LLM/VLM families — the most complete open model lineup, strong in coding, multilingual, and agentic use.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 250
+    },
+    {
+      "category": "模型与平台",
+      "name": "SGLang",
+      "url": "https://github.com/sgl-project/sglang",
+      "description": "Open-source, high-performance serving framework for large language and multimodal models, hosted by the non-profit LMSYS.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 260
+    },
+    {
+      "category": "模型与平台",
+      "name": "StructEval",
+      "url": "https://openreview.net/forum?id=buDwV7LUA7",
+      "description": "StructEval is a TMLR 2025 benchmark and public leaderboard by University of Waterloo-led TIGER-AI-Lab for evaluating LLM structured-output generation and con...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 270
+    },
+    {
+      "category": "模型与平台",
+      "name": "System Prompts and Models of AI Tools",
+      "url": "https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools",
+      "description": "The most comprehensive collection of system prompts, tool definitions, and model configurations for mainstream AI tools (Cursor, Claude Code, Windsurf, Trae,...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 280
+    },
+    {
+      "category": "模型与平台",
+      "name": "The Aggregate",
+      "url": "https://theaggregate.ai",
+      "description": "A free, independent LLM leaderboard that combines public benchmark leaderboards into one daily ranking: a robust IRT model puts every model on an Elo scale w...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 290
+    },
+    {
+      "category": "模型与平台",
+      "name": "Unsloth",
+      "url": "https://unsloth.ai",
+      "description": "Open-source library for fast LLM fine-tuning and reinforcement learning — trains Llama, Qwen, DeepSeek, and other open models with hand-optimized kernels tha...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 300
+    },
+    {
+      "category": "模型与平台",
+      "name": "llmrun",
+      "url": "https://llmrun.dev",
+      "description": "llmrun is a free site that shows which open LLMs fit your GPU, Mac or mini PC: VRAM needed per quantization and estimated speed (tok/s), plus a composite sco...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 310
+    },
+    {
+      "category": "模型与平台",
+      "name": "together.ai",
+      "url": "https://www.together.ai",
+      "description": "The AI Acceleration Cloud.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 320
+    },
+    {
+      "category": "模型与平台",
+      "name": "vLLM",
+      "url": "https://github.com/vllm-project/vllm",
+      "description": "High-throughput, memory-efficient open-source LLM inference and serving engine originally developed at UC Berkeley's Sky Computing Lab and now community-main...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 330
+    },
+    {
+      "category": "音频与语音",
+      "name": "Azure Text to speech",
+      "url": "https://speech.microsoft.com/portal/voicegallery",
+      "description": "Microsoft's cloud text-to-speech service (now Azure Speech in Foundry Tools, part of Azure AI Foundry)",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 10
+    },
+    {
+      "category": "音频与语音",
+      "name": "Gemini 3.8 TTS",
+      "url": "https://deepmind.google/blog/say-hello-to-gemini-38-text-to-speech",
+      "description": "Google DeepMind's native multimodal text-to-speech (Gemini 3.8 TTS): multi-speaker synthesis with emotion and prosody control and low latency, callable via t...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "音频与语音",
+      "name": "Grok Voice 3.0",
+      "url": "https://x.ai/news/grok-voice-3",
+      "description": "xAI's real-time speech-to-speech model for conversational agents and customer-support calls.",
+      "price": "付费",
+      "free_tier": "",
+      "sort_order": 30
+    },
+    {
+      "category": "音频与语音",
+      "name": "Hailuo AI Text to Speech",
+      "url": "https://www.hailuo.ai/audio",
+      "description": "Offer over 300 voices in 17 languages and multiple accents, covering a wide range of styles and age groups to provide the voice effects you need.",
+      "price": "Limited-time Free",
+      "free_tier": "",
+      "sort_order": 40
+    },
+    {
+      "category": "音频与语音",
+      "name": "IndexTTS",
+      "url": "https://github.com/index-tts/index-tts",
+      "description": "Bilibili's open-source industrial-grade controllable zero-shot text-to-speech system.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "音频与语音",
+      "name": "OptimizerAI",
+      "url": "https://www.optimizerai.xyz",
+      "description": "Sound effect generation.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "音频与语音",
+      "name": "RVC (Retrieval-Based Voice Conversion)",
+      "url": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+      "description": "Open-source voice conversion model that can transform any voice into another with high quality.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "音频与语音",
+      "name": "SFX Engine",
+      "url": "https://sfxengine.com",
+      "description": "AI Sound effect generation.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "音频与语音",
+      "name": "Stable Audio",
+      "url": "https://www.stableaudio.com",
+      "description": "AI music and sound-effect generation by Stability AI — full-length tracks and SFX from text prompts.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "音频与语音",
+      "name": "VibeVoice",
+      "url": "https://github.com/microsoft/VibeVoice",
+      "description": "Open-source voice AI framework from Microsoft.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "音频与语音",
+      "name": "VoiceStudio",
+      "url": "https://github.com/debpalash/VoiceStudio",
+      "description": "Open-source, local-first AI voice workbench (an ElevenLabs alternative): zero-shot voice cloning (3–15s samples), video dubbing, dictation/transcription, and...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "音频与语音",
+      "name": "Voicebox",
+      "url": "https://github.com/jamiepine/voicebox",
+      "description": "Open-source, local-first AI voice studio (a self-hosted alternative to ElevenLabs + WisprFlow).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 120
+    },
+    {
+      "category": "音频与语音",
+      "name": "audiocraft",
+      "url": "https://github.com/facebookresearch/audiocraft",
+      "description": "Meta's open-source audio/music generation library with two models: MusicGen (text-to-music) and AudioGen (text-to-sound).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 130
+    },
+    {
+      "category": "音频与语音",
+      "name": "buzz",
+      "url": "https://github.com/chidiwilliams/buzz",
+      "description": "Open-source offline transcription and translation app for Windows, macOS (Apple Silicon), and Linux.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 140
+    },
+    {
+      "category": "音频与语音",
+      "name": "elevenlabs",
+      "url": "https://elevenlabs.io",
+      "description": "Intelligent AI Text to Speech.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 150
+    },
+    {
+      "category": "音频与语音",
+      "name": "elevenlabs/sound-effects",
+      "url": "https://elevenlabs.io/app/sound-effects",
+      "description": "Imagine a sound and bring it to life, or explore a selection of the best sound effects generated by the community.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 160
+    },
+    {
+      "category": "音频与语音",
+      "name": "lala.ai",
+      "url": "https://www.lalal.ai",
+      "description": "Extract vocal, accompaniment and various instruments from any audio and video",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 170
+    },
+    {
+      "category": "音频与语音",
+      "name": "mureka.ai",
+      "url": "https://www.mureka.ai",
+      "description": "AI music creation tool by Kunlun Wanwei.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 180
+    },
+    {
+      "category": "音频与语音",
+      "name": "shazam",
+      "url": "https://www.shazam.com",
+      "description": "Download the Shazam app for music recognition, which is pretty fast",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 190
+    },
+    {
+      "category": "音频与语音",
+      "name": "speech-to-speech",
+      "url": "https://github.com/huggingface/speech-to-speech",
+      "description": "Low-latency, fully modular voice-agent pipeline (VAD → STT → LLM → TTS) from Hugging Face.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 200
+    },
+    {
+      "category": "音频与语音",
+      "name": "suno.ai",
+      "url": "https://www.suno.ai",
+      "description": "The AI music creation tool Suno can generate custom songs based on text prompts in mere seconds.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 210
+    },
+    {
+      "category": "音频与语音",
+      "name": "udio",
+      "url": "https://www.udio.com",
+      "description": "AI music platform that pivoted from instant song generation to licensed remixing and a creator community after settling with UMG, Warner, Merlin, and Kobalt ...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 220
+    },
+    {
+      "category": "音频与语音",
+      "name": "vocalremover",
+      "url": "https://vocalremover.org",
+      "description": "Extract vocal and music",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 230
+    },
+    {
+      "category": "音频与语音",
+      "name": "whisper",
+      "url": "https://github.com/openai/whisper",
+      "description": "OpenAPI open source robust speech recognition model through large-scale weak supervision",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 240
+    },
+    {
+      "category": "音频与语音",
+      "name": "whisper-ctranslate2",
+      "url": "https://github.com/Softcatala/whisper-ctranslate2",
+      "description": "Free, open-source local transcription CLI powered by faster-whisper/CTranslate2.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 250
+    },
+    {
+      "category": "音频与语音",
+      "name": "whisper.cpp",
+      "url": "https://github.com/ggml-org/whisper.cpp",
+      "description": "Port of OpenAI's Whisper model in C/C++",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 260
+    },
+    {
+      "category": "音频与语音",
+      "name": "whisperX",
+      "url": "https://github.com/m-bain/whisperX",
+      "description": "WhisperX: Automatic Speech Recognition with Word-level Timestamps (& Diarization)",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 270
+    },
+    {
+      "category": "资讯与研究",
+      "name": "AI Weekly",
+      "url": "https://aiweekly.co",
+      "description": "Independent AI news newsletter, 3x/week since 2015, read by 44,000+ professionals.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 10
+    },
+    {
+      "category": "资讯与研究",
+      "name": "AMiner",
+      "url": "https://www.aminer.cn",
+      "description": "AI-powered academic research and tech intelligence platform providing paper search, patent search, literature tracking, and scholar profiling",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 20
+    },
+    {
+      "category": "资讯与研究",
+      "name": "ArtificialWatch",
+      "url": "https://artificialwatch.com",
+      "description": "Alerts the minute a new AI model is released, across labs.",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 30
+    },
+    {
+      "category": "资讯与研究",
+      "name": "Content Credentials Verify",
+      "url": "https://verify.contentauthenticity.org",
+      "description": "Free C2PA provenance inspector from the Content Authenticity Initiative.",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 40
+    },
+    {
+      "category": "资讯与研究",
+      "name": "Lean 4",
+      "url": "https://github.com/leanprover/lean4",
+      "description": "An interactive theorem prover and functional programming language, serving as the core infrastructure for formal AI research and automated theorem proving (e...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 50
+    },
+    {
+      "category": "资讯与研究",
+      "name": "NeoLabs",
+      "url": "https://debarghyadas.com/neolabs",
+      "description": "Curated, opinionated ranking of 100+ AI research labs by valuation, with a sharp \"neolab\" definition (elite researchers, heavy compute, no revenue traction, ...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "资讯与研究",
+      "name": "Prismix",
+      "url": "https://prismix.dev",
+      "description": "AI hub aggregating real-time status of 75+ AI services (OpenAI, Anthropic, Groq, Cursor, etc.), curated news from 55+ AI sources with a personalized feed, an...",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 70
+    },
+    {
+      "category": "资讯与研究",
+      "name": "SemiAnalysis",
+      "url": "https://semianalysis.com",
+      "description": "Independent research on semiconductors, AI hardware, and the compute supply chain (founded by Dylan Patel, 2020).",
+      "price": "免费 / 付费",
+      "free_tier": "免费",
+      "sort_order": 80
+    },
+    {
+      "category": "资讯与研究",
+      "name": "SynthID Detector",
+      "url": "https://synthid.com",
+      "description": "Google DeepMind's official portal for verifying AI-generated media — expanded in October 2026 with OpenAI, NVIDIA and Kakao (Apple joining soon) into a cross...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 90
+    },
+    {
+      "category": "资讯与研究",
+      "name": "World Monitor",
+      "url": "https://worldmonitor.app",
+      "description": "AI-powered real-time global intelligence dashboard with 435+ curated feeds, geopolitical monitoring, infrastructure tracking, AI summaries, 21 languages supp...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 100
+    },
+    {
+      "category": "资讯与研究",
+      "name": "alphaxiv",
+      "url": "https://www.alphaxiv.org",
+      "description": "An open academic discussion community based on the arXiv platform that allows users to comment line-by-line, ask questions, and interact in real-time by repl...",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 110
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Apollo",
+      "url": "https://apptronik.com/apollo/apollo-2",
+      "description": "Apptronik's humanoid robot, now iterated to Apollo 2, with partners including Google DeepMind, NVIDIA, Mercedes-Benz, and GXO, focused on logistics and manuf...",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 10
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Atlas",
+      "url": "https://bostondynamics.com/products/atlas",
+      "description": "Boston Dynamics' new all-electric humanoid robot",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 20
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Digit",
+      "url": "https://agilityrobotics.com",
+      "description": "Agility Robotics' humanoid robot",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 30
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Figure 03",
+      "url": "https://www.figure.ai",
+      "description": "Figure AI's third-generation humanoid robot, powered by the in-house Helix vision-language-action model.",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 40
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "GR-1",
+      "url": "https://www.fftai.com",
+      "description": "Fourier's humanoid robot",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 50
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Genesis World",
+      "url": "https://github.com/Genesis-Embodied-AI/genesis-world",
+      "description": "Now renamed Genesis World (v1.0 released May 2026, maintained by Genesis AI).",
+      "price": "免费",
+      "free_tier": "免费",
+      "sort_order": 60
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "H1",
+      "url": "https://www.unitree.com/h1",
+      "description": "Unitree's humanoid robot",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 70
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "MenteeBot",
+      "url": "https://www.menteebot.com",
+      "description": "The first bipedal humanoid robot by Israel's Mentee Robotics (acquired by Mobileye in Jan 2026).",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 80
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "NEO",
+      "url": "https://www.1x.tech/neo",
+      "description": "1X's consumer humanoid robot for the home, now open for pre-order ($200 deposit)",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 90
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Optimus Gen 2",
+      "url": "https://www.youtube.com/watch?v=cpraXaw7dyc",
+      "description": "Tesla's humanoid robot",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 100
+    },
+    {
+      "category": "其他 AI 工具",
+      "name": "Phoenix",
+      "url": "https://sanctuary.ai",
+      "description": "Sanctuary AI's humanoid robot, known for its hydraulic dexterous hands; in 2026 the company shifted its strategy toward providing Physical AI software for ot...",
+      "price": "",
+      "free_tier": "",
+      "sort_order": 110
+    }
+  ]
+}
