@@ -86,7 +86,8 @@ function bootstrapDefaults(): void
     // permissive 仅为未来灰度回退保留（需 config.php 显式定义），默认路径不再兼容老中心。
     defined('APP_CENTER_SIGN_MODE') || define('APP_CENTER_SIGN_MODE', 'required');
 
-    // 来自 api/core/Hook.php 的 doAction/addAction 真实调用点（必须保留 routes_register）。
+    // 来自 api/core/Hook.php 的 doAction/addAction 真实调用点，以及前台渲染三件套。
+    // front_path_alias / front_html / sitemap_urls 是前台扩展位，外部主题/插件可声明。
     defined('APP_CENTER_ALLOWED_HOOKS') || define('APP_CENTER_ALLOWED_HOOKS', [
         'routes_register',
         'post_created',
@@ -95,6 +96,9 @@ function bootstrapDefaults(): void
         'post_commented',
         'post_liked',
         'post_viewed',
+        'front_path_alias',
+        'front_html',
+        'sitemap_urls',
     ]);
 
     // 应用中心下载签名公钥（RSA-4096）。上线只内置当前正式公钥，不留测试密钥；

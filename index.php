@@ -39,6 +39,10 @@ require_once __DIR__ . '/api/core/AutoLoader.php';
 \Hublog\Core\AutoLoader::register();
 \Hublog\Core\Migration::run();
 
+// 前台插件加载：让主题/插件在 filter 触发前注册回调（与 api/index.php 同一套加载器）。
+// 无插件或全部禁用时为空操作；单个插件加载失败由 Plugin::load() 内部捕获，不影响页面。
+\Hublog\Core\Plugin::loadAll();
+
 // 请求路径：PATH_INFO 分支补 $base；重写分支按 SCRIPT_NAME 精确剥离。
 if (!empty($_SERVER['PATH_INFO'])) {
     $path = $base . $_SERVER['PATH_INFO'];
@@ -54,6 +58,7 @@ if (preg_match('#^' . preg_quote($base, '#') . '/admin/?$#', $path)) {
     header('Location: ' . $base . '/admin/');
     exit;
 }
+
 $siteSettings = [];
 try {
     $siteSettings = \Hublog\Core\Cache::remember('site_settings', function () {
@@ -70,6 +75,19 @@ try {
     } catch (\Throwable $e2) {
     }
 }
+// 通用路径别名：主题/插件可通过 front_path_alias 把 /en/xxx 等前缀路径映射到内部路由。
+// 返回 ['path'=>..., 'lang'=>..., 'prefix'=>...]；无注册时原样返回，历史行为不变。
+$frontLang = 'zh';
+$pathAlias = \Hublog\Core\Hook::applyFilter('front_path_alias', [
+    'path' => $path,
+    'lang' => 'zh',
+    'prefix' => '',
+], $base, $siteSettings);
+if (is_array($pathAlias) && isset($pathAlias['path']) && is_string($pathAlias['path'])) {
+    $path = $pathAlias['path'];
+    $frontLang = (string)($pathAlias['lang'] ?? 'zh');
+}
+
 // /robots.txt 与 /sitemap.xml 由前台直接输出。
 if (preg_match('#^' . preg_quote($base, '#') . '/(robots\.txt|sitemap\.xml)$#', $path, $seoMatches)) {
     if ($seoMatches[1] === 'robots.txt') {
@@ -140,6 +158,18 @@ $html = $ssrResult['html'];
 $ssrMap = $ssrResult['ssrMap'];
 $ssrData = $ssrResult['ssrData'];
 $html = $ssrRenderer->injectStructuredData($html, $ssrResult);
+
+// 最终 HTML 后处理：主题/插件可通过 front_html 改 lang / TDK / hreflang / 正文等。
+// 无注册时原样返回；此点是唯一能触及完整 <head> 的扩展位。
+$html = \Hublog\Core\Hook::applyFilter('front_html', $html, [
+    'theme' => $theme,
+    'themeDir' => $themeDir,
+    'path' => $path,
+    'base' => $base,
+    'lang' => $frontLang,
+    'settings' => $siteSettings,
+    'themeOpts' => is_array($themeOpts) ? $themeOpts : [],
+]);
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');

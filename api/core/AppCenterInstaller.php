@@ -390,10 +390,13 @@ class AppCenterInstaller
     /** 允许的钩子白名单；常量未定义时走与 bootstrapDefaults 一致的安全默认（含 routes_register）。 */
     private static function allowedHooks(): array
     {
+        // 框架内置前台扩展点强制允许，避免站点 config 的历史白名单挡住新主题/插件。
+        $core = ['front_path_alias', 'front_html', 'sitemap_urls'];
         if (defined('APP_CENTER_ALLOWED_HOOKS') && is_array(APP_CENTER_ALLOWED_HOOKS)) {
-            return array_values(array_map('strval', APP_CENTER_ALLOWED_HOOKS));
+            $configured = array_values(array_map('strval', APP_CENTER_ALLOWED_HOOKS));
+            return array_values(array_unique(array_merge($core, $configured)));
         }
-        return [
+        return array_merge($core, [
             'routes_register',
             'post_created',
             'post_updated',
@@ -401,7 +404,7 @@ class AppCenterInstaller
             'post_commented',
             'post_liked',
             'post_viewed',
-        ];
+        ]);
     }
 
     /** slug 归一化：小写 + 非字母数字折叠为 '-' + 去首尾 '-'。 */

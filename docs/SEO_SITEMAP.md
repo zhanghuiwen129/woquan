@@ -30,6 +30,7 @@
   - 用户主页：`changefreq=weekly`，`priority=0.6`
   - 分类 / 话题：`changefreq=weekly`，`priority=0.5`
 - **协议规范**：遵循 [sitemaps.org](https://www.sitemaps.org/protocol.html) 协议。
+- **扩展能力**：主题/插件可通过 `sitemap_urls` filter 追加或改写 URL（如多语言版本、导航内容页），核心不含业务硬编码。签名见 `docs/插件开发说明书.md` §10.1。导航主题启用时会自动追加 `/en/` 英文版 URL（priority 比中文版低 0.1）。
 
 ### 示例
 

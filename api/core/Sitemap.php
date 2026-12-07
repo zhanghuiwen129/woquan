@@ -217,7 +217,16 @@ class Sitemap
     {
         $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         $xml .= "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
-        foreach (self::urls($settings, $base) as $url) {
+        $urls = self::urls($settings, $base);
+
+        // 通用扩展点：主题/插件可通过 sitemap_urls 追加或改写 URL（多语言版本、
+        // 自定义聚合页等）。无注册时原样返回，历史行为不变。
+        $urls = Hook::applyFilter('sitemap_urls', $urls, $settings, $base);
+        if (!is_array($urls)) {
+            $urls = self::urls($settings, $base);
+        }
+
+        foreach ($urls as $url) {
             $xml .= "  <url>\n";
             $xml .= "    <loc>" . htmlspecialchars($url['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</loc>\n";
             if (!empty($url['lastmod'])) {

@@ -702,7 +702,7 @@ export function renderNavSortList(orderStr) {
  * 后端对空串会回退成默认值（全开），所以这里先在本地拦一道，
  * 提示管理员「至少留一个」，免得点保存后面板全亮起来、以为开关没保存成功。
  */
-export function collectFeatureSwitches() {
+export async function collectFeatureSwitches() {
     const toolKeys = ['image','video','emoji','location','mention','anonymous','link','attachment','topic','draft','schedule','category'];
     const typeKeys = ['normal','poll','question','team','checkin'];
     const tools = [], types = [];
@@ -723,7 +723,7 @@ export function collectFeatureSwitches() {
 
 export async function saveSettings() {
     try {
-        const switches = collectFeatureSwitches();
+        const switches = await collectFeatureSwitches();
         if (!switches) return;
         const body = {
             ...switches,

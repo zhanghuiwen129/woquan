@@ -163,8 +163,19 @@ final class SeoInjector
         $titleTpl = trim((string)($settings['seo_nav_title_tpl'] ?? ''));
         $descTpl = trim((string)($settings['seo_nav_desc_tpl'] ?? ''));
 
+        // 主题外观里的「首页浏览器标签标题」优先：值存在 theme_opts_{theme} 这一个
+        // settings 行里，零额外查库。旧的全站 seo_nav_home_title 保留为二级回退。
+        $theme = (string)($this->env['theme'] ?? '');
+        $themeOptsRaw = isset($settings['theme_opts_' . $theme])
+            ? json_decode((string)$settings['theme_opts_' . $theme], true)
+            : null;
+        $themeHomeTitle = is_array($themeOptsRaw)
+            ? trim((string)($themeOptsRaw['seo_home_title'] ?? ''))
+            : '';
+
         if ($type === 'home') {
-            $title = $homeTitle !== '' ? $homeTitle : ('AI工具导航 - 精选AI工具与网站 | ' . $siteName);
+            $title = $themeHomeTitle !== '' ? $themeHomeTitle
+                : ($homeTitle !== '' ? $homeTitle : ('AI工具导航 - 精选AI工具与网站 | ' . $siteName));
             $description = $homeDesc !== '' ? $homeDesc : $siteDescription;
             $keywords = $siteKeywords !== '' ? $siteKeywords : 'AI工具,AI导航,人工智能工具';
             return [$title, $description, $keywords];

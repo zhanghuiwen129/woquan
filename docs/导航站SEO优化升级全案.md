@@ -323,3 +323,36 @@ interface SearchProviderInterface {
 ① jsonl 隐私泄露 → 写前脱敏 + 禁 HTTP 直访 + 后台二次过滤；② noindex 误判 → 复用 `$base` 拼接、两种部署模式各验一次；③ 加权影响首页/分类页 → `_score` 严格包在 `if ($q !== '')` 内 + 单测覆盖两条路径。
 
 **冲突确认**：`ssr.php` 的 `NavPayService::paywall()` 分支与 `Plugin.php::sites()` 的 paywall 调用，按"仅导航主题内移除付费查看"决策移除；`NavPayService` 类与其他主题逻辑保留不动。
+
+---
+
+## 第九部分：中英双语 SEO（2026-12-07 已实施）
+
+### 方案选型
+
+用户拍板采用**独立 `/en/` 路径**，而非 `?lang=en` 参数或纯前端切换：搜索引擎看到两个独立 URL，无需猜主版本；分享链接能保留语言。纯前端 i18n 方案因 `<head>` 的 TDK 无法翻译、`lang` 硬编码、无 hreflang、语言只存 localStorage 无法传播英文链接等硬伤被否决。
+
+### 实现结构
+
+- **核心层只提供扩展点**：`front_path_alias` / `front_html` / `sitemap_urls` 三个 filter（契约见 `docs/插件开发说明书.md` §10.1），前台 `index.php` 调用 `Plugin::loadAll()` 让插件注册回调。核心无任何语言/主题硬编码。
+- **双语逻辑在插件层**：`plugins/daohangzhuti/I18nHooks.php` 注册三个回调；`I18nServer.php` 在最终 HTML 产出后做一次性后处理。
+- **URL 映射**：中文 `/xxx` ↔ 英文 `/en/xxx`，自动适配伪静态与 PATH_INFO（`url_rewrite=0` 时英文版为 `/index.php/en/xxx`），子目录部署同样兼容。
+
+### SEO 输出
+
+| 项 | 中文版 | 英文版 |
+| --- | --- | --- |
+| `<html lang>` | `zh-CN` | `en` |
+| title / description / keywords | 中文 | 服务端直出英文（TDK_MAP 长短语优先） |
+| canonical | 中文 URL 自指 | 英文 URL 自指 |
+| hreflang | `en` + `zh-CN` + `x-default` 互指 | 同左 |
+| sitemap | 中文 URL | `/en/` 英文 URL，priority 低 0.1 避免争权 |
+
+站点数据（工具名 / 描述 / 分类名 / 用户名）不在字典中，天然保持原文不误翻；字典与客户端共用 `i18n-dict.json`（374 条 + 24 条动态拼装规则 + 15 项可配文案映射）。
+
+### 验收清单
+
+- [ ] `/en/` 能被 rewrite 送入 index.php（生产环境复核兜底规则）
+- [ ] 中英两版 canonical 各自自指、hreflang 三向互指
+- [ ] sitemap 英文条目数与中文对等
+- [ ] 后台 15 个 `_en` 英文字段按站点语境校对
