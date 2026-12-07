@@ -1,0 +1,27 @@
+<div class="modal-overlay" id="auth-modal">
+    <div class="modal-content nav-auth-modal">
+        <div class="modal-header">
+            <h3>欢迎来到 {{THEME_OPT_BRAND_NAME}}</h3>
+            <button class="btn-icon" type="button" onclick="document.getElementById('auth-modal').classList.remove('active')" aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="nav-auth-tabs">
+                <button class="auth-tab active" id="tab-login" type="button" onclick="app.switchAuthTab('login')">登录</button>
+                <button class="auth-tab" id="tab-register" type="button" onclick="app.switchAuthTab('register')">注册</button>
+            </div>
+            <div class="auth-form" id="login-form">
+                <div class="form-group"><label for="login-username">用户名/邮箱</label><input type="text" class="form-input" id="login-username" placeholder="{{THEME_OPT_LOGIN_USER_PH}}"></div>
+                <div class="form-group"><label for="login-password">密码</label><input type="password" class="form-input" id="login-password" placeholder="{{THEME_OPT_LOGIN_PWD_PH}}"></div>
+                <button class="btn btn-primary btn-block" type="button" onclick="app.login()">登录</button>
+            </div>
+            <div class="auth-form" id="register-form" style="display:none;">
+                <div class="form-group"><label for="reg-username">用户名</label><input type="text" class="form-input" id="reg-username" placeholder="{{THEME_OPT_REG_USER_PH}}" pattern="[a-zA-Z0-9]{3,20}" maxlength="{{THEME_OPT_USER_MAX}}" onblur="app.checkRegisterField('username')"><div class="field-hint" id="reg-username-hint"></div></div>
+                <div class="form-group"><label for="reg-email">邮箱</label><input type="email" class="form-input" id="reg-email" placeholder="{{THEME_OPT_REG_EMAIL_PH}}" onblur="app.checkRegisterField('email')"><div class="field-hint" id="reg-email-hint"></div></div>
+                <div class="form-group"><label for="reg-password">密码</label><input type="password" class="form-input" id="reg-password" placeholder="{{THEME_OPT_REG_PWD_PH}}" minlength="{{THEME_OPT_REG_MIN}}"></div>
+                <div class="form-group"><label for="reg-password-confirm">确认密码</label><input type="password" class="form-input" id="reg-password-confirm" placeholder="{{THEME_OPT_REG_CONFIRM_PH}}"></div>
+                <button class="btn btn-primary btn-block" type="button" onclick="app.register()">注册</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>

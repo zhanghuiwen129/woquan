@@ -55,7 +55,7 @@ export async function loadFeed(app, append = false) {
     const feed = document.getElementById('feed');
     if (!append && feed && !feed.children.length) feed.innerHTML = skeletonCards();
     try {
-        const url = `/posts/timeline?page=${app.page}&limit=10`;
+        const url = `/posts/timeline?page=${app.page}&limit=${(app.opt && app.opt.postLimit) || 10}`;
         const data = await app.request(url);
         const list = data.list || [];
         if (data.pagination && data.pagination.total) app._postTotal = data.pagination.total;

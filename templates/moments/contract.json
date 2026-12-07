@@ -2,12 +2,12 @@
   "schema": "hublog-theme-contract/1.0",
   "base_theme": "moments",
   "generated_by": "scripts/audit-theme.js --gen",
-  "generated_at": "2026-11-28T00:52:05.104Z",
+  "generated_at": "2026-11-29T13:12:56.315Z",
   "stats": {
     "html_files": 18,
     "js_files": 22,
     "baseline_ids": 256,
-    "baseline_classes": 326,
+    "baseline_classes": 327,
     "critical_ids": 135,
     "critical_classes": 6,
     "dynamic_ids_excluded": 37
@@ -386,6 +386,7 @@
     "follow-list-subject",
     "footer-friend-links",
     "footer-meta",
+    "footer-powered",
     "footer-separator",
     "form-group",
     "form-input",

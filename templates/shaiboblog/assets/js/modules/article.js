@@ -165,12 +165,12 @@ export async function renderArticle(app, postId) {
         }
         return arr.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
     };
-    renderComments(app, sortedComments());
+    renderComments(app, sortedComments(), postId);
     document.querySelectorAll('#articleHost .comment-tab').forEach(tab => {
         tab.addEventListener('click', () => {
             commentSort = tab.dataset.tab === 'new' ? 'new' : 'hot';
             document.querySelectorAll('#articleHost .comment-tab').forEach(t => t.classList.toggle('active', t === tab));
-            renderComments(app, sortedComments());
+            renderComments(app, sortedComments(), postId);
         });
     });
     bindCommentSend(app, post);
@@ -210,21 +210,73 @@ function bindActions(app, post) {
     }));
 }
 
-function renderComments(app, list) {
+/** 单条评论节点：楼层徽章 + 图片 + 互动条 */
+function commentNode(app, c, child) {
+    const av = app.resolveAvatar(c.user?.avatar);
+    const ini = (c.user?.nickname || c.user?.username || '?')[0];
+    const bg = c.user?.avatar ? 'transparent' : colorFrom(c.user?.username);
+    const mine = app.user && Number(c.user?.id) === Number(app.user.id);
+    const badges = [
+        c.is_pinned ? '<span class="comment-badge pin">置顶</span>' : '',
+        c.is_god ? '<span class="comment-badge god">神评</span>' : '',
+        c.is_ai ? '<span class="comment-badge ai">AI</span>' : '',
+    ].filter(Boolean).join('');
+    const images = (Array.isArray(c.images) && c.images.length) ? c.images : (c.image ? [c.image] : []);
+    const imgHtml = images.length
+        ? `<div class="comment-imgs">${images.map(u => {
+            const url = app.safeUrl ? app.safeUrl(u) : '';
+            return url ? `<img src="${app.escapeHtml(url)}" alt="评论图片" loading="lazy">` : '';
+        }).join('')}</div>`
+        : '';
+    return `<div class="comment${child ? ' comment-child' : ''}" data-cid="${c.id}">
+      <span class="avatar" style="background:${bg}">${c.user?.avatar ? `<img src="${app.escapeHtml(av)}" alt="">` : app.escapeHtml(ini)}</span>
+      <div class="comment-body">
+        <div class="comment-name">${app.escapeHtml(c.user?.nickname || c.user?.username || '匿名')}${badges}<span class="comment-time">${app.escapeHtml(c.time_ago || '')}</span></div>
+        <div class="comment-text">${app.escapeHtml(c.content || '')}</div>
+        ${imgHtml}
+        <div class="comment-acts">
+          <span data-clike class="${c.liked ? 'liked' : ''}">赞 ${c.like_count || 0}</span>
+          <span data-creply>回复</span>
+          ${mine ? '<span data-cdel>删除</span>' : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+/**
+ * 楼中楼渲染：按 parent_id 把子回复挂到根评论下，视觉缩进一层。
+ * 后端评论按 is_pinned/created_at 排序下发，前端不再改动根顺序。
+ */
+function renderComments(app, list, postId) {
     const box = document.getElementById('commentList');
     if (!box) return;
     if (!list.length) { box.innerHTML = '<div class="rank-hot">还没有评论，来抢沙发～</div>'; return; }
-    box.innerHTML = list.map(c => {
-        const av = app.resolveAvatar(c.user?.avatar);
-        const ini = (c.user?.nickname || c.user?.username || '?')[0];
-        const bg = c.user?.avatar ? 'transparent' : colorFrom(c.user?.username);
-        return `<div class="comment" data-cid="${c.id}">
-          <span class="avatar" style="background:${bg}">${c.user?.avatar ? `<img src="${app.escapeHtml(av)}" alt="">` : app.escapeHtml(ini)}</span>
-          <div class="comment-body"><div class="comment-name">${app.escapeHtml(c.user?.nickname || c.user?.username || '匿名')}<span class="comment-time">${app.escapeHtml(c.time_ago || '')}</span></div>
-          <div class="comment-text">${app.escapeHtml(c.content || '')}</div>
-          <div class="comment-acts"><span data-clike class="${c.liked ? 'liked' : ''}">赞 ${c.like_count || 0}</span><span data-creply>回复</span></div></div>
-        </div>`;
+    const byId = new Map(list.map(c => [Number(c.id), c]));
+    const parentOf = (c) => (Number(c.parent_id) > 0 && byId.has(Number(c.parent_id)) && Number(c.parent_id) !== Number(c.id)) ? Number(c.parent_id) : 0;
+    const childrenOf = new Map();
+    list.forEach(c => {
+        const pid = parentOf(c);
+        if (!pid) return;
+        if (!childrenOf.has(pid)) childrenOf.set(pid, []);
+        childrenOf.get(pid).push(c);
+    });
+    const roots = list.filter(c => !parentOf(c));
+    const html = roots.map(c => {
+        const kids = (childrenOf.get(Number(c.id)) || []).slice()
+            .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+        return `<div class="comment-thread">${commentNode(app, c, false)}`
+            + (kids.length ? `<div class="comment-children">${kids.map(k => commentNode(app, k, true)).join('')}</div>` : '')
+            + '</div>';
     }).join('');
+    // 孤立子回复（父评论已删）：也渲染，避免吞评论
+    const rendered = new Set();
+    roots.forEach(c => {
+        rendered.add(Number(c.id));
+        (childrenOf.get(Number(c.id)) || []).forEach(k => rendered.add(Number(k.id)));
+    });
+    const orphans = list.filter(c => !rendered.has(Number(c.id)));
+    box.innerHTML = html + (orphans.length ? `<div class="comment-thread">${orphans.map(c => commentNode(app, c, true)).join('')}</div>` : '');
+
     box.querySelectorAll('[data-clike]').forEach(el => el.addEventListener('click', async () => {
         if (!app.checkAuth()) return;
         const on = el.classList.toggle('liked');
@@ -233,13 +285,35 @@ function renderComments(app, list) {
         try { await app.request('/posts/comment-like', { method: 'POST', body: { comment_id: el.closest('.comment').dataset.cid } }); }
         catch (e) { app.showToast(e.message); }
     }));
-    // 回复：后端 /posts/comment 支持 parent_id（不是 reply_to）
+    // 回复：后端 /posts/comment 认 parent_id（不是 reply_to）；楼层回复统一指向根评论
     box.querySelectorAll('[data-creply]').forEach(el => el.addEventListener('click', () => {
         const input = document.getElementById('commentInput');
         if (!input) return;
-        input.dataset.parentId = el.closest('.comment')?.dataset.cid || '';
+        const node = el.closest('.comment');
+        const thread = node.closest('.comment-thread');
+        const root = thread && thread.querySelector('.comment:not(.comment-child)');
+        input.dataset.parentId = (root || node).dataset.cid || '';
         input.placeholder = '回复该评论…';
         input.focus();
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    // 删除自己的评论（后端按 parent_id 级联删整棵子树）
+    box.querySelectorAll('[data-cdel]').forEach(el => el.addEventListener('click', async () => {
+        if (!window.confirm('删除这条评论？其下的回复也会一并删除。')) return;
+        const cid = el.closest('.comment').dataset.cid;
+        try {
+            await app.request('/posts/comment?id=' + cid, { method: 'DELETE' });
+            app.showToast('已删除');
+            if (postId) {
+                const d = await app.request(`/posts/detail?id=${postId}`);
+                renderComments(app, d.comments || [], postId);
+                const h = document.querySelector('#comments h3');
+                if (h) h.textContent = '评论 ' + (d.comment_count || 0);
+            } else {
+                const thread = el.closest('.comment-thread');
+                if (thread) thread.remove();
+            }
+        } catch (e) { app.showToast(e.message || '删除失败'); }
     }));
 }
 
@@ -262,7 +336,7 @@ function bindCommentSend(app, post) {
             app.showToast('评论已发布');
             // 重新拉取详情评论
             const d = await app.request(`/posts/detail?id=${post.id}`);
-            renderComments(app, d.comments || []);
+            renderComments(app, d.comments || [], post.id);
             const h = document.querySelector('#comments h3'); if (h) h.textContent = '评论 ' + (d.comment_count || 0);
         } catch (e) { app.showToast(e.message); }
     });
@@ -274,11 +348,12 @@ async function loadAside(app, post) {
     try {
         // 右栏「热门阅读」取真实榜单，避免只从首页时间线里挑几条
         let list = [];
+        const relatedLimit = (app.opt && app.opt.relatedLimit) || 8;
         try {
-            const pop = await app.request('/posts/popular?type=likes&limit=8');
+            const pop = await app.request('/posts/popular?type=likes&limit=' + relatedLimit);
             list = (pop && pop.list) || [];
         } catch (e) {
-            const data = await app.request('/posts/timeline?page=1&limit=8');
+            const data = await app.request('/posts/timeline?page=1&limit=' + relatedLimit);
             list = (data.list || []);
         }
         list = list.filter(p => p.id !== post.id).slice(0, 6);

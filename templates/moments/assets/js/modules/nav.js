@@ -32,8 +32,11 @@ function renderBottomNav(app, active) {
     const showProfile = cfg.nav_profile_enabled !== false;
     const showPublish = cfg.nav_publish_enabled !== false;
 
-    // 发布按钮只在已登录且允许发帖时显示
-    const canPublish = showPublish && app.checkAuth && app.checkAuth() &&
+    // 发布按钮只在已登录且允许发帖时显示。
+    // 注意：这里只能用纯状态判断，不能调用 app.checkAuth() ——
+    // checkAuth() 对游客会弹登录框 + toast，页面初始化渲染导航时触发
+    // 会导致「第一次访问网站就弹窗要登录」。登录引导只应发生在用户主动操作时。
+    const canPublish = showPublish && app.authed === true &&
         (cfg.allow_post !== false) && (app.user && app.user.id);
 
     const go = (path) => {

@@ -184,7 +184,7 @@ function renderTags(app, posts, cats) {
     }
     const items = [...counter.entries()].sort((a, b) => b[1] - a[1]).slice(0, 18);
     if (!items.length) {
-        box.innerHTML = '<div class="side-empty">暂无标签</div>';
+        box.innerHTML = '<div class="side-empty">' + app.escapeHtml((app.opt && app.opt.sideEmpty) || '暂无标签') + '</div>';
         return;
     }
     box.innerHTML = items.map(([tag, count]) => {

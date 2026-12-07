@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/search.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <h1 class="sr-only">{{SITE_NAME}}</h1>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">知行专栏</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <section class="search-head">
+    <div class="search-bar">
+      <input class="search-input" value="{{SSR_SEARCH_QUERY}}">
+      <button class="search-btn">搜索</button>
+    </div>
+    <div class="search-summary">{{SSR_SEARCH_SUMMARY}}</div>
+  </section>
+
+  <div class="filter-tabs">
+    <div class="ftab active">全部 <span class="count">{{SSR_SEARCH_COUNT_0}}</span></div>
+    <div class="ftab">专栏 <span class="count">0</span></div>
+    <div class="ftab">问答 <span class="count">0</span></div>
+    <div class="ftab">作者 <span class="count">5</span></div>
+  </div>
+
+  <div class="main">
+    <div class="content">
+      {{SSR_SEARCH_RESULTS}}
+    </div>
+
+    <aside class="sidebar">
+      <div class="side-card">
+        <div class="side-title">热门搜索</div>
+        <div class="hot-word">
+          <span class="hw">知识付费</span><span class="hw">专栏运营</span><span class="hw">个人品牌</span><span class="hw">咨询定价</span><span class="hw">写作模板</span><span class="hw">副业起步</span>
+        </div>
+      </div>
+      <div class="side-card">
+        <div class="side-title">筛选建议</div>
+        <div class="notice" style="font-size:13px;color:#6b7280;line-height:1.8;">可通过顶部标签切换专栏、问答与作者结果；关键词可组合分类标签进一步缩小范围。</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer-site">
+    <span>© 2026 知行专栏 · 用心记录每一次成长</span>
+    <span>搜索结果页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

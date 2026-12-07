@@ -1,0 +1,177 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1560px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1560&quot; style=&quot;width:1440px;height:1560px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p3-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/211ce7172e2a4063923ee917b932d460~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696076&amp;amp;x-signature=tbXGMfdIewrqHbmVtGfeWMLykJI%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;问答详情 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1560px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1560px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-links a.active { color: #1e3a6e; font-weight: 700; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.search-box { width: 220px; height: 38px; border: 1px solid #dbe3ec; border-radius: 19px; display: flex; align-items: center; padding: 0 16px; color: #9aa5b1; font-size: 14px; background: #f7f9fc; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.main { display: flex; gap: 24px; padding: 28px 64px 0; }
+.content { width: 940px; display: flex; flex-direction: column; gap: 24px; }
+.sidebar { width: 308px; }
+.card { background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 28px; }
+
+.question-card { border-left: 4px solid #1e3a6e; }
+.crumb { font-size: 13px; color: #6b7280; margin-bottom: 14px; }
+.q-title { font-size: 26px; font-weight: 700; color: #14264a; line-height: 1.4; margin-bottom: 16px; }
+.q-tags { display: flex; gap: 10px; margin-bottom: 18px; }
+.tag { font-size: 12px; color: #1e3a6e; background: #eef3fb; border-radius: 10px; padding: 4px 10px; }
+.q-body { font-size: 15px; line-height: 1.9; color: #374151; margin-bottom: 20px; }
+.q-footer { display: flex; align-items: center; gap: 16px; font-size: 13px; color: #6b7280; }
+.q-author { display: flex; align-items: center; gap: 8px; }
+.avatar-sm { width: 28px; height: 28px; border-radius: 50%; background: #1e3a6e; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.reward-pill { margin-left: auto; font-size: 16px; font-weight: 700; color: #f5a623; }
+
+.section-title { font-size: 19px; font-weight: 700; color: #14264a; margin-bottom: 18px; }
+.answer { border: 1px solid #e8edf3; border-radius: 18px; padding: 24px; }
+.answer.accepted { border-color: #1e3a6e; background: #f8faff; }
+.accept-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #16a34a; background: #ecfdf3; border-radius: 10px; padding: 4px 12px; margin-bottom: 14px; }
+.a-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.avatar-lg { width: 44px; height: 44px; border-radius: 50%; background: #2c528f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.a-author { flex: 1; }
+.a-name { font-size: 15px; font-weight: 700; }
+.a-desc { font-size: 12px; color: #6b7280; margin-top: 3px; }
+.a-score { font-size: 13px; color: #f5a623; font-weight: 600; }
+.a-body { font-size: 15px; line-height: 1.9; color: #374151; }
+.a-body p { margin-bottom: 14px; }
+.a-foot { display: flex; gap: 18px; margin-top: 18px; font-size: 13px; color: #6b7280; }
+
+.follow-box { background: #fff; border: 1px dashed #c9d6e8; border-radius: 18px; padding: 24px; }
+.follow-box h3 { font-size: 16px; font-weight: 700; color: #14264a; margin-bottom: 10px; }
+.follow-box p { font-size: 13px; color: #6b7280; line-height: 1.7; margin-bottom: 18px; }
+.follow-row { display: flex; gap: 12px; align-items: center; }
+.btn-follow { height: 42px; padding: 0 22px; border-radius: 21px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; border: none; }
+.follow-price { font-size: 14px; color: #4b5563; }
+
+.side-card { background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 22px; margin-bottom: 24px; }
+.side-title { font-size: 16px; font-weight: 700; color: #14264a; margin-bottom: 16px; }
+.consult-card { background: linear-gradient(160deg, #1e3a6e, #2c528f); color: #fff; border: none; }
+.consult-card .side-title { color: #fff; }
+.consult-card p { font-size: 13px; color: #dbe7f7; line-height: 1.8; margin-bottom: 18px; }
+.btn-consult { height: 42px; border-radius: 21px; background: #f5a623; color: #1f2937; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: none; }
+.related-q { padding: 12px 0; border-top: 1px solid #f0f3f7; }
+.related-q:first-of-type { border-top: none; }
+.rq-title { font-size: 14px; color: #1f2937; line-height: 1.6; }
+.rq-meta { font-size: 12px; color: #6b7280; margin-top: 6px; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1560px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1560px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot; class=&quot;active&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;div class=&quot;search-box&quot;&gt;搜索问题或标签&lt;/div&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;div class=&quot;content&quot;&gt;
+      &lt;section class=&quot;card question-card&quot;&gt;
+        &lt;div class=&quot;crumb&quot;&gt;付费问答 / 知识变现&lt;/div&gt;
+        &lt;h1 class=&quot;q-title&quot;&gt;一对一咨询服务应该如何定价和交付？按次还是按时长？&lt;/h1&gt;
+        &lt;div class=&quot;q-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;咨询变现&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;定价&lt;/span&gt;&lt;/div&gt;
+        &lt;p class=&quot;q-body&quot;&gt;我打算在专栏之外开放一对一咨询，目前不确定应该按次打包定价，还是按小时收费。想了解两种方式各自适合什么类型的问题、交付流程怎么设计，以及如何在咨询前收集客户背景、避免沟通范围失控。&lt;/p&gt;
+        &lt;div class=&quot;q-footer&quot;&gt;
+          &lt;div class=&quot;q-author&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;问&lt;/span&gt;&lt;span&gt;提问者 · 小舟&lt;/span&gt;&lt;/div&gt;
+          &lt;span&gt;2 周前&lt;/span&gt;&lt;span&gt;6 个回答&lt;/span&gt;
+          &lt;span class=&quot;reward-pill&quot;&gt;悬赏 ¥15.0&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;section-title&quot;&gt;采纳回答（1）&lt;/div&gt;
+        &lt;div class=&quot;answer accepted&quot;&gt;
+          &lt;div class=&quot;accept-badge&quot;&gt;✓ 已被提问者采纳&lt;/div&gt;
+          &lt;div class=&quot;a-head&quot;&gt;
+            &lt;div class=&quot;avatar-lg&quot;&gt;陈&lt;/div&gt;
+            &lt;div class=&quot;a-author&quot;&gt;&lt;div class=&quot;a-name&quot;&gt;陈默&lt;/div&gt;&lt;div class=&quot;a-desc&quot;&gt;产品实战 · 咨询顾问 · 32 次咨询交付&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;a-score&quot;&gt;4.8 分&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;a-body&quot;&gt;
+            &lt;p&gt;定价方式主要看咨询问题的边界是否清晰。问题边界清楚、目标明确，适合按次打包，客户决策成本低；问题开放、需要多轮梳理，则更适合按时长收费，避免你投入超出预期。&lt;/p&gt;
+            &lt;p&gt;交付上建议固定四个环节：咨询前收集背景表单 → 约定时段与沟通方式 → 过程中记录结论与行动项 → 结束后给出书面复盘。背景信息收集越完整，沟通越不容易跑偏。&lt;/p&gt;
+            &lt;p&gt;初期可以先从单次打包服务切入，积累几个案例后再推出时长套餐；价格结合你的专业经验、单次投入时间和同类市场行情综合设定。&lt;/p&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;a-foot&quot;&gt;&lt;span&gt;👍 有用 24&lt;/span&gt;&lt;span&gt;💬 追问 3&lt;/span&gt;&lt;span&gt;2 周前&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;follow-box&quot;&gt;
+        &lt;h3&gt;还有没讲透的？可以继续付费追问&lt;/h3&gt;
+        &lt;p&gt;围绕本回答继续提问，答主会针对你的具体情况补充建议；追问内容仅提问者与答主可见。&lt;/p&gt;
+        &lt;div class=&quot;follow-row&quot;&gt;
+          &lt;button class=&quot;btn-follow&quot;&gt;发起付费追问&lt;/button&gt;
+          &lt;span class=&quot;follow-price&quot;&gt;追问 ¥9.9 / 次起&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;sidebar&quot;&gt;
+      &lt;div class=&quot;side-card consult-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;需要深度沟通？&lt;/div&gt;
+        &lt;p&gt;问题较复杂、需要结合你的具体情况梳理时，可预约答主一对一咨询。&lt;/p&gt;
+        &lt;button class=&quot;btn-consult&quot;&gt;预约陈默咨询&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;相关问题&lt;/div&gt;
+        &lt;div class=&quot;related-q&quot;&gt;&lt;div class=&quot;rq-title&quot;&gt;咨询前如何收集客户背景信息？&lt;/div&gt;&lt;div class=&quot;rq-meta&quot;&gt;11 回答&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;related-q&quot;&gt;&lt;div class=&quot;rq-title&quot;&gt;个人专栏要不要开通会员免费看？&lt;/div&gt;&lt;div class=&quot;rq-meta&quot;&gt;17 回答&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;related-q&quot;&gt;&lt;div class=&quot;rq-title&quot;&gt;知识付费选题如何判断需求？&lt;/div&gt;&lt;div class=&quot;rq-meta&quot;&gt;23 回答&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;问答详情页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1560 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

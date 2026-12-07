@@ -6,7 +6,7 @@
     <meta name="description" content="{{PAGE_DESCRIPTION}}">
     <meta name="keywords" content="{{PAGE_KEYWORDS}}">
     <title>{{PAGE_TITLE}}</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=20261117.1">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.15">
     <link rel="stylesheet" href="/assets/vendor/vditor/dist/index.css">
     <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <script>
@@ -22,7 +22,7 @@
     <div class="pc-layout">
         
         <!-- 左栏 (仅 PC 端显示) -->
-        <aside class="sidebar-left">
+        <aside class="sidebar-left"{{THEME_OPT_SHOW_SIDEBAR_USER_ATTR}}>
             <div class="sidebar-card user-card">
                 <div class="user-card-avatar">
                     <img src="assets/images/default-avatar.svg" alt="avatar" id="sidebar-avatar">
@@ -48,22 +48,22 @@
                 <button class="btn btn-primary btn-block" onclick="if(app.checkAuth() && app.user) app.goUser(app.user.username); else app.openAuthModal();">查看主页</button>
             </div>
 
-            <div class="sidebar-card nav-card">
-                <h4 class="sidebar-title">功能菜单</h4>
+            <div class="sidebar-card nav-card"{{THEME_OPT_SHOW_SIDEBAR_NAV_ATTR}}>
+                <h4 class="sidebar-title">{{THEME_OPT_SIDEBAR_TITLE}}</h4>
                 <ul class="nav-list">
-                    <li><a href="#" class="nav-link active" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>首页</span></a></li>
-                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/search');"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>发现</span></a></li>
-                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/circles');"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>圈子</span></a></li>
-                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) { location.assign(window.HUBLOG_PAGE_BASE + '/chat'); } else { app.openAuthModal(); }"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>私信</span><span class="chat-nav-badge" id="chat-unread-badge" style="display:none;">0</span></a></li>
-                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth() && app.user) app.goUser(app.user.username); else app.openAuthModal();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>我的主页</span></a></li>
-                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) { location.assign(window.HUBLOG_PAGE_BASE + '/favorites'); } else { app.openAuthModal(); }"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>我的收藏</span></a></li>
-                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) app.openNotificationModal(); else app.openAuthModal();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>通知</span><span class="chat-nav-badge" id="sidebar-notify-badge" style="display:none;">0</span></a></li>
-                    <li id="nav-admin" style="display:none;"><a href="#" class="nav-link" onclick="event.preventDefault(); app.goAdmin();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>管理后台</span></a></li>
+                    <li><a href="#" class="nav-link active" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>{{THEME_OPT_NAV_HOME}}</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/search');"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>{{THEME_OPT_NAV_DISCOVER}}</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/circles');"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>{{THEME_OPT_NAV_CIRCLE}}</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) { location.assign(window.HUBLOG_PAGE_BASE + '/chat'); } else { app.openAuthModal(); }"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>{{THEME_OPT_NAV_CHAT}}</span><span class="chat-nav-badge" id="chat-unread-badge" style="display:none;">0</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth() && app.user) app.goUser(app.user.username); else app.openAuthModal();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>{{THEME_OPT_NAV_ME}}</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) { location.assign(window.HUBLOG_PAGE_BASE + '/favorites'); } else { app.openAuthModal(); }"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>{{THEME_OPT_NAV_FAV}}</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) app.openNotificationModal(); else app.openAuthModal();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>{{THEME_OPT_NAV_NOTIFY}}</span><span class="chat-nav-badge" id="sidebar-notify-badge" style="display:none;">0</span></a></li>
+                    <li id="nav-admin" style="display:none;"><a href="#" class="nav-link" onclick="event.preventDefault(); app.goAdmin();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>{{THEME_OPT_NAV_ADMIN}}</span></a></li>
                 </ul>
             </div>
             
             <div class="sidebar-card category-card" id="sidebar-categories" style="display:none;">
-                <h4 class="sidebar-title">我的分类</h4>
+                <h4 class="sidebar-title">{{THEME_OPT_MY_CAT_TITLE}}</h4>
                 <ul class="category-list" id="category-list"></ul>
             </div>
         </aside>
@@ -75,7 +75,7 @@
             <div class="profile-header">
         <div class="cover" id="header-cover"></div>
         <div class="header-navbar">
-            <div class="title" id="header-title">woquan</div>
+            <div class="title" id="header-title">{{THEME_OPT_BRAND_NAME}}</div>
             <div class="actions">
                 <button class="btn-icon" id="btn-refresh" title="刷新">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -112,18 +112,18 @@
         </div>
 
     <!-- 发布框（PC端内联常驻显示，移动端作为模态弹窗） -->
-    <div class="modal-overlay publish-composer" id="publish-modal">
+    <div class="modal-overlay publish-composer" id="publish-modal"{{THEME_OPT_SHOW_PUBLISH_ATTR}}>
         <div class="modal-content">
             <div class="modal-header">
-                <h3>发布动态</h3>
+                <h3>{{THEME_OPT_PUBLISH_TITLE}}</h3>
                 <button class="btn-icon" onclick="app.closePublishModal()">✕</button>
             </div>
             <div class="modal-body">
-                <input type="text" class="form-input publish-title" id="publish-title" placeholder="标题（选填）" maxlength="255">
+                <input type="text" class="form-input publish-title" id="publish-title" placeholder="{{THEME_OPT_PUBLISH_TITLE_PH}}" maxlength="{{THEME_OPT_TITLE_MAX}}">
                 <select class="form-input publish-category" id="publish-category">
-                    <option value="">选择分类</option>
+                    <option value="">{{THEME_OPT_PUBLISH_CAT_PH}}</option>
                 </select>
-                <textarea class="textarea" id="publish-content" placeholder="分享新鲜事..." oninput="app.updatePostWordCount(); app.handleMentionInput()"></textarea>
+                <textarea class="textarea" id="publish-content" placeholder="{{THEME_OPT_PUBLISH_CONTENT_PH}}" oninput="app.updatePostWordCount(); app.handleMentionInput()"></textarea>
                 <!-- Vditor Markdown 编辑器容器（window.Vditor 存在时由 initVditorEditor 激活，否则降级为上方 textarea） -->
                 <div id="publish-vditor"></div>
 
@@ -152,7 +152,7 @@
 
                 <!-- 定时发布时间选择器（启用定时后显示） -->
                 <div class="schedule-time-wrapper" id="schedule-time-wrapper" style="display:none;">
-                    <span class="schedule-label">定时发布</span>
+                    <span class="schedule-label">{{THEME_OPT_PUBLISH_SCHEDULE}}</span>
                     <input type="datetime-local" id="publish-schedule-time-visible" onchange="app.onScheduleTimeChange(this.value)">
                     <button class="schedule-cancel-btn" onclick="app.toggleSchedule()" title="取消定时">✕</button>
                 </div>
@@ -218,32 +218,32 @@
                         </button>
                     </div>
                     <div class="publish-footer-right">
-                        <div class="word-count" id="publish-word-count">0 / 2000</div>
+                        <div class="word-count" id="publish-word-count">0 / {{THEME_OPT_WORD_MAX}}</div>
                         <div class="publish-btn-group">
-                            <button class="btn btn-default" onclick="app.closePublishModal()">取消</button>
-                            <button class="btn btn-primary" onclick="if(app.checkAuth()) app.publishPost()">发布</button>
+                            <button class="btn btn-default" onclick="app.closePublishModal()">{{THEME_OPT_PUBLISH_CANCEL}}</button>
+                            <button class="btn btn-primary" onclick="if(app.checkAuth()) app.publishPost()">{{THEME_OPT_PUBLISH_SUBMIT}}</button>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer" style="display:none;">
-                <button class="btn btn-default" onclick="app.closePublishModal()">取消</button>
-                <button class="btn btn-primary" onclick="if(app.checkAuth()) app.publishPost()">发布</button>
+                <button class="btn btn-default" onclick="app.closePublishModal()">{{THEME_OPT_PUBLISH_CANCEL}}</button>
+                <button class="btn btn-primary" onclick="if(app.checkAuth()) app.publishPost()">{{THEME_OPT_PUBLISH_SUBMIT}}</button>
             </div>
         </div>
     </div>
 
     <!-- 动态列表 -->
-    <div class="moments-list" id="moments-list"></div>
+    <div class="moments-list" id="moments-list">{{SSR_FEED}}</div>
 
     <!-- 加载更多 -->
-    <div class="load-more" id="load-more">加载中...</div>
+    <div class="load-more" id="load-more">{{SSR_LOADMORE}}</div>
 
     <!-- 登录注册模态框 -->
     <div class="modal-overlay" id="auth-modal">
         <div class="modal-content" style="max-width:400px;">
             <div class="modal-header">
-                <h3>欢迎来到 woquan</h3>
+                <h3>欢迎来到 {{THEME_OPT_BRAND_NAME}}</h3>
                 <button class="btn-icon" onclick="document.getElementById('auth-modal').classList.remove('active')">✕</button>
             </div>
             <div class="modal-body">
@@ -254,32 +254,32 @@
                 <div class="auth-form" id="login-form">
                     <div class="form-group">
                         <label>用户名/邮箱</label>
-                        <input type="text" class="form-input" id="login-username" placeholder="请输入用户名或邮箱">
+                        <input type="text" class="form-input" id="login-username" placeholder="{{THEME_OPT_LOGIN_USER_PH}}">
                     </div>
                     <div class="form-group">
                         <label>密码</label>
-                        <input type="password" class="form-input" id="login-password" placeholder="请输入密码">
+                        <input type="password" class="form-input" id="login-password" placeholder="{{THEME_OPT_LOGIN_PWD_PH}}">
                     </div>
                     <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="app.login()">登录</button>
                 </div>
                 <div class="auth-form" id="register-form" style="display:none;">
                     <div class="form-group">
                         <label>用户名</label>
-                        <input type="text" class="form-input" id="reg-username" placeholder="3-20位字母数字" pattern="[a-zA-Z0-9]{3,20}" title="3-20位字母或数字" onblur="app.checkRegisterField('username')">
+                        <input type="text" class="form-input" id="reg-username" placeholder="{{THEME_OPT_REG_USER_PH}}" pattern="[a-zA-Z0-9]{3,20}" maxlength="{{THEME_OPT_USER_MAX}}" title="3-20位字母或数字" onblur="app.checkRegisterField('username')">
                         <div class="field-hint" id="reg-username-hint"></div>
                     </div>
                     <div class="form-group">
                         <label>邮箱</label>
-                        <input type="email" class="form-input" id="reg-email" placeholder="请输入邮箱" onblur="app.checkRegisterField('email')">
+                        <input type="email" class="form-input" id="reg-email" placeholder="{{THEME_OPT_REG_EMAIL_PH}}" onblur="app.checkRegisterField('email')">
                         <div class="field-hint" id="reg-email-hint"></div>
                     </div>
                     <div class="form-group">
                         <label>密码</label>
-                        <input type="password" class="form-input" id="reg-password" placeholder="至少6位">
+                        <input type="password" class="form-input" id="reg-password" placeholder="{{THEME_OPT_REG_PWD_PH}}" minlength="{{THEME_OPT_REG_MIN}}">
                     </div>
                     <div class="form-group">
                         <label>确认密码</label>
-                        <input type="password" class="form-input" id="reg-password-confirm" placeholder="请再次输入密码">
+                        <input type="password" class="form-input" id="reg-password-confirm" placeholder="{{THEME_OPT_REG_CONFIRM_PH}}">
                     </div>
                     <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="app.register()">注册</button>
                 </div>
@@ -307,7 +307,7 @@
         </button>
         <input type="file" id="comment-image-upload" accept="image/*" style="display:none" onchange="app.handleCommentImage(this.files[0])">
         <div class="comment-image-preview" id="comment-image-preview"></div>
-        <input type="text" id="comment-input" placeholder="写评论...">
+        <input type="text" id="comment-input" placeholder="{{THEME_OPT_COMMENT_PLACEHOLDER}}">
         <button class="btn btn-primary" id="btn-send-comment">发送</button>
     </div>
 
@@ -383,7 +383,7 @@
             <div class="sidebar-card friends-card">
                 <h4 class="sidebar-title"><svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>友情链接</h4>
                 <ul class="friends-list" id="sidebar-friends">
-                    <li>加载中...</li>
+                    <li>{{THEME_OPT_LOADING}}</li>
                 </ul>
             </div>
             
@@ -404,13 +404,15 @@
     <!-- 结束 pc-layout -->
 
     <!-- 底部导航：仅登录后显示 -->
-    <div class="bottom-nav" id="bottom-nav"></div>
+    <div class="bottom-nav" id="bottom-nav"{{THEME_OPT_SHOW_TABBAR_ATTR}}></div>
 
     <!-- 未登录页脚：版权、执行时间、友情链接、备案号 -->
     <footer class="site-footer" id="site-footer">
         <div class="footer-friend-links" id="footer-friend-links"></div>
         <div class="footer-meta">
-            <span id="footer-copyright">&copy; 2026 woquan</span>
+            <span id="footer-copyright">&copy; 2026 {{THEME_OPT_BRAND_NAME}}</span>
+            <span class="footer-separator">·</span>
+            <span class="footer-powered"><a href="https://woquan.com.cn/" target="_blank" rel="noopener">Powered by 我圈</a></span>
             <span class="footer-separator">·</span>
             <span id="footer-execution">执行时间 0ms</span>
             <span class="footer-separator">·</span>
@@ -423,6 +425,6 @@
 <script src="/assets/vendor/vditor/dist/index.min.js"></script>
 <script src="/assets/vendor/markdown/marked.umd.js"></script>
 <script src="/assets/vendor/markdown/purify.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261117.1"></script>
+<script type="module" src="assets/js/app.js?v=20261129.15"></script>
 </body>
 </html>

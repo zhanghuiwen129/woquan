@@ -42,7 +42,7 @@ export async function publishPost(app) {
         app.showToast('请填写标题');
         return;
     }
-    const maxLength = cfg.post_max_length || 2000;
+    const maxLength = app.themeNumber('word_max', cfg.post_max_length || 2000);
     if (getTextLength(content) > maxLength) {
         app.showToast(`内容不能超过 ${maxLength} 字`);
         return;

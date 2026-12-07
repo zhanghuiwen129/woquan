@@ -1,0 +1,215 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1480px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1480&quot; style=&quot;width:1440px;height:1480px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p6-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/4e46428e89084e9aab3115c62327241a~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696075&amp;amp;x-signature=eVh%2BRc10G4INTTPFpb0db7UIIcs%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;付费问答 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1480px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1480px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-links a.active { color: #1e3a6e; font-weight: 700; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.search-box { width: 220px; height: 38px; border: 1px solid #dbe3ec; border-radius: 19px; display: flex; align-items: center; padding: 0 16px; color: #9aa5b1; font-size: 14px; background: #f7f9fc; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.page-head { padding: 32px 64px 0; display: flex; align-items: flex-end; justify-content: space-between; }
+.page-title { font-size: 30px; font-weight: 700; color: #14264a; margin-bottom: 10px; }
+.page-sub { font-size: 15px; color: #6b7280; }
+.btn-ask { height: 46px; padding: 0 26px; border-radius: 23px; background: #f5a623; color: #1f2937; font-size: 16px; font-weight: 700; border: none; }
+
+.main { display: flex; gap: 24px; padding: 28px 64px 0; }
+.content { width: 940px; }
+.sidebar { width: 308px; display: flex; flex-direction: column; gap: 24px; }
+
+.tabs { display: flex; gap: 24px; margin-bottom: 20px; border-bottom: 1px solid #e8edf3; }
+.tab { font-size: 15px; color: #6b7280; padding-bottom: 14px; }
+.tab.active { color: #1e3a6e; font-weight: 700; border-bottom: 2px solid #1e3a6e; }
+
+.qa-list { display: flex; flex-direction: column; gap: 16px; }
+.qa-item { background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 24px; }
+.qa-top { display: flex; gap: 14px; margin-bottom: 14px; }
+.q-avatar { width: 40px; height: 40px; border-radius: 50%; background: #2c528f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.q-main { flex: 1; }
+.q-title { font-size: 17px; font-weight: 700; color: #1f2937; line-height: 1.5; margin-bottom: 10px; }
+.q-tags { display: flex; gap: 10px; }
+.tag { font-size: 12px; color: #1e3a6e; background: #eef3fb; border-radius: 10px; padding: 4px 10px; }
+.q-foot { display: flex; align-items: center; gap: 20px; font-size: 13px; color: #6b7280; margin-left: 54px; }
+.status { font-size: 12px; border-radius: 10px; padding: 4px 10px; }
+.status.open { color: #16a34a; background: #ecfdf3; }
+.status.solved { color: #1e3a6e; background: #eef3fb; }
+.status.closed { color: #9aa5b1; background: #f2f4f7; }
+.reward { margin-left: auto; font-size: 15px; font-weight: 700; color: #f5a623; }
+
+.side-card { background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 22px; }
+.side-title { font-size: 17px; font-weight: 700; color: #14264a; margin-bottom: 16px; }
+.hot-q { padding: 12px 0; border-top: 1px solid #f0f3f7; }
+.hot-q:first-of-type { border-top: none; }
+.hot-title { font-size: 14px; color: #1f2937; line-height: 1.6; }
+.hot-meta { font-size: 12px; color: #6b7280; margin-top: 6px; }
+
+.guide-card { background: linear-gradient(160deg, #1e3a6e, #2c528f); color: #fff; border: none; }
+.guide-card .side-title { color: #fff; }
+.guide-card p { font-size: 13px; color: #dbe7f7; line-height: 1.8; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1480px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1480px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot; class=&quot;active&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;div class=&quot;search-box&quot;&gt;搜索问题或标签&lt;/div&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;page-head&quot;&gt;
+    &lt;div&gt;
+      &lt;div class=&quot;page-title&quot;&gt;付费问答&lt;/div&gt;
+      &lt;div class=&quot;page-sub&quot;&gt;提出具体问题，答主接单解答；采纳后可继续付费追问，经验长期沉淀。&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;button class=&quot;btn-ask&quot;&gt;＋ 发起提问&lt;/button&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;div class=&quot;content&quot;&gt;
+      &lt;div class=&quot;tabs&quot;&gt;
+        &lt;div class=&quot;tab active&quot;&gt;全部问题&lt;/div&gt;
+        &lt;div class=&quot;tab&quot;&gt;待回答&lt;/div&gt;
+        &lt;div class=&quot;tab&quot;&gt;已采纳&lt;/div&gt;
+        &lt;div class=&quot;tab&quot;&gt;已关闭&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;qa-list&quot;&gt;
+        &lt;div class=&quot;qa-item&quot;&gt;
+          &lt;div class=&quot;qa-top&quot;&gt;
+            &lt;div class=&quot;q-avatar&quot;&gt;问&lt;/div&gt;
+            &lt;div class=&quot;q-main&quot;&gt;
+              &lt;div class=&quot;q-title&quot;&gt;如何从零搭建个人知识付费体系？先做内容还是先找用户？&lt;/div&gt;
+              &lt;div class=&quot;q-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;知识变现&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;个人品牌&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;q-foot&quot;&gt;
+            &lt;span class=&quot;status open&quot;&gt;待回答&lt;/span&gt;&lt;span&gt;12 个回答&lt;/span&gt;&lt;span&gt;3 天前&lt;/span&gt;
+            &lt;span class=&quot;reward&quot;&gt;悬赏 ¥19.9&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;qa-item&quot;&gt;
+          &lt;div class=&quot;qa-top&quot;&gt;
+            &lt;div class=&quot;q-avatar&quot;&gt;问&lt;/div&gt;
+            &lt;div class=&quot;q-main&quot;&gt;
+              &lt;div class=&quot;q-title&quot;&gt;新手做专栏，先写系列文章还是先攒粉丝？两者如何平衡？&lt;/div&gt;
+              &lt;div class=&quot;q-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;专栏运营&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;写作&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;q-foot&quot;&gt;
+            &lt;span class=&quot;status solved&quot;&gt;已采纳&lt;/span&gt;&lt;span&gt;8 个回答&lt;/span&gt;&lt;span&gt;1 周前&lt;/span&gt;
+            &lt;span class=&quot;reward&quot;&gt;悬赏 ¥9.9&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;qa-item&quot;&gt;
+          &lt;div class=&quot;qa-top&quot;&gt;
+            &lt;div class=&quot;q-avatar&quot;&gt;问&lt;/div&gt;
+            &lt;div class=&quot;q-main&quot;&gt;
+              &lt;div class=&quot;q-title&quot;&gt;一对一咨询服务应该如何定价和交付？按次还是按时长？&lt;/div&gt;
+              &lt;div class=&quot;q-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;咨询变现&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;定价&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;q-foot&quot;&gt;
+            &lt;span class=&quot;status solved&quot;&gt;已采纳&lt;/span&gt;&lt;span&gt;6 个回答&lt;/span&gt;&lt;span&gt;2 周前&lt;/span&gt;
+            &lt;span class=&quot;reward&quot;&gt;悬赏 ¥15.0&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;qa-item&quot;&gt;
+          &lt;div class=&quot;qa-top&quot;&gt;
+            &lt;div class=&quot;q-avatar&quot;&gt;问&lt;/div&gt;
+            &lt;div class=&quot;q-main&quot;&gt;
+              &lt;div class=&quot;q-title&quot;&gt;专栏文章写多长合适？连载节奏多久更新一次比较合理？&lt;/div&gt;
+              &lt;div class=&quot;q-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;专栏运营&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;更新节奏&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;q-foot&quot;&gt;
+            &lt;span class=&quot;status closed&quot;&gt;已关闭&lt;/span&gt;&lt;span&gt;5 个回答&lt;/span&gt;&lt;span&gt;1 个月前&lt;/span&gt;
+            &lt;span class=&quot;reward&quot;&gt;悬赏 ¥6.6&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;qa-item&quot;&gt;
+          &lt;div class=&quot;qa-top&quot;&gt;
+            &lt;div class=&quot;q-avatar&quot;&gt;问&lt;/div&gt;
+            &lt;div class=&quot;q-main&quot;&gt;
+              &lt;div class=&quot;q-title&quot;&gt;付费内容被搬运泄露，有哪些可行的应对和预防方式？&lt;/div&gt;
+              &lt;div class=&quot;q-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;版权保护&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;风险防控&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;q-foot&quot;&gt;
+            &lt;span class=&quot;status open&quot;&gt;待回答&lt;/span&gt;&lt;span&gt;3 个回答&lt;/span&gt;&lt;span&gt;5 小时前&lt;/span&gt;
+            &lt;span class=&quot;reward&quot;&gt;悬赏 ¥12.0&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;sidebar&quot;&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;热门问题&lt;/div&gt;
+        &lt;div class=&quot;hot-q&quot;&gt;&lt;div class=&quot;hot-title&quot;&gt;知识付费选题如何判断是否有需求？&lt;/div&gt;&lt;div class=&quot;hot-meta&quot;&gt;23 回答 · 热门&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;hot-q&quot;&gt;&lt;div class=&quot;hot-title&quot;&gt;个人专栏要不要开通会员免费看？&lt;/div&gt;&lt;div class=&quot;hot-meta&quot;&gt;17 回答 · 热门&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;hot-q&quot;&gt;&lt;div class=&quot;hot-title&quot;&gt;咨询前如何收集客户背景信息？&lt;/div&gt;&lt;div class=&quot;hot-meta&quot;&gt;11 回答 · 热门&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;side-card guide-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;提问指南&lt;/div&gt;
+        &lt;p&gt;描述具体背景、已尝试的方法和期待的结果；问题越具体，答主越容易给出可落地的建议。悬赏金额越高，接单响应通常越快。&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;问答列表页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1480 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

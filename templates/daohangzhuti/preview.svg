@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300" role="img" aria-label="简洁导航站主题预览">
+  <defs>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eff6ff"/>
+      <stop offset="1" stop-color="#f8fafc"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="300" fill="#f6f7f9"/>
+  <rect width="480" height="42" fill="#fff"/>
+  <circle cx="27" cy="21" r="10" fill="#2563eb"/>
+  <path d="m30 16-3 6-5 3 3-6 5-3Z" fill="#fff"/>
+  <rect x="44" y="16" width="66" height="10" rx="5" fill="#1f2329"/>
+  <rect x="348" y="17" width="38" height="7" rx="3.5" fill="#9ca3af"/>
+  <rect x="398" y="17" width="38" height="7" rx="3.5" fill="#9ca3af"/>
+  <rect x="0" y="42" width="480" height="84" fill="url(#hero)"/>
+  <text x="240" y="66" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif" font-size="16" font-weight="700" fill="#1f2329">发现好用的工具与网站</text>
+  <text x="240" y="82" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif" font-size="7" fill="#6b7280">128 tools · 12 categories · updated weekly</text>
+  <rect x="128" y="92" width="224" height="24" rx="8" fill="#fff" stroke="#dbe2ea"/>
+  <circle cx="142" cy="104" r="4" fill="none" stroke="#9ca3af"/>
+  <rect x="152" y="101" width="104" height="6" rx="3" fill="#d1d5db"/>
+  <rect x="316" y="96" width="30" height="16" rx="5" fill="#2563eb"/>
+  <rect x="32" y="134" width="416" height="42" rx="8" fill="#fff" stroke="#e5e7eb"/>
+  <rect x="43" y="144" width="23" height="23" rx="6" fill="#dbeafe"/>
+  <text x="54.5" y="159" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#2563eb">A</text>
+  <rect x="76" y="143" width="58" height="7" rx="3.5" fill="#1f2329"/>
+  <rect x="139" y="144" width="25" height="6" rx="3" fill="#dcfce7"/>
+  <rect x="76" y="155" width="205" height="5" rx="2.5" fill="#d1d5db"/>
+  <rect x="76" y="164" width="146" height="4" rx="2" fill="#e5e7eb"/>
+  <rect x="407" y="147" width="30" height="15" rx="5" fill="#fff" stroke="#bfdbfe"/>
+  <text x="422" y="157" text-anchor="middle" font-family="sans-serif" font-size="7" fill="#2563eb">Open</text>
+  <rect x="32" y="180" width="416" height="42" rx="8" fill="#fff" stroke="#e5e7eb"/>
+  <rect x="43" y="190" width="23" height="23" rx="6" fill="#ede9fe"/>
+  <text x="54.5" y="205" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#7c3aed">B</text>
+  <rect x="76" y="189" width="68" height="7" rx="3.5" fill="#1f2329"/>
+  <rect x="76" y="201" width="224" height="5" rx="2.5" fill="#d1d5db"/>
+  <rect x="76" y="210" width="164" height="4" rx="2" fill="#e5e7eb"/>
+  <rect x="32" y="230" width="128" height="26" rx="8" fill="#fff" stroke="#e5e7eb"/>
+  <text x="45" y="247" font-family="sans-serif" font-size="10" fill="#1f2329">🤖 AI 工具</text>
+  <text x="145" y="247" text-anchor="end" font-family="sans-serif" font-size="8" fill="#6b7280">42</text>
+  <rect x="168" y="230" width="128" height="26" rx="8" fill="#fff" stroke="#e5e7eb"/>
+  <text x="181" y="247" font-family="sans-serif" font-size="10" fill="#1f2329">🎣 钓鱼</text>
+  <text x="281" y="247" text-anchor="end" font-family="sans-serif" font-size="8" fill="#6b7280">18</text>
+  <rect x="304" y="230" width="144" height="26" rx="8" fill="#fff" stroke="#e5e7eb"/>
+  <text x="317" y="247" font-family="sans-serif" font-size="10" fill="#1f2329">🎨 设计资源</text>
+  <text x="433" y="247" text-anchor="end" font-family="sans-serif" font-size="8" fill="#6b7280">27</text>
+  <rect x="366" y="7" width="102" height="27" rx="13.5" fill="#e0eaff"/>
+  <text x="417" y="24" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif" font-size="10" font-weight="600" fill="#2563eb">简洁导航站</text>
+</svg>

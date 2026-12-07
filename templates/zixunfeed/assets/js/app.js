@@ -26,8 +26,20 @@ const app = {
     token: localStorage.getItem('hublog_token'),
     user: null, authed: null, csrfToken: '', siteConfig: null,
     page: 1, loading: false, hasMore: true, currentChannel: 'all',
-    // 主题外观选项（后台「主题外观」设置），由 applyThemeOptions 填充，供 feed 构建时判断显隐
-    opt: { showHero: true, showFlash: true, showSidebar: true, brandName: 'woquan' },
+    // 主题外观选项（后台「主题外观」设置），由 applyThemeOptions 填充。
+    // 文本类初始值一律留空：只有 opts 明确给出值才写 DOM，绝不拿默认值覆盖服务端直出的文案。
+    opt: {
+        showHero: true, showFlash: true, showSidebar: true,
+        showChannels: true, showRankMore: true, showTabbar: true,
+        brandName: '', siteName: '',
+        searchPlaceholder: '', loginBtn: '', loadMore: '', noMore: '',
+        flashLabel: '', rankTitle: '', rankMore: '', topicTitle: '', authorTitle: '',
+        channelAll: '', channelRecommend: '', channelHot: '',
+        tabHome: '', tabVideo: '', tabMessages: '', tabMe: '',
+        rankingTitle: '', rankingRise: '', searchEmpty: '', postEmpty: '', feedEmpty: '',
+        footerText: '', icpText: '',
+        heroSlides: 3, flashItems: 6, feedLimit: 10,
+    },
 
     request(url, opts = {}) { return api.request(this, url, opts); },
     fetchCsrf() { return api.fetchCsrf(this); },
@@ -74,8 +86,35 @@ const SHELL_NAMES = {
     messages: '消息中心', 'reset-password': '重置密码', wallet: '钱包', points: '积分',
 };
 
+/** 只取非空选项值：空值表示「沿用服务端直出的文案」，绝不用写死默认值覆盖 */
+function optText(opts, key) {
+    const v = opts && opts[key];
+    if (typeof v !== 'string' && typeof v !== 'number') return '';
+    const s = String(v).trim();
+    return s !== '' ? s : '';
+}
+
+/** 数字选项：限定范围，非法值回落到当前写死值 */
+function optInt(opts, key, fallback, min, max) {
+    const n = parseInt(opts && opts[key], 10);
+    return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+}
+
+function setTextIf(el, value) { if (el && value) el.textContent = value; }
+function setPlaceholderIf(el, value) { if (el && value) el.setAttribute('placeholder', value); }
+
+/** 底部 Tab 的按钮里既有 SVG 又有文字，只改最后一个文本节点，保留图标 */
+function setTabLabel(tab, value) {
+    if (!value) return;
+    const el = document.querySelector('#tabbar .tabbar-item[data-tab="' + tab + '"]');
+    if (!el) return;
+    const texts = Array.from(el.childNodes).filter(n => n.nodeType === 3 && n.nodeValue.trim());
+    if (texts.length) texts[texts.length - 1].nodeValue = value;
+    else el.appendChild(document.createTextNode(value));
+}
+
 /**
- * 应用后台「主题外观」选项：配色 / 暗黑 / 品牌名 / 显隐开关。
+ * 应用后台「主题外观」选项：配色 / 暗黑 / 品牌名 / 显隐开关 / 文案 / 数量。
  * 选项来自 index.php 首屏内联的 window.__THEME_OPTIONS__（优先，无闪变），
  * 兜底 app.siteConfig.theme_options（异步 /site/config 返回）。
  */
@@ -108,10 +147,50 @@ function applyThemeOptions(app) {
         showHero: opts.show_hero !== false,
         showFlash: opts.show_flash !== false,
         showSidebar: opts.show_sidebar !== false,
+        showChannels: opts.show_channels !== false,
+        showRankMore: opts.show_rank_more !== false,
+        showTabbar: opts.show_tabbar !== false,
         brandName: utils.resolveBrandName(opts, app.siteConfig),
+        siteName: optText(opts, 'site_name'),
+        searchPlaceholder: optText(opts, 'search_placeholder'),
+        loginBtn: optText(opts, 'login_btn'),
+        loadMore: optText(opts, 'load_more'),
+        noMore: optText(opts, 'no_more'),
+        flashLabel: optText(opts, 'flash_label'),
+        rankTitle: optText(opts, 'rank_title'),
+        rankMore: optText(opts, 'rank_more'),
+        topicTitle: optText(opts, 'topic_title'),
+        authorTitle: optText(opts, 'author_title'),
+        channelAll: optText(opts, 'channel_all'),
+        channelRecommend: optText(opts, 'channel_recommend'),
+        channelHot: optText(opts, 'channel_hot'),
+        tabHome: optText(opts, 'tab_home'),
+        tabVideo: optText(opts, 'tab_video'),
+        tabMessages: optText(opts, 'tab_messages'),
+        tabMe: optText(opts, 'tab_me'),
+        rankingTitle: optText(opts, 'ranking_title'),
+        rankingRise: optText(opts, 'ranking_rise'),
+        searchEmpty: optText(opts, 'search_empty'),
+        postEmpty: optText(opts, 'post_empty'),
+        feedEmpty: optText(opts, 'feed_empty'),
+        footerText: optText(opts, 'footer_text'),
+        icpText: optText(opts, 'icp_text'),
+        heroSlides: optInt(opts, 'hero_slides', 3, 1, 10),
+        flashItems: optInt(opts, 'flash_items', 6, 1, 20),
+        feedLimit: optInt(opts, 'feed_limit', 10, 1, 100),
     };
 
-    utils.applyBrandNameToDOM(app.opt.brandName);
+    // 品牌名是 resolveBrandName 的唯一兜底出口；其余文本只在选项非空时同步，
+    // 服务端已把同一份选项直出到模板，客户端不做「默认值覆盖」。
+    if (app.opt.brandName) utils.applyBrandNameToDOM(app.opt.brandName);
+    setPlaceholderIf(document.getElementById('searchInput'), app.opt.searchPlaceholder);
+    setPlaceholderIf(document.getElementById('heroSearchInput'), app.opt.searchPlaceholder);
+    setTextIf(document.getElementById('loginBtn'), app.opt.loginBtn);
+    setTextIf(document.getElementById('rankMore'), app.opt.rankMore);
+    setTabLabel('home', app.opt.tabHome);
+    setTabLabel('video', app.opt.tabVideo);
+    setTabLabel('messages', app.opt.tabMessages);
+    setTabLabel('me', app.opt.tabMe);
 
     // 详情页右栏（热门阅读 / 相关推荐）随「侧边栏」开关隐藏
     if (!app.opt.showSidebar) {

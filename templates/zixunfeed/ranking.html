@@ -21,14 +21,14 @@
     <div class="topbar-inner">
         <a class="logo" href="/" data-home>
             <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 20C8 14 12 10 20 5"/><circle cx="6" cy="18" r="1.6" fill="#fff" stroke="none"/></svg></span>
-            <span id="brandName">woquan</span>
+            <span id="brandName">{{THEME_OPT_BRAND_NAME}}</span>
         </a>
         <label class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             <input type="text" id="searchInput" placeholder="搜索热榜内容">
         </label>
         <div class="topbar-right">
-            <button class="btn-login" id="loginBtn">登录</button>
+            <button class="btn-login" id="loginBtn">{{THEME_OPT_LOGIN_BTN}}</button>
             <span class="topbar-avatar" id="topbarAvatar" style="display:none"><img alt=""></span>
         </div>
     </div>
@@ -54,7 +54,7 @@
 
     <aside class="aside">
         <section class="panel">
-            <div class="panel-title">24 小时飙升</div>
+            <div class="panel-title">{{THEME_OPT_RANKING_RISE}}</div>
             <div class="rise-list" id="riseList">{{SSR_SIDE}}</div>
         </section>
         <section class="panel">

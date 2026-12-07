@@ -136,7 +136,7 @@
 
                     <div style="border-top:1px solid var(--border);margin:20px 0;"></div>
                     <h3 style="font-size:16px;margin:0 0 6px;">在线充值配置（微信 / 支付宝官方支付）</h3>
-                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">私钥属敏感信息，仅在此后台读写，不会下发到 App / 网站前端。</p>
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">私钥属敏感信息，仅在此后台读写，不会下发到 App / 网站前端。这里配置一次，<b style="color:var(--text,#333);">网页版（扫码支付）和 App 版（微信/支付宝支付）通用</b>，无需分别配置。带 <span style="color:#d4380d;">*</span> 的字段用于支付回调验签/解密，缺一项会导致用户付款后余额不到账。</p>
                     <div class="form-group">
                         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;">
                             <label><input type="checkbox" id="setting-pay_enabled"> 开启在线充值</label>
@@ -158,7 +158,7 @@
                             <label style="flex:1;min-width:200px;">商户 API 证书序列号
                                 <input type="text" class="form-input" id="setting-wxpay_serial_no">
                             </label>
-                            <label style="flex:1;min-width:200px;">APIv3 密钥（32 位，解密回调用）
+                            <label style="flex:1;min-width:200px;">APIv3 密钥 <span style="color:#d4380d;">*</span>（32 位，解密回调用）
                                 <input type="text" class="form-input" id="setting-wxpay_api_v3_key">
                             </label>
                         </div>
@@ -177,11 +177,12 @@
                         <label style="display:block;margin-top:8px;">支付宝应用私钥（PKCS8）
                             <textarea class="form-input" id="setting-alipay_private_key" rows="4" placeholder="-----BEGIN PRIVATE KEY-----  ..."></textarea>
                         </label>
-                        <label style="display:block;margin-top:8px;">支付宝公钥（验回调用）
+                        <label style="display:block;margin-top:8px;">支付宝公钥 <span style="color:#d4380d;">*</span>（验回调用）
                             <textarea class="form-input" id="setting-alipay_public_key" rows="4" placeholder="-----BEGIN PUBLIC KEY-----  ..."></textarea>
                         </label>
-                        <p style="font-size:12px;color:var(--text-muted,#888);margin-top:6px;">
-                            回调地址固定为 <code>/api/pay/notify/wxpay</code> 与 <code>/api/pay/notify/alipay</code>，需分别配到微信商户平台与支付宝开放平台。任一项没填，该渠道在 App 端就不会出现。
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin-top:6px;line-height:1.7;">
+                            回调地址固定为 <code>/api/pay/notify/wxpay</code> 与 <code>/api/pay/notify/alipay</code>，需分别配到微信商户平台与支付宝开放平台。</br>
+                            密钥填全并开启后：App 端走官方 App 支付、网页版走 Native 扫码 / 当面付，<b>同一套密钥两端通用</b>。任一项缺失，该渠道在网页端与 App 端都不会出现，避免付款后不到账。
                         </p>
                     </div>
                     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">

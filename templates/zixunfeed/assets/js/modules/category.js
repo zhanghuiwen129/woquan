@@ -43,7 +43,7 @@ function fillHead(app, cat) {
     const desc = document.getElementById('chanDesc');
     const stats = document.getElementById('chanStats');
     const cover = document.getElementById('chanCover');
-    if (name) name.textContent = cat ? cat.name : '全部资讯';
+    if (name) name.textContent = cat ? cat.name : ((app.opt && app.opt.channelAll) || '全部资讯');
     if (desc) desc.textContent = cat && cat.description ? cat.description : '聚合该频道下的全部内容';
     const baseStats = cat ? `<b>${cat.post_count || '—'}</b> 篇文章` : '实时聚合全站资讯';
     if (stats) stats.innerHTML = baseStats;
@@ -124,7 +124,7 @@ export async function loadFeed(app, append = false) {
     const loadMore = document.getElementById('load-more');
     if (loadMore) loadMore.innerHTML = '<span class="load-more">加载中…</span>';
     try {
-        let url = `/posts/timeline?page=${app._catPage}&limit=10`;
+        let url = `/posts/timeline?page=${app._catPage}&limit=${(app.opt && app.opt.feedLimit) || 10}`;
         if (app._catId) url += `&category_id=${app._catId}`;
         if (app._catSub) url += `&category_id=${app._catSub}`;
         if (app._catSort === 'hot') url += '&sort=hot';
@@ -136,14 +136,16 @@ export async function loadFeed(app, append = false) {
         const feedEl = document.getElementById('feed');
         if (!append && feedEl) {
             feedEl.innerHTML = '';
-            if (!list.length) feedEl.innerHTML = '<div class="empty-state">该频道暂无内容，先看看其他频道吧</div>';
+            if (!list.length) feedEl.innerHTML = '<div class="empty-state">' + app.escapeHtml((app.opt && app.opt.feedEmpty) || '该频道暂无内容，先看看其他频道吧') + '</div>';
         }
         if (feedEl) list.forEach(p => feedEl.appendChild(feed.renderCard(app, p)));
         if (!append) feed.buildSidebar(app, list);
         app._catHasMore = data && data.pagination ? (data.pagination.page < data.pagination.pages) : false;
         if (app._catHasMore) app._catPage++;
         if (loadMore) {
-            loadMore.innerHTML = app._catHasMore ? '上滑加载更多' : '没有更多内容了';
+            loadMore.innerHTML = app._catHasMore
+                ? app.escapeHtml((app.opt && app.opt.loadMore) || '上滑加载更多')
+                : app.escapeHtml((app.opt && app.opt.noMore) || '没有更多内容了');
             loadMore.classList.toggle('no-more', !app._catHasMore);
         }
     } catch (e) {

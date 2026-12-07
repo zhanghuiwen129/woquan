@@ -1,0 +1,197 @@
+/* ============================================================================
+ * woquan 全站移动端布局修复  mobile-fix.css
+ * 适用：daohangzhuti 主题所有 .html 模板，移动端（≤720px）
+ * 目标：① 消除横向溢出 ② 修正元素重叠 ③ 保证字号与触摸目标
+ *       ④ 收敛大片留白 ⑤ 刘海屏/底部导航安全区
+ * 引入：所有模板 </head> 前 <link rel="stylesheet" href="assets/css/mobile-fix.css">
+ * 说明：本文件只加移动端规则，且全部在 @media 内，不影响 PC 端。
+ * ========================================================================== */
+
+/* ---------- 1. 根容器：杜绝全站横向滚动 ---------- */
+@media (max-width: 720px) {
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* 所有块级容器不得超出视口宽度（box-sizing 已在 style.css 全局 border-box） */
+  .app-container,
+  .nav-shell,
+  .nav-home.app-container,
+  .main-content,
+  .pc-layout,
+  .nav-page,
+  .nav-page--detail,
+  section, article, header, footer, main {
+    max-width: 100% !important;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* 图片/视频/表格不撑破容器 */
+  img, video, canvas, svg, table, pre, iframe {
+    max-width: 100%;
+  }
+  img, video { height: auto; }
+  pre, table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* 长文本（URL、英文、占位符）强制换行，不再顶破卡片 */
+  h1, h2, h3, h4, h5, h6, p, span, div, a, li, td, th, dd, dt {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* ---------- 2. 顶部导航：品牌名与操作区不溢出、不重叠 ---------- */
+  .nav-topbar,
+  .topbar,
+  .app-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px !important;
+    min-height: 48px;
+  }
+  .nav-topbar .actions,
+  .topbar .actions {
+    margin-left: auto;
+    gap: 6px;
+  }
+  /* 品牌/标题区允许收缩，避免长名字把按钮挤出屏幕 */
+  .nav-topbar .brand,
+  .nav-topbar .logo,
+  .topbar .brand,
+  .topbar h1,
+  .app-header h1 {
+    min-width: 0;
+    max-width: 60vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px !important;
+  }
+  /* 顶栏按钮最小触摸目标 */
+  .nav-topbar button,
+  .topbar button,
+  .app-header button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* ---------- 3. Hero / 标题区：字号自适应，标题不再溢出 ---------- */
+  .nav-hero h1,
+  .dyn-title,
+  .hero-title,
+  .dyn-home h1 {
+    font-size: clamp(20px, 6vw, 28px) !important;
+    line-height: 1.3 !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+  }
+  .nav-hero,
+  .dyn-core {
+    padding: 20px 14px 14px !important;
+  }
+  .dyn-title-1, .dyn-title-2 { display: inline; }
+
+  /* ---------- 4. 搜索框/筛选条：不再超出卡片 ---------- */
+  .search-bar,
+  .nav-search,
+  .search-box,
+  .nav-tabs,
+  .nav-filters {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  input[type="search"],
+  input[type="text"],
+  .search-bar input {
+    max-width: 100%;
+    font-size: 16px; /* iOS 聚焦时不缩放 */
+  }
+
+  /* ---------- 5. 内容卡片：统一内边距，收敛过宽留白 ---------- */
+  .nav-page-section,
+  .nav-feed-section,
+  .nav-categories,
+  .card,
+  .section,
+  .nav-detail,
+  .nav-paywall {
+    padding: 14px 12px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  .nav-fact, .nav-fact:nth-child(odd) { padding: 14px 16px !important; }
+
+  /* 条目行：图标固定、文字收缩，长标题省略号 */
+  .nav-row,
+  .nav-row__main,
+  .nav-row__body {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .nav-row__title,
+  .nav-row__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-row__desc {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ---------- 6. 底部导航：安全区 + 防遮挡 ---------- */
+  .bottom-nav,
+  .tabbar,
+  .footer-nav {
+    padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+    max-width: 100%;
+  }
+  /* 有底部导航时，主内容预留空间，最后一条不被遮住 */
+  body.has-bottom-nav .app-container,
+  .home-page,
+  .user-page,
+  .messages-page {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* ---------- 7. 字号下限：正文不再过小 ---------- */
+  body, .app-container { font-size: 14px; }
+  .nav-row__desc, .nav-fact p, .nav-profile__bio { font-size: 13px !important; }
+  .nav-section-head h2, .nav-page-section h2 { font-size: 16px !important; }
+
+  /* ---------- 8. 星空背景修复：容器不溢出、切换器不遮挡 ---------- */
+  .wq-sky { max-width: 100%; overflow: hidden; }
+  .wq-sky-switcher {
+    max-width: calc(100vw - 20px);
+    flex-wrap: wrap;
+    right: 10px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* ---------- 9. 超窄屏（≤360px）兜底 ---------- */
+@media (max-width: 360px) {
+  .nav-topbar, .topbar { padding: 6px 8px !important; gap: 6px; }
+  .nav-topbar .brand, .topbar h1 { max-width: 50vw; font-size: 15px !important; }
+  .nav-hero h1, .dyn-title { font-size: 18px !important; }
+  .nav-page-section, .nav-feed-section, .nav-categories { padding: 10px 8px !important; }
+  .nav-detail__cta { width: 100% !important; margin-left: 0 !important; }
+}
+
+/* ---------- 10. 减少动态效果：关闭动画 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .nav-hero, .dyn-core, .card { animation: none !important; transition: none !important; }
+}

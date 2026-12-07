@@ -32,7 +32,7 @@ if (!class_exists(SsrRenderer::class, false)) {
          * 渲染器版本：改动渲染逻辑后手动 +1，缓存键随之变化，旧结果自然过期
          * （否则改了版式但缓存里还是旧 HTML，首屏会闪一下旧样式）
          */
-        private const VERSION = '20261115.5';
+        private const VERSION = '20261129.15';
 
         /** 页面前缀（伪静态关闭时为 /index.php，首页为空串） */
         private string $pageBase = '';
@@ -82,8 +82,13 @@ if (!class_exists(SsrRenderer::class, false)) {
 
             // 渲染结果按路由缓存 60 秒：爬虫高频访问不致把 DB 打穿，
             // 新内容最迟 60 秒后进入 SSR 首屏（JS 接管后始终是最新数据）。
+            // 选项指纹：后台改了 hero_slides / flash_items / feed_limit / 各类文案后，
+            // 即使 timeline/popular 命名空间版本未变也必须重渲染，否则首屏继续吐旧片段。
+            $optsJson = json_encode($this->opts, JSON_UNESCAPED_UNICODE);
+            $optsFingerprint = md5(is_string($optsJson) ? $optsJson : '');
             $cacheKey = 'ssr_zixunfeed_v' . self::VERSION . '_'
                 . md5($route['name'] . '|' . $route['key'])
+                . '_o' . $optsFingerprint
                 . '_t' . Cache::nsVersion('timeline')
                 . '_p' . Cache::nsVersion('popular');
 
@@ -104,7 +109,8 @@ if (!class_exists(SsrRenderer::class, false)) {
         private function matchRoute(string $path, array $query): ?array
         {
             $path = '/' . trim($path, '/');
-            if ($path === '/' ) {
+            // 首页别名归一化：/index、/index.php（含尾部斜杠）与 / 等价
+            if ($path === '/index' || $path === '/index.php') {
                 $path = '/';
             }
 
@@ -168,10 +174,11 @@ if (!class_exists(SsrRenderer::class, false)) {
                  WHERE p.status = 1 AND p.visibility = 'public'
                  ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC
                  LIMIT ?",
-                [10]
+                [$this->optInt('feed_limit', 10)]
             ));
 
-            // 轮播：取前 3 条有封面的动态（与前端 buildHero 规则一致）
+            // 轮播：取前 N 条有封面的动态（与前端 buildHero 规则一致）
+            $heroSlides = $this->optInt('hero_slides', 3, 1, 10);
             $slides = [];
             $heroIds = [];
             foreach ($list as $post) {
@@ -181,7 +188,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                 }
                 $slides[] = ['post' => $post, 'cover' => $cover];
                 $heroIds[(int)$post['id']] = true;
-                if (count($slides) >= 3) {
+                if (count($slides) >= $heroSlides) {
                     break;
                 }
             }
@@ -249,7 +256,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                  WHERE p.status = 1 AND p.visibility = 'public' AND p.category_id IN ({$ph})
                  ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC
                  LIMIT ?",
-                array_merge($catIds, [10])
+                array_merge($catIds, [$this->optInt('feed_limit', 10)])
             );
             $list = $this->loadPosts($ids);
 
@@ -289,7 +296,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                      WHERE pt.tag = ? AND p.status = 1 AND p.visibility = 'public'
                      ORDER BY pt.post_id DESC
                      LIMIT ?",
-                    [$topic, 10]
+                    [$topic, $this->optInt('feed_limit', 10)]
                 );
             } else {
                 // 旧数据 hashtag 未迁移时回退正文模糊匹配（与接口一致）
@@ -299,7 +306,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                      WHERE p.status = 1 AND p.visibility = 'public' AND p.content LIKE ?
                      ORDER BY p.id DESC
                      LIMIT ?",
-                    [$pattern, 10]
+                    [$pattern, $this->optInt('feed_limit', 10)]
                 );
             }
 
@@ -419,7 +426,7 @@ if (!class_exists(SsrRenderer::class, false)) {
         /** 搜索结果页 /search?q= */
         private function renderSearch(string $q): array
         {
-            $ids = $this->searchIds($q, 10);
+            $ids = $this->searchIds($q, $this->optInt('feed_limit', 10));
             $list = $this->loadPosts($ids);
 
             $cards = '';
@@ -862,8 +869,10 @@ if (!class_exists(SsrRenderer::class, false)) {
         private function renderChannels(): string
         {
             $home = $this->baseUrl !== '' ? $this->baseUrl . '/' : '/';
-            $html = '<a class="channel-tab active" data-channel="all" href="' . $this->href($home) . '">推荐</a>'
-                . '<a class="channel-tab" data-channel="hot" href="' . $this->href($home) . '">热点</a>';
+            $recommend = $this->esc($this->optText('channel_recommend', '推荐'));
+            $hot = $this->esc($this->optText('channel_hot', '热点'));
+            $html = '<a class="channel-tab active" data-channel="all" href="' . $this->href($home) . '">' . $recommend . '</a>'
+                . '<a class="channel-tab" data-channel="hot" href="' . $this->href($home) . '">' . $hot . '</a>';
 
             foreach ($this->categories() as $cat) {
                 $id = (int)$cat['id'];
@@ -873,16 +882,17 @@ if (!class_exists(SsrRenderer::class, false)) {
             return $html;
         }
 
-        /** 快讯条文案（与 buildFlash 一致：最新 6 条标题） */
+        /** 快讯条文案（与 buildFlash 一致：最新 N 条标题） */
         private function renderFlash(array $list): string
         {
+            $limit = $this->optInt('flash_items', 6, 1, 20);
             $titles = [];
             foreach ($list as $post) {
                 $t = $this->titleOf($post);
                 if ($t !== '') {
                     $titles[] = $t;
                 }
-                if (count($titles) >= 6) {
+                if (count($titles) >= $limit) {
                     break;
                 }
             }
@@ -896,7 +906,7 @@ if (!class_exists(SsrRenderer::class, false)) {
         private function renderCategoryHead(string $name): string
         {
             $name = trim($name);
-            $label = $name !== '' ? $name : '全部资讯';
+            $label = $name !== '' ? $name : $this->optText('channel_all', '全部资讯');
             return '<section class="chan-hero chan-head" id="chanHead">'
                 . '<div class="chan-cover" id="chanCover"></div>'
                 . '<div class="chan-info">'
@@ -1394,6 +1404,36 @@ if (!class_exists(SsrRenderer::class, false)) {
                 return $default;
             }
             return $this->opts[$key] !== false;
+        }
+
+        /**
+         * 文本类主题选项：空值回落到当前模板写死文案，保证不设置时首屏零变化。
+         * 输出处仍统一走 esc()，这里只负责取值。
+         */
+        private function optText(string $key, string $default): string
+        {
+            $val = $this->opts[$key] ?? null;
+            if (!is_string($val) && !is_numeric($val)) {
+                return $default;
+            }
+            $text = trim((string)$val);
+            return $text !== '' ? $text : $default;
+        }
+
+        /**
+         * 数字类主题选项：限定上下限，避免后台误填导致查询或轮播异常。
+         */
+        private function optInt(string $key, int $default, int $min = 1, int $max = 100): int
+        {
+            $val = $this->opts[$key] ?? null;
+            if (!is_numeric($val)) {
+                return $default;
+            }
+            $num = (int)$val;
+            if ($num < $min || $num > $max) {
+                return $default;
+            }
+            return $num;
         }
 
         /** 空结果 */

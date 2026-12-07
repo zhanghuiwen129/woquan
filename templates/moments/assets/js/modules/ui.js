@@ -92,7 +92,10 @@ export async function loadSiteConfig(app) {
         app.siteConfig = config || {};
         if (config && config.site_name) {
             const headerTitle = document.getElementById('header-title');
-            if (headerTitle) headerTitle.textContent = config.site_name;
+            // 自定义品牌名优先；默认值时维持原有「站点配置站点名优先」行为
+            if (headerTitle && app.themeText('brand_name', 'woquan') === 'woquan') {
+                headerTitle.textContent = config.site_name;
+            }
         }
         app.renderPublishCategories();
         app.renderPublishTitle();
@@ -115,7 +118,10 @@ export function renderPublishCategories(app) {
     }
     select.style.display = '';
     const required = app.siteConfig?.category_required === true;
-    select.innerHTML = `<option value="">${required ? '* 请选择分类' : '选择分类（可选）'}</option>`;
+    const catPh = app.themeText('publish_cat_ph', '选择分类');
+    // 后台自定义了分类提示语时沿用首屏服务端直出值，不回写默认文案
+    const firstLabel = catPh !== '选择分类' ? catPh : (required ? '* 请选择分类' : '选择分类（可选）');
+    select.innerHTML = `<option value="">${app.escapeHtml(firstLabel)}</option>`;
     categories.forEach(cat => {
         select.appendChild(new Option(cat.name, cat.id));
         (cat.children || []).forEach(child => {
@@ -129,7 +135,9 @@ export function renderPublishTitle(app) {
     const input = document.getElementById('publish-title');
     if (!input) return;
     const required = app.siteConfig?.title_required === true;
-    input.placeholder = required ? '标题（必填）' : '标题（选填）';
+    const titlePh = app.themeText('publish_title_ph', '标题（选填）');
+    // 后台自定义了标题提示语时保留该值，仅默认文案才跟随「必填」配置切换
+    input.placeholder = titlePh !== '标题（选填）' ? titlePh : (required ? '标题（必填）' : '标题（选填）');
     input.classList.toggle('required', required);
 }
 

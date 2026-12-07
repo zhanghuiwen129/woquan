@@ -1,0 +1,206 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1560px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1560&quot; style=&quot;width:1440px;height:1560px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p26-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/e50b6891adf149118371a4e072b4583f~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119203320977B3E7DBF6FA1A50F2E&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696448&amp;amp;x-signature=cLr5OqECAZuo4cgxEZNKcFSvQ%2B8%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;发布内容 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1560px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1560px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.page-head { padding: 32px 64px 0; }
+.crumb { font-size: 13px; color: #6b7280; margin-bottom: 12px; }
+.page-title { font-size: 28px; font-weight: 700; color: #14264a; }
+
+.mode-switch { display: flex; gap: 12px; margin: 24px 64px 0; background: #fff; border: 1px solid #e8edf3; border-radius: 16px; padding: 8px; width: fit-content; }
+.mode { padding: 10px 24px; border-radius: 12px; font-size: 15px; color: #6b7280; }
+.mode.active { background: #1e3a6e; color: #fff; font-weight: 700; }
+
+.main { display: flex; gap: 24px; padding: 24px 64px 0; }
+.form-col { width: 940px; display: flex; flex-direction: column; gap: 24px; }
+.side-col { width: 308px; }
+.card { background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 28px; }
+
+.field { margin-bottom: 22px; }
+.field:last-child { margin-bottom: 0; }
+.field-label { font-size: 15px; font-weight: 600; color: #14264a; margin-bottom: 10px; }
+.field-label .req { color: #ef4444; }
+.input, .select, .textarea { width: 100%; border: 1px solid #dbe3ec; border-radius: 14px; padding: 13px 16px; font-size: 15px; font-family: inherit; color: #1f2937; background: #fafbfd; }
+.textarea { resize: vertical; line-height: 1.8; }
+.input::placeholder, .textarea::placeholder { color: #9aa5b1; }
+.hint { font-size: 12px; color: #9aa5b1; margin-top: 8px; line-height: 1.6; }
+
+.row { display: flex; gap: 20px; }
+.row .field { flex: 1; }
+
+.checkbox-group { display: flex; flex-direction: column; gap: 14px; }
+.check-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #4b5563; }
+.radio-pills { display: flex; gap: 12px; flex-wrap: wrap; }
+.pill { border: 1px solid #dbe3ec; border-radius: 14px; padding: 10px 18px; font-size: 14px; color: #4b5563; background: #fff; }
+.pill.active { border-color: #1e3a6e; background: #eef3fb; color: #1e3a6e; font-weight: 600; }
+
+.pay-row { display: flex; gap: 20px; align-items: center; }
+.price-input { width: 140px; }
+
+.side-card { background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 24px; margin-bottom: 24px; }
+.side-title { font-size: 16px; font-weight: 700; color: #14264a; margin-bottom: 16px; }
+.notice { font-size: 13px; color: #6b7280; line-height: 1.8; }
+.notice li { margin-left: 18px; margin-bottom: 8px; }
+
+.publish-bar { display: flex; gap: 16px; margin-top: 8px; }
+.btn-publish { flex: 1; height: 50px; border-radius: 25px; background: #f5a623; color: #1f2937; font-size: 16px; font-weight: 700; border: none; }
+.btn-draft { height: 50px; padding: 0 30px; border-radius: 25px; border: 1px solid #dbe3ec; color: #4b5563; font-size: 15px; font-weight: 600; background: #fff; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1560px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1560px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;page-head&quot;&gt;
+    &lt;div class=&quot;crumb&quot;&gt;创作中心 / 发布内容&lt;/div&gt;
+    &lt;div class=&quot;page-title&quot;&gt;发布内容&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;mode-switch&quot;&gt;
+    &lt;div class=&quot;mode active&quot;&gt;发布文章 / 专栏章节&lt;/div&gt;
+    &lt;div class=&quot;mode&quot;&gt;发起付费问答&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;div class=&quot;form-col&quot;&gt;
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;
+          &lt;div class=&quot;field-label&quot;&gt;文章标题 &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/div&gt;
+          &lt;input class=&quot;input&quot; placeholder=&quot;用一句话概括本章核心内容，建议 12–28 字&quot;&gt;
+          &lt;div class=&quot;hint&quot;&gt;标题将展示在专栏目录、列表与搜索结果中。&lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;row&quot;&gt;
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;div class=&quot;field-label&quot;&gt;所属专栏 &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/div&gt;
+            &lt;select class=&quot;select&quot;&gt;&lt;option&gt;职场写作进阶指南&lt;/option&gt;&lt;option&gt;产品经理入门实战&lt;/option&gt;&lt;option&gt;个人品牌搭建课&lt;/option&gt;&lt;/select&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;div class=&quot;field-label&quot;&gt;章节排序&lt;/div&gt;
+            &lt;input class=&quot;input&quot; placeholder=&quot;如第 3 章&quot;&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;field&quot;&gt;
+          &lt;div class=&quot;field-label&quot;&gt;分类与标签&lt;/div&gt;
+          &lt;div class=&quot;radio-pills&quot;&gt;
+            &lt;span class=&quot;pill active&quot;&gt;职场技能&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;产品运营&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;个人品牌&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;写作表达&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;副业变现&lt;/span&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;hint&quot;&gt;标签便于读者按主题筛选，可多选。&lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;field&quot;&gt;
+          &lt;div class=&quot;field-label&quot;&gt;正文内容 &lt;span class=&quot;req&quot;&gt;*&lt;/span&gt;&lt;/div&gt;
+          &lt;textarea class=&quot;textarea&quot; rows=&quot;10&quot; placeholder=&quot;在这里撰写正文，支持分段、小标题与列表；付费章节的试读片段将从开头自动截取。&quot;&gt;&lt;/textarea&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;field&quot;&gt;
+          &lt;div class=&quot;field-label&quot;&gt;可见与付费设置&lt;/div&gt;
+          &lt;div class=&quot;radio-pills&quot;&gt;
+            &lt;span class=&quot;pill active&quot;&gt;专栏订阅可见&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;单篇付费解锁&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;免费公开&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;会员专属&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;row&quot;&gt;
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;div class=&quot;field-label&quot;&gt;单篇定价（元）&lt;/div&gt;
+            &lt;input class=&quot;input price-input&quot; placeholder=&quot;6.00&quot;&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;div class=&quot;field-label&quot;&gt;试读字数&lt;/div&gt;
+            &lt;input class=&quot;input&quot; placeholder=&quot;如 300 字&quot;&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;checkbox-group&quot;&gt;
+          &lt;div class=&quot;check-row&quot;&gt;&lt;input type=&quot;checkbox&quot; checked=&quot;&quot;&gt; 允许读者在文章下评论答疑&lt;/div&gt;
+          &lt;div class=&quot;check-row&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt; 发布后同步到我的动态&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;div class=&quot;publish-bar&quot;&gt;
+        &lt;button class=&quot;btn-draft&quot;&gt;保存草稿&lt;/button&gt;
+        &lt;button class=&quot;btn-publish&quot;&gt;提交发布&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;side-col&quot;&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;发布须知&lt;/div&gt;
+        &lt;ul class=&quot;notice&quot;&gt;
+          &lt;li&gt;内容需符合站点规则，不发布侵权、虚假或违规信息。&lt;/li&gt;
+          &lt;li&gt;付费章节前 300 字默认可试读，后续内容仅订阅或解锁后可见。&lt;/li&gt;
+          &lt;li&gt;提交后进入审核状态，通过后对外展示。&lt;/li&gt;
+          &lt;li&gt;已发布章节可后续编辑更新，已购学员同步可见。&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;写作建议&lt;/div&gt;
+        &lt;ul class=&quot;notice&quot;&gt;
+          &lt;li&gt;开头先说明本章解决什么问题。&lt;/li&gt;
+          &lt;li&gt;小标题按逻辑分段，便于阅读与跳转。&lt;/li&gt;
+          &lt;li&gt;案例与结论对应，避免空泛表述。&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;发布内容页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1560 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

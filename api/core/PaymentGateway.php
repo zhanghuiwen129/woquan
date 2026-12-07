@@ -119,6 +119,70 @@ class PaymentGateway
     }
 
     /**
+     * 微信 Native 扫码下单（网页充值用）
+     *
+     * 与 App 支付共用同一套商户 key/证书，只是交易类型换 native：
+     * POST /v3/pay/transactions/native → 返回 code_url 给前端生成二维码。
+     * 回调仍走 notify_url（TRANSACTION.SUCCESS），入账链路与 App 支付完全一致。
+     *
+     * @param array $cfg appid / mchid / serial_no / private_key(PEM) / notify_url
+     * @return array ok=true 时带 code_url
+     */
+    public static function wxpayNativeOrder(string $orderNo, float $amount, string $desc, array $cfg): array
+    {
+        $check = self::available();
+        if (!$check['ok']) {
+            return ['ok' => false, 'reason' => 'PHP 缺少扩展：' . implode(',', $check['missing'])];
+        }
+
+        $path = '/v3/pay/transactions/native';
+        $body = json_encode([
+            'appid' => $cfg['appid'],
+            'mchid' => $cfg['mchid'],
+            'description' => $desc,
+            'out_trade_no' => $orderNo,
+            'notify_url' => $cfg['notify_url'],
+            'amount' => [
+                'total' => (int)round($amount * 100),
+                'currency' => 'CNY',
+            ],
+        ], JSON_UNESCAPED_UNICODE);
+
+        $timestamp = (string)time();
+        $nonce = self::nonce();
+        $message = "POST\n{$path}\n{$timestamp}\n{$nonce}\n{$body}\n";
+        try {
+            $signature = self::rsaSign($message, (string)$cfg['private_key']);
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'reason' => '商户私钥无效：' . $e->getMessage()];
+        }
+
+        $auth = sprintf(
+            'WECHATPAY2-SHA256-RSA2048 mchid="%s",nonce_str="%s",timestamp="%s",serial_no="%s",signature="%s"',
+            $cfg['mchid'],
+            $nonce,
+            $timestamp,
+            $cfg['serial_no'],
+            $signature
+        );
+
+        $res = self::http('POST', 'https://api.mch.weixin.qq.com' . $path, $body, [
+            'Authorization: ' . $auth,
+            'Accept: application/json',
+            'Content-Type: application/json',
+            'User-Agent: Hublog',
+        ]);
+        if (!$res['ok']) {
+            return ['ok' => false, 'reason' => '微信 Native 下单失败：' . self::errText($res)];
+        }
+        $codeUrl = (string)($res['data']['code_url'] ?? '');
+        if ($codeUrl === '') {
+            return ['ok' => false, 'reason' => '微信 Native 未返回 code_url：' . self::errText($res)];
+        }
+        return ['ok' => true, 'code_url' => $codeUrl];
+    }
+
+    /**
      * 从查单响应 data 解析金额(分)；缺失/异常返回 null。
      *
      * 公开供单测钉死字段路径：微信 v3 查单金额在 $data['amount']['total']（int 分），
@@ -260,6 +324,72 @@ class PaymentGateway
         $parts[] = 'sign=' . rawurlencode($sign);
 
         return ['ok' => true, 'orderInfo' => implode('&', $parts)];
+    }
+
+    /**
+     * 支付宝当面付扫码下单（网页充值用）
+     *
+     * 与 App 支付共用 appid/私钥/公钥，只是 method 换 alipay.trade.precreate：
+     * 返回 qr_code 给前端生成二维码，用户用支付宝扫码付款。
+     * 回调仍走 notify_url（验签逻辑不变），入账链路与 App 支付一致。
+     *
+     * @param array $cfg appid / private_key(PEM, PKCS8) / notify_url
+     * @return array ok=true 时带 qr_code
+     */
+    public static function alipayQrOrder(string $orderNo, float $amount, string $desc, array $cfg): array
+    {
+        $check = self::available();
+        if (!$check['ok']) {
+            return ['ok' => false, 'reason' => 'PHP 缺少扩展：' . implode(',', $check['missing'])];
+        }
+
+        $params = [
+            'app_id' => (string)$cfg['appid'],
+            'method' => 'alipay.trade.precreate',
+            'format' => 'JSON',
+            'charset' => 'utf-8',
+            'sign_type' => 'RSA2',
+            'timestamp' => date('Y-m-d H:i:s'),
+            'version' => '1.0',
+            'notify_url' => (string)$cfg['notify_url'],
+            'biz_content' => json_encode([
+                'out_trade_no' => $orderNo,
+                'total_amount' => number_format($amount, 2, '.', ''),
+                'subject' => $desc,
+                // 当面付扫码固定产品码，显式声明避免个别商户网关按默认产品解析失败
+                'product_code' => 'FACE_TO_FACE_PAYMENT',
+            ], JSON_UNESCAPED_UNICODE),
+        ];
+        ksort($params);
+        $plain = self::buildPlainQuery($params);
+        try {
+            $sign = self::rsaSign($plain, (string)$cfg['private_key'], OPENSSL_ALGO_SHA256);
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'reason' => '应用私钥无效：' . $e->getMessage()];
+        }
+
+        $parts = [];
+        foreach ($params as $k => $v) {
+            $parts[] = $k . '=' . rawurlencode((string)$v);
+        }
+        $parts[] = 'sign=' . rawurlencode($sign);
+        $url = 'https://openapi.alipay.com/gateway.do?' . implode('&', $parts);
+
+        $res = self::http('GET', $url, '', ['User-Agent: Hublog']);
+        if (!$res['ok']) {
+            return ['ok' => false, 'reason' => '支付宝当面付下单失败：' . self::errText($res)];
+        }
+        $data = $res['data'];
+        // 网关级错误：{"error_response":{...}}
+        if (isset($data['error_response'])) {
+            $err = $data['error_response'];
+            return ['ok' => false, 'reason' => '支付宝下单失败：' . (string)($err['sub_msg'] ?? $err['msg'] ?? '未知错误')];
+        }
+        $qr = (string)($data['alipay_trade_precreate_response']['qr_code'] ?? '');
+        if ($qr === '') {
+            return ['ok' => false, 'reason' => '支付宝当面付未返回 qr_code'];
+        }
+        return ['ok' => true, 'qr_code' => $qr];
     }
 
     /**

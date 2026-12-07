@@ -83,7 +83,7 @@ export async function loadFeed(app, append = false) {
     // 首屏未渲染时先展示骨架，避免弱网下大片空白
     if (!append && feed && !feed.children.length) feed.innerHTML = skeletonCards();
     try {
-        let url = `/posts/timeline?page=${app.page}&limit=10`;
+        let url = `/posts/timeline?page=${app.page}&limit=${(app.opt && app.opt.feedLimit) || 10}`;
         if (app.currentChannel && app.currentChannel !== 'all') {
             if (app.currentChannel === 'hot') url += '&sort=hot';
             else if (app.currentChannel.startsWith('cat:')) url += `&category_id=${app.currentChannel.slice(4)}`;
@@ -107,14 +107,16 @@ export async function loadFeed(app, append = false) {
         const heroIds = app._heroIds || new Set();
         const renderList = append ? list : list.filter(p => !heroIds.has(p.id));
         if (!renderList.length && !append) {
-            feed.innerHTML = '<div class="empty-state">该频道暂无内容，先看看其他频道吧</div>';
+            feed.innerHTML = '<div class="empty-state">' + app.escapeHtml((app.opt && app.opt.feedEmpty) || '该频道暂无内容，先看看其他频道吧') + '</div>';
         } else {
             renderList.forEach((p, i) => feed.appendChild(renderCard(app, p, i)));
         }
         app.hasMore = data.pagination ? (data.pagination.page < data.pagination.pages) : false;
         if (app.hasMore) app.page++;
         if (loadMore) {
-            loadMore.innerHTML = app.hasMore ? '上滑加载更多' : '没有更多内容了';
+            loadMore.innerHTML = app.hasMore
+                ? app.escapeHtml((app.opt && app.opt.loadMore) || '上滑加载更多')
+                : app.escapeHtml((app.opt && app.opt.noMore) || '没有更多内容了');
             loadMore.classList.toggle('no-more', !app.hasMore);
         }
     } catch (e) {
@@ -249,7 +251,7 @@ function buildHero(app, list) {
     const box = document.getElementById('hero');
     if (!box) return;
     const slides = list.map(p => ({ p, cover: collectPostImages(p, 1)[0] }))
-        .filter(x => !!x.cover).slice(0, 3);
+        .filter(x => !!x.cover).slice(0, (app.opt && app.opt.heroSlides) || 3);
     if (!slides.length) { box.style.display = 'none'; return; }
     app._heroIds = new Set(slides.map(s => s.p.id)); // 轮播展示过的帖，从信息流去重
     let idx = 0;
@@ -292,7 +294,7 @@ function buildHero(app, list) {
 function buildFlash(app, list) {
     const track = document.getElementById('flashTrack');
     if (!track) return;
-    const titles = list.map(p => titleOf(p)).filter(Boolean).slice(0, 6);
+    const titles = list.map(p => titleOf(p)).filter(Boolean).slice(0, (app.opt && app.opt.flashItems) || 6);
     if (!titles.length) { const f = document.getElementById('flash'); if (f) f.style.display = 'none'; return; }
     track.textContent = titles.join('　·　');
 }

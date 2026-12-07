@@ -119,6 +119,9 @@ export function resolveBrandName(themeOpts, siteConfig) {
     if (site && !legacy.test(site)) return site;
     const fallback = pick(siteConfig && siteConfig.theme_options && siteConfig.theme_options.brand_name);
     if (fallback && !legacy.test(fallback)) return fallback;
+    // 主题选项里的备用站点名：仅在以上来源都为空时才参与，不改变原有 siteConfig 优先级
+    const siteOpt = pick(themeOpts && themeOpts.site_name);
+    if (siteOpt && !legacy.test(siteOpt)) return siteOpt;
     return 'woquan';
 }
 

@@ -1,0 +1,17 @@
+{
+  "id": "daohangzhuti",
+  "name": "简洁导航站",
+  "version": "1.0.0",
+  "author": "woquan",
+  "description": "多引擎搜索 + 分类卡片导航主题。Toolify 式页头规模感 + TAAFT 式单列密集条目，价格/适合谁/核实日期/热度一屏可扫读。需配合 daohangzhuti 插件提供数据源。",
+  "preview": "preview.svg",
+  "contract": "1.0",
+  "inherits_js": "moments",
+  "content_format": "markdown",
+  "inline_media": false,
+  "skin": {
+    "variables": ["--brand", "--bg", "--card", "--ink", "--body", "--sub", "--line", "--radius"],
+    "dark_mode": true,
+    "custom_color": true
+  }
+}

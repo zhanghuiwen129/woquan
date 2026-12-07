@@ -4,7 +4,9 @@
    变量可被后台「主题外观」覆盖（accent 主色 / 暗黑模式）。
    ============================================================ */
 
-:root{
+/* 默认 token 用 :where 降特异性(0)，后台「主题外观」注入的 :root 可无条件覆盖；
+   派生色用 color-mix 引用 var(--brand)，会跟随换肤后的主色自动重算。 */
+:where(:root){
   --bg:#F3F5F4;
   --card:#FFFFFF;
   --ink:#17211E;
@@ -985,3 +987,13 @@ h1.title{font-size:22px;font-weight:700;line-height:1.45;margin-bottom:16px}
 .paywall-price{margin:0 0 16px;font-size:24px;font-weight:700;color:var(--brand)}
 .paywall-unlock{display:inline-block;padding:10px 26px;border:0;border-radius:999px;background:var(--brand);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .paywall-unlock:disabled{opacity:.6;cursor:default}
+
+/* Powered by 页脚标识（全站共用，page-tail.html 引入） */
+.site-footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid var(--line);margin-top:18px}
+.footer-meta{display:flex;justify-content:center;align-items:center}
+.footer-powered{font-size:12px;color:var(--sub);letter-spacing:.2px}
+.footer-powered a{color:var(--brand);font-weight:600;margin-left:2px}
+.footer-powered a:hover{text-decoration:underline}
+
+/* 主题外观开关：服务端直出 hidden 属性，必须盖过 display:flex/grid 等布局规则 */
+[hidden]{display:none!important}

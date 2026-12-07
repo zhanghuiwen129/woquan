@@ -59,6 +59,23 @@ export function getTextLength(text) {
     return Array.from(String(text || '')).length;
 }
 
+/**
+ * 主题外观文案：首屏由框架内联 window.__THEME_OPTIONS__。
+ * 只在选项为空时回退默认值，绝不把默认值写回覆盖管理员自定义文案。
+ */
+export function themeText(key, fallback) {
+    const o = (typeof window !== 'undefined' && window.__THEME_OPTIONS__) || {};
+    const v = o[key];
+    return (typeof v === 'string' && v.trim() !== '') ? v : fallback;
+}
+
+/** 主题外观数字：非法 / 非正数一律回退默认值 */
+export function themeNumber(key, fallback) {
+    const o = (typeof window !== 'undefined' && window.__THEME_OPTIONS__) || {};
+    const n = Number(o[key]);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
 export function truncateText(text, maxLength) {
     if (getTextLength(text) <= maxLength) return text;
     let result = '';

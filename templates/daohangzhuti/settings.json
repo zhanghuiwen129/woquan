@@ -1,0 +1,243 @@
+{
+  "fields": [
+    {
+      "key": "home_style",
+      "type": "select",
+      "label": "首页风格",
+      "desc": "简洁导航=当前单列工具列表；动态星空=沉浸式深色星空主页。切换后立即生效（若未刷新，删除缓存目录后重试）。",
+      "default": "simple",
+      "options": [
+        {
+          "value": "simple",
+          "label": "简洁导航"
+        },
+        {
+          "value": "dynamic",
+          "label": "动态星空"
+        }
+      ],
+      "group": "主页风格"
+    },
+    {
+      "key": "dyn_eyebrow",
+      "type": "text",
+      "label": "动态主页·眉标",
+      "default": "CURATED AI DIRECTORY",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_title1",
+      "type": "text",
+      "label": "动态主页·标题第一行",
+      "default": "让 AI 为你",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_title2",
+      "type": "text",
+      "label": "动态主页·标题第二行（渐变色）",
+      "default": "一键提效",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_desc",
+      "type": "text",
+      "label": "动态主页·副标题",
+      "default": "精选收录 · 持续更新 · 一个入口找到好用的 AI 工具",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_btn1",
+      "type": "text",
+      "label": "动态主页·主按钮",
+      "default": "开始探索",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_btn2",
+      "type": "text",
+      "label": "动态主页·次按钮",
+      "default": "提交收录",
+      "group": "动态主页"
+    },
+    {
+      "key": "brand_name",
+      "type": "text",
+      "label": "站点名称",
+      "default": "简洁导航",
+      "group": "基础信息"
+    },
+    {
+      "key": "hero_title",
+      "type": "text",
+      "label": "首页大标题",
+      "default": "发现好用的工具与网站",
+      "group": "基础信息"
+    },
+    {
+      "key": "hero_subtitle",
+      "type": "text",
+      "label": "副标题（规模副标题留空时显示）",
+      "default": "精选收录，持续更新",
+      "group": "基础信息"
+    },
+    {
+      "key": "show_desc",
+      "type": "switch",
+      "label": "条目显示描述",
+      "default": true,
+      "group": "列表字段"
+    },
+    {
+      "key": "show_price",
+      "type": "switch",
+      "label": "条目显示价格",
+      "default": true,
+      "group": "列表字段"
+    },
+    {
+      "key": "show_best_for",
+      "type": "switch",
+      "label": "条目显示适合谁",
+      "default": true,
+      "group": "列表字段"
+    },
+    {
+      "key": "show_heat",
+      "type": "switch",
+      "label": "条目显示访问热度",
+      "default": true,
+      "group": "列表字段"
+    },
+    {
+      "key": "home_limit",
+      "type": "number",
+      "label": "首页条目数",
+      "default": 60,
+      "group": "列表字段"
+    },
+    {
+      "key": "engines",
+      "type": "textarea",
+      "label": "搜索引擎（每行：名称|搜索前缀）",
+      "default": "Google|https://www.google.com/search?q=\nBing|https://www.bing.com/search?q=\n百度|https://www.baidu.com/s?wd=",
+      "group": "搜索"
+    },
+    {
+      "key": "brand_color",
+      "type": "color",
+      "label": "主题色",
+      "default": "#2563eb",
+      "cssVar": "--brand",
+      "group": "配色"
+    },
+    {
+      "key": "bg_color",
+      "type": "color",
+      "label": "页面背景色",
+      "default": "#f6f7f9",
+      "cssVar": "--bg",
+      "group": "配色"
+    },
+    {
+      "key": "card_color",
+      "type": "color",
+      "label": "卡片背景色",
+      "default": "#ffffff",
+      "cssVar": "--card",
+      "group": "配色"
+    },
+    {
+      "key": "text_color",
+      "type": "color",
+      "label": "正文文字色",
+      "default": "#1f2329",
+      "cssVar": "--ink",
+      "group": "配色"
+    },
+    {
+      "key": "border_color",
+      "type": "color",
+      "label": "边框颜色",
+      "default": "#e5e7eb",
+      "cssVar": "--line",
+      "group": "配色"
+    },
+    {
+      "key": "login_user_ph",
+      "type": "text",
+      "label": "登录·用户名提示语",
+      "default": "请输入用户名或邮箱",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "login_pwd_ph",
+      "type": "text",
+      "label": "登录·密码提示语",
+      "default": "请输入密码",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_user_ph",
+      "type": "text",
+      "label": "注册·用户名提示语",
+      "default": "3-20位字母数字",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_email_ph",
+      "type": "text",
+      "label": "注册·邮箱提示语",
+      "default": "请输入邮箱",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_pwd_ph",
+      "type": "text",
+      "label": "注册·密码提示语",
+      "default": "至少6位",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_confirm_ph",
+      "type": "text",
+      "label": "注册·确认密码提示语",
+      "default": "请再次输入密码",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_min",
+      "type": "number",
+      "label": "注册密码最小位数",
+      "default": 6,
+      "group": "数字设置"
+    },
+    {
+      "key": "user_max",
+      "type": "number",
+      "label": "注册用户名最大位数",
+      "default": 20,
+      "group": "数字设置"
+    },
+    {
+      "key": "update_nav_presets",
+      "type": "action",
+      "label": "一键更新（采集新站点 + 清理失效站点）",
+      "desc": "从社区维护的 AI 工具列表采集新站点入库，并清理确实打不开（连续两次 404/410）的失效站点。已有站点的名称、网址、描述一律不改动，不影响 SEO 与收录。新增站点排在精选之后，但都能被搜索到。",
+      "group": "数据导入",
+      "action": "nav-update-presets",
+      "button": "立即更新",
+      "default": ""
+    },
+    {
+      "key": "import_ai_presets",
+      "type": "action",
+      "label": "同步预设数据（按 Gitee 预设全量对齐）",
+      "desc": "按 Gitee 预设文件全量对齐本站：新增/更新/删除下线。注意：此操作会用预设值覆盖已有站点的字段。日常扩充数据请用上面的「一键更新」（只增新、不改已有、只删确实失效）。",
+      "group": "数据导入",
+      "action": "nav-import-presets",
+      "button": "立即同步",
+      "default": ""
+    }
+  ]
+}

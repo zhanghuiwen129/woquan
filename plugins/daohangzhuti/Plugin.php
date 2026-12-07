@@ -339,7 +339,10 @@ class Plugin
         $rows = Database::fetchAll(
             "SELECT s.*, c.name AS category_name FROM plugin_nav_sites s
              LEFT JOIN plugin_nav_categories c ON c.id = s.category_id
-             WHERE {$sqlWhere} ORDER BY s.sort_order ASC, s.id DESC LIMIT ?, ?",
+             WHERE {$sqlWhere}
+             ORDER BY (s.is_pinned = 1 AND (s.pin_until IS NULL OR s.pin_until > NOW())) DESC,
+                      (s.is_sponsored = 1) DESC,
+                      s.sort_order ASC, s.id DESC LIMIT ?, ?",
             array_merge($args, [$offset, $limit])
         );
         return Response::success(Helper::paginatedResponse($rows, $page, $limit, $total));

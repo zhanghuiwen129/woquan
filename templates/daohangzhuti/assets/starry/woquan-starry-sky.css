@@ -1,0 +1,115 @@
+/* ============================================================================
+ * 我圈 woquan · 真实星空动态背景  woquan-starry-sky.css
+ * 适用：daohangzhuti（简洁导航）主题首页 .dyn-home / .dyn-sky
+ * 特点：真实天文摄影视频 + 多层可读性遮罩 + 极克制动效；纯装饰，不影响主题布局
+ * 接入：在首页模板 </head> 前引入本文件；JS 见 woquan-starry-sky.js
+ * 配置：可在 :root 或 .wq-sky 上覆盖下列 CSS 变量调整遮罩强度 / 色调
+ * ========================================================================== */
+
+/* ---------- 可配置变量（改这里即可，无需动 JS） ---------- */
+.wq-sky{
+  --wq-mask-top: rgba(4,7,14,.86);     /* 顶部导航区压暗 */
+  --wq-mask-center: rgba(4,7,14,.66);   /* 中央标题区压暗（保证文字对比） */
+  --wq-mask-center-soft: rgba(4,7,14,.34);
+  --wq-mask-bottom: rgba(4,7,14,.94);   /* 底部统计区压暗 */
+  --wq-tint: rgba(34,211,238,.16);      /* 色调统一层（青） */
+  --wq-tint-2: rgba(99,102,241,.14);    /* 色调统一层（靛） */
+  --wq-tint-3: rgba(236,72,153,.10);    /* 色调统一层（粉） */
+  --wq-vignette: rgba(0,0,0,.42);       /* 边缘暗角 */
+  --wq-parallax: 14px;                 /* 鼠标视差最大位移（PC） */
+}
+
+/* ---------- 容器：注入到主题 .dyn-sky 内时复用其定位；独立挂载时兜底 ---------- */
+.wq-sky{
+  position:absolute; inset:0; z-index:0; overflow:hidden;
+  background:#04060d center/cover no-repeat;
+  background-image:url("assets/poster-galaxy.jpg"); /* 视频加载前的兜底海报（相对本 CSS 目录） */
+  pointer-events:none;
+}
+/* 若 JS 把容器直接挂到 .dyn-home（主题没有 .dyn-sky），保证铺满 */
+.dyn-home > .wq-sky{ position:absolute; inset:0; }
+
+/* 挂载到旧 .dyn-sky 时：隐藏旧的程序化星空（canvas / CSS 星点 / 星云 / 轨道环 / 光束 / 流星），
+   只保留新的 .wq-sky，避免两套背景叠加变脏。无需改 PHP 模板。 */
+.dyn-sky > *:not(.wq-sky){ display:none !important; }
+
+/* ---------- 媒体层 ---------- */
+.wq-sky__layer{
+  position:absolute; inset:-3%;
+  opacity:0; visibility:hidden;
+  transition:opacity .9s ease;
+  will-change:transform;
+}
+.wq-sky__layer.is-active{ opacity:1; visibility:visible; }
+.wq-sky__video,
+.wq-sky__photo,
+.wq-sky__still{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; display:block;
+}
+.wq-sky__video{ background:#04060d; }
+
+/* 照片电影模式：缓慢 Ken Burns 推拉（仅照片层自身做动画，外层留给视差） */
+.wq-sky__layer--photo.is-active .wq-sky__photo{
+  animation:wq-kenburns 34s cubic-bezier(.22,.61,.36,1) infinite alternate;
+}
+@keyframes wq-kenburns{
+  0%   { transform:scale(1.04) translate3d(-1.2%,-1%,0); }
+  100% { transform:scale(1.16) translate3d(1.4%,1.2%,0); }
+}
+
+/* ---------- 遮罩层：分层压暗，保证导航 / 标题 / 统计可读，同时不盖死真实画面 ---------- */
+.wq-sky__mask{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:
+    linear-gradient(180deg, var(--wq-mask-top) 0%, rgba(4,7,14,.42) 13%, rgba(4,7,14,0) 30%),
+    radial-gradient(ellipse 72% 62% at 50% 44%, var(--wq-mask-center) 0%, var(--wq-mask-center-soft) 46%, rgba(4,7,14,0) 74%),
+    linear-gradient(0deg, var(--wq-mask-bottom) 0%, rgba(4,7,14,.62) 16%, rgba(4,7,14,0) 42%);
+}
+.wq-sky__tint{
+  position:absolute; inset:0; z-index:3; pointer-events:none;
+  mix-blend-mode:soft-light;
+  background:linear-gradient(135deg, var(--wq-tint) 0%, var(--wq-tint-2) 48%, var(--wq-tint-3) 100%);
+}
+.wq-sky__vignette{
+  position:absolute; inset:0; z-index:3; pointer-events:none;
+  background:radial-gradient(ellipse 120% 100% at 50% 46%, rgba(0,0,0,0) 52%, var(--wq-vignette) 100%);
+}
+
+/* ---------- 可选：上线前在真实站点切换方案的小工具（默认关闭，JS config.switcher=true 开启） ---------- */
+.wq-sky-switcher{
+  position:fixed; right:16px; bottom:16px; z-index:9999;
+  display:flex; gap:6px; padding:6px; border-radius:999px;
+  background:rgba(9,13,25,.82); border:1px solid rgba(129,140,248,.28);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 12px 40px rgba(0,0,0,.5);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+.wq-sky-switcher button{
+  appearance:none; border:0; cursor:pointer; padding:7px 14px; border-radius:999px;
+  font-size:12px; font-weight:600; color:#cbd5e1; background:transparent; transition:all .18s;
+}
+.wq-sky-switcher button:hover{ color:#fff; background:rgba(129,140,248,.16); }
+.wq-sky-switcher button.is-active{
+  color:#052e2b; background:linear-gradient(135deg,#67e8f9,#22d3ee);
+  box-shadow:0 4px 16px rgba(34,211,238,.35);
+}
+
+/* ================= 移动端（≤720px） ================= */
+@media (max-width:720px){
+  /* 移动端加强中央遮罩，保证标题在复杂银河画面上清晰 */
+  .wq-sky__mask{
+    background:
+      linear-gradient(180deg, rgba(4,7,14,.88) 0%, rgba(4,7,14,.45) 14%, rgba(4,7,14,0) 28%),
+      radial-gradient(ellipse 96% 60% at 50% 43%, rgba(4,7,14,.80) 0%, rgba(4,7,14,.52) 50%, rgba(4,7,14,0) 78%),
+      linear-gradient(0deg, rgba(4,7,14,.95) 0%, rgba(4,7,14,.66) 15%, rgba(4,7,14,0) 40%);
+  }
+  .wq-sky-switcher{ right:10px; bottom:10px; }
+  .wq-sky-switcher button{ padding:6px 11px; font-size:11px; }
+}
+
+/* ================= 无障碍：减少动态偏好 ================= */
+@media (prefers-reduced-motion: reduce){
+  .wq-sky__layer{ transition:none; }
+  .wq-sky__layer--photo.is-active .wq-sky__photo{ animation:none; }
+}

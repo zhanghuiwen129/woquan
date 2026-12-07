@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/post.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <div class="sr-only">{{SITE_NAME}}</div>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">知行专栏</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category" class="active">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <label class="search-box"><span class="search-ph">搜索专栏、问题或作者…</span></label>
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="toc"{{SSR_POST_TOC_HIDDEN}}>
+      <div class="toc-card">
+        <div class="toc-title">本章目录</div>
+        <div class="toc-list" data-zf-ssr="1">{{SSR_POST_TOC}}</div>
+      </div>
+    </aside>
+
+    <div class="content">
+      <section class="article-head">
+        <div class="crumb">{{SSR_POST_CRUMB}}</div>
+        <h1 class="article-title">{{SSR_POST_TITLE}}</h1>
+        <div class="article-meta" data-zf-ssr="1">{{SSR_POST_META}}</div>
+      </section>
+
+      <article class="article-body" data-zf-ssr="1">{{SSR_POST_BODY}}</article>
+
+      <section class="pay-mask"{{SSR_POST_MASK_HIDDEN}}>{{SSR_POST_MASK}}</section>
+
+      <div class="article-actions">
+        <div class="act-btn">☆ 收藏</div>
+        <div class="act-btn">✎ 记笔记</div>
+        <div class="act-btn">↗ 分享</div>
+      </div>
+
+      <section class="card comment-card" data-zf-ssr="1">{{SSR_POST_COMMENTS}}</section>
+    </div>
+
+    <aside class="aside-r" data-zf-ssr="1">{{SSR_POST_RELATED}}</aside>
+  </div>
+
+  <footer class="footer-site">
+    <span>© 2026 知行专栏 · 用心记录每一次成长</span>
+    <span>文章阅读页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

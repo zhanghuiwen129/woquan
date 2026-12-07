@@ -2,13 +2,13 @@
  * shaiboblog 前端入口（ES Module）
  * 按当前路径分发：首页信息流 / 文章详情 / 分类 / 话题 / 搜索 / 个人页 / 写作 / 消息
  */
-import { PAGE_BASE, HOME_URL } from './modules/config.js?v=20261128.02';
+import { PAGE_PATH, PAGE_BASE, HOME_URL } from './modules/config.js?v=20261128.02';
 import * as api from './modules/api.js?v=20261128.02';
 import * as utils from './modules/utils.js?v=20261128.02';
-import * as nav from './modules/nav.js?v=20261128.02';
-import * as auth from './modules/auth.js?v=20261128.02';
-import * as feed from './modules/feed.js?v=20261128.02';
-import * as article from './modules/article.js?v=20261128.02';
+import * as nav from './modules/nav.js?v=20261128.14';
+import * as auth from './modules/auth.js?v=20261128.14';
+import * as feed from './modules/feed.js?v=20261129.16';
+import * as article from './modules/article.js?v=20261129.16';
 import * as category from './modules/category.js?v=20261128.02';
 import * as search from './modules/search.js?v=20261128.02';
 import * as user from './modules/user.js?v=20261128.02';
@@ -18,7 +18,7 @@ import * as write from './modules/write.js?v=20261128.04';
 import * as login from './modules/login.js?v=20261128.02';
 import * as account from './modules/account.js?v=20261128.02';
 import * as profileLists from './modules/profileLists.js?v=20261128.02';
-import * as sidebar from './modules/sidebar.js?v=20261128.02';
+import * as sidebar from './modules/sidebar.js?v=20261129.16';
 import { expandIncludes } from './modules/includes.js?v=20261128.02';
 import { initCyberFx } from './modules/cyberFx.js?v=20261128.02';
 import { initBgFx } from './modules/bgFx.js?v=20261128.02';
@@ -31,6 +31,7 @@ import * as resetPassword from './modules/reset-password.js?v=20261128.02';
 import * as chat from './modules/chat.js?v=20261128.02';
 import * as circles from './modules/circles.js?v=20261128.02';
 import * as circle from './modules/circle.js?v=20261128.02';
+import * as pages from './modules/pages.js?v=20261129.16';
 
 const app = {
     token: localStorage.getItem('hublog_token'),
@@ -41,7 +42,14 @@ const app = {
         brandSub: 'SHAIBOBLOG',
         heroTitle: '在代码与文字之间，记录每一次思考',
         heroDesc: '记录路亚、夜钓与装备心得，偶尔写点技术笔记。文章按分类与归档沉淀下来，方便日后检索与回看。',
-        aboutText: '', footerText: '',
+        aboutText: '记录路亚、夜钓与装备心得，偶尔写点技术笔记。文章按分类与归档沉淀下来，方便日后检索与回看。',
+        footerText: '在代码与文字之间，记录每一次思考。',
+        aboutTitle: '关于我', sideCatTitle: '文章分类', sideArchiveTitle: '文章归档',
+        sideTagTitle: '标签云', sideLoading: '加载中…', sideEmpty: '暂无标签',
+        listTitle: '最新文章', listSub: '// LATEST POSTS',
+        statUnitPost: '篇文章', statUnitCat: '个分类', statUnitTag: '个标签',
+        searchPlaceholder: '搜索文章…', writeBtn: '写文章', loginBtn: '登录',
+        poweredBy: 'Powered by 我圈', postLimit: 10, relatedLimit: 8,
     },
 
     request(url, opts = {}) { return api.request(this, url, opts); },
@@ -78,6 +86,25 @@ async function loadSiteConfig() {
         const cfg = await app.request('/site/config');
         app.siteConfig = cfg || {};
     } catch (e) { app.siteConfig = {}; }
+}
+
+/**
+ * 首页模板上的未知路径判定：只把「首页骨架 + 不属于任何已知路由」的路径判为 404，
+ * 避免误伤 SPA 内链。已知路由与 currentPath()/FrontRouter 保持一致。
+ */
+function isUnknownHomePath(path) {
+    if (path === '/' || path === '') return false;
+    if (path.includes('?') || path.includes('#')) return false;
+    // 动态详情路由
+    if (/^\/p\/\d+\/?$/.test(path) || /^\/c\/\d+\/?$/.test(path)) return false;
+    if (/^\/topic\/[^/]+\/?$/.test(path) || /^\/u\/[^/]+\/?$/.test(path)) return false;
+    if (/^\/circle\/\d+\/?$/.test(path)) return false;
+    // 固定独立页（扩展页自动发现 + 框架内建）
+    const fixed = ['categories', 'tags', 'archive', 'gallery', 'about',
+        'write', 'login', 'search', 'messages', 'chat', 'circles', 'wallet', 'points',
+        'go', 'reset-password', 'favorites', 'pinned', 'followers', 'following', '404'];
+    const seg = path.replace(/^\/+|\/+$/g, '').split('/')[0];
+    return !fixed.includes(seg);
 }
 
 const SHELL_NAMES = {
@@ -132,19 +159,36 @@ function applyThemeOptions(app) {
         brandSub: (typeof opts.brand_sub === 'string' && opts.brand_sub.trim()) || 'SHAIBOBLOG',
         heroKicker: opts.hero_kicker || '// PERSONAL BLOG · EST.2026',
         heroTitle: opts.hero_title || '在代码与文字之间，记录每一次思考',
-        heroDesc: opts.hero_desc || '记录路亚、夜钓与装备心得，偶尔写点技术笔记。',
+        heroDesc: opts.hero_desc || '记录路亚、夜钓与装备心得，偶尔写点技术笔记。文章按分类与归档沉淀下来，方便日后检索与回看。',
         heroTermTitle: opts.hero_term_title || '~/blog',
         heroTermCmdUser: opts.hero_term_cmd_user || '$ whoami',
         heroTermUser: opts.hero_term_user || 'shaibo —— writer & angler',
         heroTermCmdFile: opts.hero_term_cmd_file || '$ cat manifesto.md',
         heroTermManifesto: (typeof opts.hero_term_manifesto === 'string' && opts.hero_term_manifesto.trim())
             ? opts.hero_term_manifesto
-            : '把每一次抛投、每一段代码，\n都写进可检索的档案。',
+            : '> 把每一次抛投、每一段代码，\n> 都写进可检索的档案。',
         heroTermPrompt: opts.hero_term_prompt || '$ _',
-        aboutText: opts.about_text || '',
+        statUnitPost: opts.stat_unit_post || '篇文章',
+        statUnitCat: opts.stat_unit_cat || '个分类',
+        statUnitTag: opts.stat_unit_tag || '个标签',
+        listTitle: opts.list_title || '最新文章',
+        listSub: opts.list_sub || '// LATEST POSTS',
+        aboutTitle: opts.about_title || '关于我',
+        aboutText: opts.about_text || '记录路亚、夜钓与装备心得，偶尔写点技术笔记。文章按分类与归档沉淀下来，方便日后检索与回看。',
         aboutAvatar: opts.about_avatar || '',
-        footerText: opts.footer_text || '',
+        sideCatTitle: opts.side_cat_title || '文章分类',
+        sideArchiveTitle: opts.side_archive_title || '文章归档',
+        sideTagTitle: opts.side_tag_title || '标签云',
+        sideLoading: opts.side_loading || '加载中…',
+        sideEmpty: opts.side_empty || '暂无标签',
+        searchPlaceholder: opts.search_placeholder || '搜索文章…',
+        writeBtn: opts.write_btn || '写文章',
+        loginBtn: opts.login_btn || '登录',
+        poweredBy: opts.powered_by || 'Powered by 我圈',
+        footerText: opts.footer_text || '在代码与文字之间，记录每一次思考。',
         icpText: opts.icp_text || '',
+        postLimit: Number.isFinite(Number(opts.post_limit)) && Number(opts.post_limit) > 0 ? Number(opts.post_limit) : 10,
+        relatedLimit: Number.isFinite(Number(opts.related_limit)) && Number(opts.related_limit) > 0 ? Number(opts.related_limit) : 8,
     };
 
     utils.applyBrandNameToDOM(app.opt.brandName);
@@ -163,7 +207,7 @@ function applyThemeOptions(app) {
     const heroTerm = document.getElementById('heroTermCode');
     if (heroTerm) {
         const manifesto = app.opt.heroTermManifesto
-            .split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+            .split(/\r?\n/).map(s => s.trim().replace(/^(?:&gt;|>)\s*/, '')).filter(Boolean)
             .map(s => '> ' + s).join('\n');
         heroTerm.textContent = app.opt.heroTermCmdUser + '\n> ' + app.opt.heroTermUser
             + '\n' + app.opt.heroTermCmdFile + '\n' + manifesto + '\n' + app.opt.heroTermPrompt;
@@ -210,18 +254,49 @@ function applyThemeOptions(app) {
     });
 }
 
-function bindHomeAnchors() {
-    document.querySelectorAll('[data-home-anchor]').forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            const id = link.getAttribute('data-home-anchor');
-            const el = document.getElementById(id);
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                return;
-            }
-            location.href = HOME_URL + '#' + id;
-        });
+/**
+ * 滚动到首页锚点。侧栏板块可被后台「外观」开关隐藏（display:none），
+ * 对隐藏元素 scrollIntoView 无效果——此时退到所在侧栏列或主内容区，保证点了有反馈。
+ */
+function scrollToHomeAnchor(id) {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    let node = el, hidden = false;
+    while (node && node !== document.body) {
+        const st = window.getComputedStyle(node);
+        if (st.display === 'none' || st.visibility === 'hidden') { hidden = true; break; }
+        node = node.parentElement;
+    }
+    const target = hidden
+        ? (el.closest('.side-left, .side-right') || document.getElementById('articleList') || el)
+        : el;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return true;
+}
+
+/** 从其它页带 #hash 跳回首页后，补做一次滚动（此时侧栏开关已应用完） */
+function scrollToHashAnchor() {
+    const hash = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    if (hash) scrollToHomeAnchor(hash);
+}
+
+/**
+ * 页头导航：不同名字进入不同页面。
+ * 服务端展开时 href 已带 PAGE_BASE；静态预览（模板目录直开）时占位符未替换，
+ * 这里按 PAGE_PATH 重新计算，保证两种场景都指向真实页面。
+ */
+function bindNavPages() {
+    const map = {
+        index: PAGE_PATH + '/',
+        categories: PAGE_PATH + '/categories',
+        tags: PAGE_PATH + '/tags',
+        gallery: PAGE_PATH + '/gallery',
+        about: PAGE_PATH + '/about',
+        archive: PAGE_PATH + '/archive',
+    };
+    document.querySelectorAll('[data-nav-page]').forEach(link => {
+        const key = link.getAttribute('data-nav-page');
+        if (map[key]) link.setAttribute('href', map[key]);
     });
 }
 
@@ -237,7 +312,7 @@ async function boot() {
         applyThemeOptions(app);
         nav.initTabbar(app);
         nav.initHomeLinks();
-        bindHomeAnchors();
+        bindNavPages();
     } catch (e) {
         console.error('[shaiboblog] 导航初始化异常，页面将以最小可用状态运行', e);
     }
@@ -249,6 +324,8 @@ async function boot() {
     ]);
     app.updateAuthUI();
     applyThemeOptions(app);
+    // 侧栏开关应用完后再处理 hash 滚动，避免滚到被隐藏的板块
+    scrollToHashAnchor();
     nav.mountTopbar(app);
     nav.mountUserMenu(app);
     // 赛博特效：必须在第二次 applyThemeOptions（文本/选项为最终值）之后初始化
@@ -271,6 +348,10 @@ async function boot() {
     if (document.getElementById('feed')) {
         const cm = path.match(/\/c\/(\d+)/);
         if (cm) { category.renderCategory(app, cm[1]); return; }
+        if (document.body.classList.contains('page-index') && isUnknownHomePath(path)) {
+            pages.renderSoftNotFound(app);
+            return;
+        }
         feed.loadFeed(app, false);
         feed.setupInfiniteScroll(app);
         return;
@@ -282,6 +363,12 @@ async function boot() {
     if (document.getElementById('userGrid')) { user.renderUser(app); return; }
     if (document.getElementById('noticeTabs')) { messages.renderMessages(app); return; }
     if (document.getElementById('topicFeed')) { topic.renderTopic(app); return; }
+    if (document.getElementById('catGrid')) { pages.renderCategories(app); return; }
+    if (document.getElementById('pageTagCloud')) { pages.renderTags(app); return; }
+    if (document.getElementById('galleryMgrGrid')) { pages.renderGalleryManage(app); return; }
+    if (document.getElementById('aboutPage')) { pages.renderAbout(app); return; }
+    if (document.getElementById('archiveTimeline')) { pages.renderArchive(app); return; }
+    if (document.getElementById('notfoundHot')) { pages.renderNotFound(app); return; }
     if (document.getElementById('bodyInput')) { write.renderWrite(app); return; }
     if (document.getElementById('loginRoot')) { login.renderLogin(app); return; }
 

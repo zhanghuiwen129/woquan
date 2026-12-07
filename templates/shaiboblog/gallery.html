@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="{{PAGE_DESCRIPTION}}">
+<meta name="keywords" content="{{PAGE_KEYWORDS}}">
+<title>{{PAGE_TITLE}}</title>
+<link rel="stylesheet" href="assets/css/style.css?v=20261129.16">
+<link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+<script>
+window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+</script>
+</head>
+<body class="page-gallery">
+<h1 class="sr-only">我的相册</h1>
+
+<!-- @include partials/topbar.html -->
+
+<main class="page-main">
+  <section class="page-head">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{PAGE_BASE}}/" data-home>首页</a><span>/</span><span>我的相册</span>
+    </nav>
+    <span class="page-kicker">// MY GALLERY</span>
+    <h1>我的相册</h1>
+    <p>上传、分组管理你自己的图片，与文章配图相互独立。</p>
+  </section>
+
+  <div class="blog-layout">
+    <aside class="side side-left">
+      <!-- @include partials/side-left.html -->
+    </aside>
+
+    <section class="content-col">
+      <div class="gallery-mgr-toolbar" id="galleryMgrToolbar">
+        <button type="button" class="btn btn-primary" id="galleryMgrUpload">上传图片</button>
+        <button type="button" class="btn" id="galleryMgrNewAlbum">新建相册</button>
+        <input type="file" id="galleryMgrFile" accept="image/*" multiple hidden>
+      </div>
+
+      <div class="album-tabs" id="galleryMgrAlbums"><span class="empty-state">加载中…</span></div>
+
+      <section class="gallery-grid gallery-mgr-grid" id="galleryMgrGrid"><div class="empty-state">加载中…</div></section>
+      <div class="load-more" id="galleryMgrMore" style="display:none">加载更多</div>
+    </section>
+
+    <aside class="side side-right">
+      <!-- @include partials/side-right.html -->
+    </aside>
+  </div>
+</main>
+
+<!-- @include partials/footer.html -->
+
+<!-- @include partials/tabbar.html -->
+
+<!-- @include partials/page-tail.html -->
+
+<script type="module" src="assets/js/app.js?v=20261129.16"></script>
+</body>
+</html>

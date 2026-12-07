@@ -71,6 +71,39 @@ const FALLBACK = {
 <div id="authRoot"></div>`,
 };
 
+// 浏览器端兜底展开时没有经过 SeoInjector，partial 里的 {{THEME_OPT_*}} 需就地填充；
+// 服务端展开路径不会走到这里，故不影响正常页面。
+const TOKEN_DEFAULTS = {
+    brand_name: 'woquan',
+    search_placeholder: '搜索资讯、话题、作者',
+    login_btn: '登录',
+    load_more: '上滑加载更多',
+    footer_text: 'Powered by 我圈',
+    icp_text: '',
+    tab_home: '首页', tab_video: '视频', tab_messages: '消息', tab_me: '我的',
+    show_channels: true, show_tabbar: true,
+};
+
+function escapeTokenValue(value) {
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+    return String(value).replace(/[&<>"']/g, c => map[c]);
+}
+
+function fillThemeOptionTokens(html) {
+    const inline = (typeof window !== 'undefined' && window.__THEME_OPTIONS__) || {};
+    return html.replace(/\{\{THEME_OPT_([A-Z0-9_]+)\}\}/g, (_, token) => {
+        const isAttr = token.endsWith('_ATTR');
+        const key = (isAttr ? token.slice(0, -5) : token).toLowerCase();
+        const hasInline = Object.prototype.hasOwnProperty.call(inline, key);
+        const hasDefault = Object.prototype.hasOwnProperty.call(TOKEN_DEFAULTS, key);
+        if (!hasInline && !hasDefault) return '';
+        const val = hasInline ? inline[key] : TOKEN_DEFAULTS[key];
+        if (isAttr) return val === false ? ' hidden' : '';
+        if (typeof val === 'boolean') return '';
+        return escapeTokenValue(val);
+    });
+}
+
 function fetchPartial(name) {
     if (!partialCache.has(name)) {
         partialCache.set(name, (async () => {
@@ -82,7 +115,7 @@ function fetchPartial(name) {
                     ...(ctrl ? { signal: ctrl.signal } : {}),
                 });
                 if (!r.ok) throw new Error('HTTP ' + r.status);
-                const html = await r.text();
+                const html = fillThemeOptionTokens(await r.text());
                 const sig = SIGNATURE[name];
                 if (sig && html.indexOf(sig) === -1) {
                     throw new Error('响应内容不匹配（疑似被 rewrite / CDN 缓存成错误页面）');

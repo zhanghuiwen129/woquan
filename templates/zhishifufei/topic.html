@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/topic.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <h1 class="sr-only">{{SITE_NAME}}</h1>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">知行专栏</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category">图文专栏</a><a href="{{PAGE_BASE}}/topic" class="active">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <div class="search-box">搜索问题或标签</div>
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div>
+      <div class="page-title">付费问答</div>
+      <div class="page-sub">提出具体问题，答主接单解答；采纳后可继续付费追问，经验长期沉淀。</div>
+    </div>
+    <button class="btn-ask">＋ 发起提问</button>
+  </section>
+
+  <div class="main">
+    <div class="content">
+      <div class="tabs">{{SSR_TOPIC_TABS}}</div>
+
+      <div class="qa-list">{{SSR_TOPIC_ITEMS}}</div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="side-card">
+        <div class="side-title">热门问题</div>
+        {{SSR_TOPIC_HOT}}
+      </div>
+      <div class="side-card guide-card">
+        <div class="side-title">提问指南</div>
+        <p>描述具体背景、已尝试的方法和期待的结果；问题越具体，答主越容易给出可落地的建议。悬赏金额越高，接单响应通常越快。</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer-site">
+    <span>© 2026 知行专栏 · 用心记录每一次成长</span>
+    <span>问答列表页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

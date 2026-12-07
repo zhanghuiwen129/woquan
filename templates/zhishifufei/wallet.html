@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/wallet.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <div class="sr-only">{{SITE_NAME}}</div>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">{{THEME_OPT_BRAND_NAME}}</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <section class="hero-member">
+    <h1>{{THEME_OPT_WALLET_TITLE}}</h1>
+    <p>{{THEME_OPT_WALLET_SUB}}</p>
+  </section>
+
+  <section class="plans">
+    <div class="plan">
+      <div class="plan-name">{{SSR_WALLET_NAME_0}}</div>
+      <div class="plan-cycle">{{SSR_WALLET_CYCLE_0}}</div>
+      <div class="plan-price"><span class="price-now">{{SSR_WALLET_PRICE_0}}</span><span class="price-unit"> / 30 天</span></div>
+      <div class="plan-benefits">
+        <div class="pb"><span class="pb-icon">✓</span>{{THEME_OPT_PLAN_BENEFIT_1}}</div>
+        <div class="pb"><span class="pb-icon">✓</span>{{THEME_OPT_PLAN_BENEFIT_2}}</div>
+      </div>
+      <button class="plan-btn">开通月度会员</button>
+    </div>
+    <div class="plan featured">
+      <div class="plan-badge">推荐 · 更划算</div>
+      <div class="plan-name">{{SSR_WALLET_NAME_1}}</div>
+      <div class="plan-cycle">{{SSR_WALLET_CYCLE_1}}</div>
+      <div class="plan-price"><span class="price-now">{{SSR_WALLET_PRICE_1}}</span><span class="price-unit"> / 90 天</span></div>
+      <div class="plan-benefits">
+        <div class="pb"><span class="pb-icon">✓</span>{{THEME_OPT_PLAN_BENEFIT_1}}</div>
+        <div class="pb"><span class="pb-icon">✓</span>{{THEME_OPT_PLAN_BENEFIT_2}}</div>
+      </div>
+      <button class="plan-btn gold">开通季度会员</button>
+    </div>
+    <div class="plan">
+      <div class="plan-name">{{SSR_WALLET_NAME_2}}</div>
+      <div class="plan-cycle">{{SSR_WALLET_CYCLE_2}}</div>
+      <div class="plan-price"><span class="price-now">{{SSR_WALLET_PRICE_2}}</span><span class="price-unit"> / 年</span></div>
+      <div class="plan-benefits">
+        <div class="pb"><span class="pb-icon">✓</span>{{THEME_OPT_PLAN_BENEFIT_1}}</div>
+        <div class="pb"><span class="pb-icon">✓</span>{{THEME_OPT_PLAN_BENEFIT_2}}</div>
+      </div>
+      <button class="plan-btn dark">开通年度会员</button>
+    </div>
+  </section>
+
+  <section class="compare">
+    <div class="compare-title">{{THEME_OPT_COMPARE_TITLE}}</div>
+    <table class="compare-table">
+      <thead><tr><th>权益</th><th>月度会员</th><th>季度会员</th><th>年度会员</th></tr></thead>
+      <tbody>
+        <tr><td>每日发帖上限</td><td>{{THEME_OPT_DAILY_POST_LIMIT}} 篇</td><td>{{THEME_OPT_DAILY_POST_LIMIT}} 篇</td><td>{{THEME_OPT_DAILY_POST_LIMIT}} 篇</td></tr>
+        <tr><td>创建圈子</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><td>有效期</td><td>30 天</td><td>90 天</td><td>365 天</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="faq">
+    <div class="faq-title">常见问题</div>
+    <div class="faq-item"><div class="faq-q">{{THEME_OPT_FAQ_1_Q}}</div><div class="faq-a">{{THEME_OPT_FAQ_1_A}}</div></div>
+    <div class="faq-item"><div class="faq-q">{{THEME_OPT_FAQ_2_Q}}</div><div class="faq-a">{{THEME_OPT_FAQ_2_A}}</div></div>
+    <div class="faq-item"><div class="faq-q">{{THEME_OPT_FAQ_3_Q}}</div><div class="faq-a">{{THEME_OPT_FAQ_3_A}}</div></div>
+  </section>
+
+  <footer class="footer-site">
+    <span>{{THEME_OPT_FOOTER_TEXT}}</span>
+    <span>会员套餐页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

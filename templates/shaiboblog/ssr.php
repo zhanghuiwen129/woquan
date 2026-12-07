@@ -25,7 +25,7 @@ if (!class_exists(SsrRenderer::class, false)) {
     class SsrRenderer
     {
         /** 渲染逻辑变更时 +1，旧缓存自然过期 */
-        private const VERSION = '20261128.2';
+        private const VERSION = '20261129.15';
 
         private string $pageBase = '';
         private string $origin = '';
@@ -54,8 +54,11 @@ if (!class_exists(SsrRenderer::class, false)) {
                 return $this->blankResult();
             }
 
+            // 选项（文章条数等）参与缓存指纹：后台改外观后首屏立即按新选项渲染
+            $optsFingerprint = md5(json_encode($this->opts, JSON_UNESCAPED_UNICODE) ?: '');
             $cacheKey = 'ssr_shaiboblog_v' . self::VERSION . '_'
                 . md5($route['name'] . '|' . $route['key'])
+                . '_o' . $optsFingerprint
                 . '_t' . Cache::nsVersion('timeline');
 
             try {
@@ -73,6 +76,10 @@ if (!class_exists(SsrRenderer::class, false)) {
         private function matchRoute(string $path, array $query): ?array
         {
             $path = '/' . trim($path, '/');
+            // 首页别名归一化：/index、/index.php（含尾部斜杠）与 / 等价
+            if ($path === '/index' || $path === '/index.php') {
+                $path = '/';
+            }
             if ($path === '/') {
                 return ['name' => 'home', 'key' => ''];
             }
@@ -118,19 +125,55 @@ if (!class_exists(SsrRenderer::class, false)) {
         /** 首页：公开动态时间线 */
         private function renderHome(): array
         {
+            $limit = $this->optLimit('post_limit', 10);
             $list = $this->loadPosts($this->queryIds(
                 "SELECT p.id FROM posts p
                  WHERE p.status = 1 AND p.visibility = 'public'
                  ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC
-                 LIMIT 10",
+                 LIMIT {$limit}",
                 []
             ));
+            $postTotal = $this->count("SELECT COUNT(*) FROM posts WHERE status = 1 AND visibility = 'public'");
+            $catCount  = $this->count("SELECT COUNT(*) FROM categories WHERE status = 1");
+            $tags = [];
+            foreach ($list as $post) {
+                foreach ($this->tagsOf($post) as $tag) {
+                    $tags[$tag] = 1;
+                }
+            }
+            $tagCount = count($tags) ?: $catCount;
+
             return [
-                'route' => 'home',
-                'key'   => '',
-                'feed'  => $this->cardsOf($list),
-                'items' => $this->itemsOf($list),
+                'route'      => 'home',
+                'key'        => '',
+                'feed'       => $this->cardsOf($list),
+                'items'      => $this->itemsOf($list),
+                'post_count' => (string)$postTotal,
+                'cat_count'  => (string)$catCount,
+                'tag_count'  => (string)$tagCount,
             ];
+        }
+
+        /** 主题「数字设置」条数：白名单整数，异常/未配置时回退到默认值 */
+        private function optLimit(string $key, int $fallback): int
+        {
+            $raw = $this->opts[$key] ?? null;
+            if (!is_numeric($raw)) {
+                return $fallback;
+            }
+            $n = (int)$raw;
+            return $n > 0 && $n <= 100 ? $n : $fallback;
+        }
+
+        /** 只读计数：异常时降级为 0，不阻断首屏 */
+        private function count(string $sql): int
+        {
+            try {
+                return (int)Database::fetchColumn($sql);
+            } catch (\Throwable $e) {
+                error_log('[shaiboblog ssr] 计数查询失败: ' . $e->getMessage());
+                return 0;
+            }
         }
 
         /** 分类页：父分类带子分类 */
@@ -163,11 +206,12 @@ if (!class_exists(SsrRenderer::class, false)) {
             }
 
             $ph = implode(',', array_fill(0, count($catIds), '?'));
+            $limit = $this->optLimit('post_limit', 10);
             $list = $this->loadPosts($this->queryIds(
                 "SELECT p.id FROM posts p
                  WHERE p.status = 1 AND p.visibility = 'public' AND p.category_id IN ({$ph})
                  ORDER BY p.is_pinned DESC, p.pinned_at DESC, p.created_at DESC
-                 LIMIT 10",
+                 LIMIT {$limit}",
                 $catIds
             ));
             return [
@@ -181,6 +225,7 @@ if (!class_exists(SsrRenderer::class, false)) {
         /** 话题页：post_tags 优先，回退正文 #话题# */
         private function renderTopic(string $topic): array
         {
+            $limit = $this->optLimit('post_limit', 10);
             try {
                 $total = (int)Database::fetchColumn(
                     "SELECT COUNT(*) FROM post_tags pt
@@ -196,7 +241,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                     "SELECT pt.post_id AS id FROM post_tags pt
                      INNER JOIN posts p ON p.id = pt.post_id
                      WHERE pt.tag = ? AND p.status = 1 AND p.visibility = 'public'
-                     ORDER BY pt.post_id DESC LIMIT 10",
+                     ORDER BY pt.post_id DESC LIMIT {$limit}",
                     [$topic]
                 );
             } else {
@@ -204,7 +249,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                 $ids = $this->queryIds(
                     "SELECT p.id FROM posts p
                      WHERE p.status = 1 AND p.visibility = 'public' AND p.content LIKE ?
-                     ORDER BY p.id DESC LIMIT 10",
+                     ORDER BY p.id DESC LIMIT {$limit}",
                     [$pattern]
                 );
             }
@@ -254,11 +299,12 @@ if (!class_exists(SsrRenderer::class, false)) {
                 return $this->blankResult('search');
             }
             $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
+            $limit = $this->optLimit('post_limit', 10);
             $list = $this->loadPosts($this->queryIds(
                 "SELECT p.id FROM posts p
                  WHERE p.status = 1 AND p.visibility = 'public'
                    AND (p.title LIKE ? OR p.content LIKE ?)
-                 ORDER BY p.created_at DESC LIMIT 10",
+                 ORDER BY p.created_at DESC LIMIT {$limit}",
                 [$like, $like]
             ));
             return [
@@ -274,10 +320,11 @@ if (!class_exists(SsrRenderer::class, false)) {
         /** 详情页右栏：热门阅读（与 article.js loadAside 同结构） */
         private function renderPostSide(int $postId): array
         {
+            $limit = $this->optLimit('related_limit', 8);
             $ids = $this->queryIds(
                 "SELECT p.id FROM posts p
                  WHERE p.status = 1 AND p.visibility = 'public' AND p.id <> ?
-                 ORDER BY p.like_count DESC, p.created_at DESC LIMIT 8",
+                 ORDER BY p.like_count DESC, p.created_at DESC LIMIT {$limit}",
                 [$postId]
             );
             $result = $this->blankResult('post');
@@ -634,6 +681,9 @@ if (!class_exists(SsrRenderer::class, false)) {
                 'cathead'  => '',
                 'hotwords' => '',
                 'meta'     => '',
+                'post_count' => '—',
+                'cat_count'  => '—',
+                'tag_count'  => '—',
                 'items'    => [],
             ];
         }

@@ -6,8 +6,8 @@
     <meta name="description" content="{{PAGE_DESCRIPTION}}">
     <meta name="keywords" content="{{PAGE_KEYWORDS}}">
     <title>{{PAGE_TITLE}}</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=20261202.1">
-    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.17">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261207.3">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261207.33">
     <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
     <link rel="stylesheet" href="assets/css/mobile-fix.css">
@@ -19,7 +19,7 @@
         <section class="nav-hero nav-hero--compact">
             <p class="nav-hero__eyebrow">DIRECTORY</p>
             {{SSR_CAT_HEAD}}
-            <p class="nav-hero__stat">共 <strong>{{SSR_COUNT}}</strong> 个符合条件的站点</p>
+            <div class="nav-hero__stats" aria-label="站点统计">{{SSR_STAT_LINE}}</div>
             <form class="nav-search" id="nav-search-form" action="{{PAGE_BASE}}/sites" method="get" role="search">
                 {{SSR_QUERY_INPUTS}}
                 <div class="nav-search__box">
@@ -32,7 +32,7 @@
             <nav class="nav-filter" aria-label="条目筛选">{{SSR_TABS}}</nav>
         </section>
         <section class="nav-feed-section" aria-labelledby="nav-feed-title">
-            <div class="nav-section-head"><h2 id="nav-feed-title">站点列表</h2><a href="{{PAGE_BASE}}/submit">提交收录 →</a></div>
+            <div class="nav-section-head"><h2 id="nav-feed-title">站点列表</h2><a href="{{PAGE_BASE}}/submit">提交收录</a></div>
             <div class="nav-feed" id="nav-feed">{{SSR_FEED}}</div>
             {{SSR_PAGINATION}}
         </section>
@@ -44,7 +44,7 @@
     <!-- @include partials/nav-footer.html -->
 </div>
 <!-- @include partials/nav-auth.html -->
-<script type="module" src="assets/js/app.js?v=20261206.1"></script>
-<script type="module" src="assets/js/nav.js?v=20261207.1"></script>
+<script type="module" src="assets/js/app.js?v=20261207.2"></script>
+<script type="module" src="assets/js/nav.js?v=20261207.8"></script>
 </body>
 </html>

@@ -2357,6 +2357,12 @@ body {
 .footer-meta a { color: var(--text-secondary); text-decoration: none; }
 .footer-meta a:hover { text-decoration: underline; }
 
+.footer-powered a {
+    color: var(--brand, #07c160);
+    font-weight: 600;
+}
+.footer-powered a:hover { text-decoration: underline; }
+
 @media (max-width: 400px) {
     .footer-meta { flex-direction: column; gap: 2px; }
     .footer-separator { display: none; }
@@ -5546,3 +5552,6 @@ body {
 .paywall-price{margin:0 0 16px;font-size:24px;font-weight:700;color:var(--primary)}
 .paywall-unlock{display:inline-block;padding:9px 26px;border:0;border-radius:999px;background:var(--primary);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .paywall-unlock:disabled{opacity:.6;cursor:default}
+
+/* 主题选项显隐：服务端直出 hidden 属性即生效，避免 JS 事后隐藏造成跳变 */
+[hidden]{display:none!important}

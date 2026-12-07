@@ -1,0 +1,79 @@
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family:var(--font-sans); background-color:var(--bg); color: var(--body); -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { min-height: 100vh; background-color:var(--bg); }
+
+.nav { height: 72px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius:var(--radius); background: var(--brand); display: flex; align-items: center; justify-content: center; color: var(--card); font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: var(--ink); }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: var(--body); text-decoration: none; font-weight: 500; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.btn-login { font-size: 15px; color: var(--brand); text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius:var(--radius); background: var(--brand); color: var(--card); font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.page-head { padding: 32px 64px 0; }
+.crumb { font-size: 13px; color: var(--sub); margin-bottom: 12px; }
+.page-title { font-size: 28px; font-weight: 700; color: var(--ink); }
+
+/* 对齐到内页统一 1200px 基准线：body:has 的 width:100% 会把本块撑成通栏，
+   这里用 max-width:1200 + margin auto 收进基准（与 .nav/.main 同款），
+   左边缘落 120px、右边缘 1320px，不再溢出视口造成参差不齐。 */
+.mode-switch { display: flex; gap: 12px; max-width: 1200px; margin: 24px auto 0; background: var(--card); border: 1px solid var(--line); border-radius:var(--radius); padding: 8px 24px; }
+.mode { padding: 10px 24px; border-radius:var(--radius); font-size: 15px; color: var(--sub); }
+.mode.active { background: var(--brand); color: var(--card); font-weight: 700; }
+
+.main { display: flex; gap: 24px; padding: 24px 64px 0; }
+.form-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.side-col { width: 308px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius:var(--radius); padding: 28px; }
+
+.field { margin-bottom: 22px; }
+.field:last-child { margin-bottom: 0; }
+.field-label { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+.field-label .req { color: #ef4444; }
+.input, .select, .textarea { width: 100%; border: 1px solid var(--line); border-radius:var(--radius); padding: 13px 16px; font-size: 15px; font-family: inherit; color: var(--body); background: var(--card); }
+.textarea { resize: vertical; line-height: 1.8; }
+.input::placeholder, .textarea::placeholder { color: var(--sub); }
+.hint { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.6; }
+
+.row { display: flex; gap: 20px; }
+.row .field { flex: 1; }
+
+.checkbox-group { display: flex; flex-direction: column; gap: 14px; }
+.check-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--body); }
+.radio-pills { display: flex; gap: 12px; flex-wrap: wrap; }
+.pill { border: 1px solid var(--line); border-radius:var(--radius); padding: 10px 18px; font-size: 14px; color: var(--body); background: var(--card); }
+.pill.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+
+.pay-row { display: flex; gap: 20px; align-items: center; }
+.price-input { width: 140px; }
+
+.side-card { background: var(--card); border: 1px solid var(--line); border-radius:var(--radius); padding: 24px; margin-bottom: 24px; }
+.side-title { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 16px; }
+.notice { font-size: 13px; color: var(--sub); line-height: 1.8; }
+.notice li { margin-left: 18px; margin-bottom: 8px; }
+
+.publish-bar { display: flex; gap: 16px; margin-top: 8px; }
+.btn-publish { flex: 1; height: 50px; border-radius:var(--radius); background: var(--brand); color: #fff; font-size: 16px; font-weight: 700; border: none; }
+.btn-draft { height: 50px; padding: 0 30px; border-radius:var(--radius); border: 1px solid var(--line); color: var(--body); font-size: 15px; font-weight: 600; background: var(--card); }
+
+.footer-site { margin-top: 36px; background: var(--card); color: var(--sub); border-top: 1px solid var(--line); padding: 30px 24px; font-size: 12px; display: flex; justify-content: space-between; }
+
+/* ===== 主题统一骨架覆盖（与 style.css 对齐，后置覆盖本页历史硬编码；青绿风格）=====
+   布局声明（height/max-width/margin/padding/1200px）原样保留，只换视觉 token。 */
+.nav { height:68px; max-width:1200px; margin:0 auto; padding:0 24px; background:rgba(255,255,255,.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+.brand-mark { width:32px; height:32px; border-radius:8px; }
+.brand-name { font-family:var(--font-sans); font-size:19px; font-weight:700; color:var(--ink); }
+.nav-links a { font-size:14px; position:relative; }
+.nav-links a.active::after { content:""; position:absolute; left:0; right:0; bottom:-2px; height:3px; border-radius:3px; background:var(--brand); }
+.search-box { border-radius:var(--radius-pill); background:var(--bg); }
+.page-head, .filter-bar { max-width:1200px; margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px; }
+.main { max-width:1200px; margin-left:auto; margin-right:auto; padding-left:0; padding-right:0; }
+.page-title, .intro-title, .article-title, .q-title { font-family:var(--font-sans); font-weight:700; color:var(--ink); }
+.footer-site { background:var(--card); color:var(--sub); border-top:1px solid var(--line); padding-left:24px; padding-right:24px; }
+@media (max-width:680px){ .nav-links a.active::after { bottom:-10px; } }
+
+/* 卡片贴齐 1200px 容器边界（与导航/筛选栏同一条线）；窄屏加回边距避免贴视口 */
+@media (max-width:1100px){ .main { padding-left:24px; padding-right:24px; } }

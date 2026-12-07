@@ -711,20 +711,36 @@ class PaymentController extends BaseController
         ];
     }
 
-    /** 某渠道配置是否填全（缺一项就不该出现在前端） */
+    /**
+     * 某渠道是否真正可用（缺一项就不该出现在前端）。
+     *
+     * 判定必须与「回调能否入账」对齐，否则会出现最糟的情况：
+     * 前端显示了入口 → 用户付了钱 → 回调解密/验签失败 → 余额不到账。
+     * 因此这里校验的是全链路必需的字段，不只是下单字段：
+     *   - 微信：notifyWxpay 用 api_v3_key 解密 resource（wxpayDecryptResource 硬性要求 32 位），
+     *     wxpayQuery 查单也要商户私钥/证书序列号；少 api_v3_key 就一定掉单。
+     *   - 支付宝：notifyAlipay 用 alipay_public_key 验签；少公钥回调必然 verify 失败。
+     * 与 IntegrationStatus::payment() 的必需字段保持一致。
+     *
+     * 扫码与 App 支付共用同一套 key/开关（str_replace 去掉 _qr 后缀），
+     * 保证后台配一次 key，网页版与 App 版同时可用或同时不可用，不会出现一端能付一端不能付。
+     */
     private function methodReady(array $s, string $method): bool
     {
-        if ($method === 'wxpay') {
+        $base = str_replace('_qr', '', $method);
+        if ($base === 'wxpay') {
             return $s['wxpay_enabled']
                 && $s['wxpay']['appid'] !== ''
                 && $s['wxpay']['mchid'] !== ''
                 && $s['wxpay']['serial_no'] !== ''
-                && trim($s['wxpay']['private_key']) !== '';
+                && trim($s['wxpay']['private_key']) !== ''
+                && strlen($s['wxpay']['api_v3_key']) === 32; // 回调解密必需，长度不符必掉单
         }
-        if ($method === 'alipay') {
+        if ($base === 'alipay') {
             return $s['alipay_enabled']
                 && $s['alipay']['appid'] !== ''
-                && trim($s['alipay']['private_key']) !== '';
+                && trim($s['alipay']['private_key']) !== ''
+                && trim($s['alipay']['public_key']) !== ''; // 回调验签必需
         }
         return false;
     }
@@ -746,10 +762,21 @@ class PaymentController extends BaseController
             $methods[] = ['key' => 'alipay', 'label' => '支付宝'];
         }
 
+        // 网页扫码支付：与 App 支付共用 key，前端（推广中心等）据此显示充值入口。
+        $qrMethods = [];
+        if ($this->methodReady($s, 'wxpay_qr')) {
+            $qrMethods[] = ['key' => 'wxpay_qr', 'label' => '微信支付'];
+        }
+        if ($this->methodReady($s, 'alipay_qr')) {
+            $qrMethods[] = ['key' => 'alipay_qr', 'label' => '支付宝'];
+        }
+
         return Response::success([
             'enabled' => $s['enabled'] && $methods !== [],
             'env_ok' => $env['ok'],
             'methods' => $methods,
+            'qr_enabled' => $s['enabled'] && $qrMethods !== [],
+            'qr_methods' => $qrMethods,
             'amounts' => [10, 30, 50, 100, 200, 500],
             'min_amount' => self::RECHARGE_MIN,
             'max_amount' => self::RECHARGE_MAX,
@@ -762,8 +789,9 @@ class PaymentController extends BaseController
     /**
      * POST /api/pay/recharge-create —— 创建充值单并拉起渠道下单
      *
-     * body: { amount, method(wxpay|alipay) }
-     * 返回 orderInfo（App 端直接喂给 uni.requestPayment）
+     * body: { amount, method(wxpay|alipay|wxpay_qr|alipay_qr) }
+     * App 端传 wxpay/alipay → 返回 orderInfo（喂给 uni.requestPayment）
+     * 网页端传 wxpay_qr/alipay_qr → 返回 qr_code（生成二维码扫码支付）
      */
     public function rechargeCreate(Request $request): Response
     {
@@ -775,12 +803,14 @@ class PaymentController extends BaseController
             return Response::error('在线充值未开启', 403);
         }
         $method = strtolower(trim((string)$request->getString('method')));
-        if (!in_array($method, ['wxpay', 'alipay'], true)) {
+        if (!in_array($method, ['wxpay', 'alipay', 'wxpay_qr', 'alipay_qr'], true)) {
             return Response::error('请选择支付方式', 400);
         }
         if (!$this->methodReady($s, $method)) {
             return Response::error('该支付方式未配置完整，请联系站长', 403);
         }
+        $isQr = substr($method, -3) === '_qr';
+        $baseMethod = $isQr ? substr($method, 0, -3) : $method;
 
         $amount = (float)($request->getFloat('amount') ?? 0);
         // 只保留两位小数，避免 0.1+0.2 这种数进钱包流水
@@ -794,7 +824,8 @@ class PaymentController extends BaseController
             'order_no' => $orderNo,
             'user_id' => $userId,
             'amount' => number_format($amount, 2, '.', ''),
-            'method' => $method,
+            // 扫码与 App 落同一个基础渠道名：后台筛选白名单与入账文案都按 wxpay/alipay 识别
+            'method' => $baseMethod,
             'status' => 'pending',
             // V92：trade_no 改可空，待支付单不写渠道流水号。
             // 唯一索引 uk_trade_no 允许多个 NULL，正好表达「还没拿到渠道交易号」；
@@ -806,9 +837,16 @@ class PaymentController extends BaseController
         }
 
         $desc = '钱包充值 ' . number_format($amount, 2, '.', '') . ' 元';
-        $res = $method === 'wxpay'
-            ? PaymentGateway::wxpayAppOrder($orderNo, $amount, $desc, $s['wxpay'])
-            : PaymentGateway::alipayAppOrder($orderNo, $amount, $desc, $s['alipay']);
+        if ($isQr) {
+            // 网页扫码下单：微信 Native 取 code_url / 支付宝当面付取 qr_code
+            $res = $baseMethod === 'wxpay'
+                ? PaymentGateway::wxpayNativeOrder($orderNo, $amount, $desc, $s['wxpay'])
+                : PaymentGateway::alipayQrOrder($orderNo, $amount, $desc, $s['alipay']);
+        } else {
+            $res = $baseMethod === 'wxpay'
+                ? PaymentGateway::wxpayAppOrder($orderNo, $amount, $desc, $s['wxpay'])
+                : PaymentGateway::alipayAppOrder($orderNo, $amount, $desc, $s['alipay']);
+        }
 
         if (!$res['ok']) {
             // 下单失败就把单子关掉，别留一堆 pending 脏数据
@@ -822,8 +860,12 @@ class PaymentController extends BaseController
             'amount' => number_format($amount, 2, '.', ''),
             'method' => $method,
         ];
-        // 微信 App 端要对象，支付宝要字符串 —— 分别给，前端不用自己拼
-        if ($method === 'wxpay') {
+        if ($isQr) {
+            // 网页端：返回二维码内容与订单号（前端轮询 recharge-orders 查到账）
+            $payload['pay_scene'] = 'qr';
+            $payload['qr_code'] = (string)($res['code_url'] ?? $res['qr_code'] ?? '');
+        } elseif ($baseMethod === 'wxpay') {
+            // 微信 App 端要对象，支付宝要字符串 —— 分别给，前端不用自己拼
             $payload['orderInfo'] = $res['params'];
         } else {
             $payload['orderInfo'] = $res['orderInfo'];

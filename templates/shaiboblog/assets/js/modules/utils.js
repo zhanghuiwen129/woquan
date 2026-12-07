@@ -2,6 +2,7 @@
  * woquan 通用工具函数
  */
 import { renderTextEmoji } from './emoji.js?v=20261116.12';
+import { highlightCodeBlocks } from './highlight.js?v=20261128.11';
 
 /**
  * 从帖子中提取可用于列表封面的图片。
@@ -495,6 +496,9 @@ export function renderMarkdown(content, base = '') {
         if (host === window.location.host) return m;
         return m + ' target="_blank" rel="noopener noreferrer"';
     });
+
+    // 代码块高亮：仅对已净化的 <pre><code> 纯文本着色，不引入原始 HTML
+    try { html = highlightCodeBlocks(html); } catch (e) { /* 高亮失败不影响正文展示 */ }
 
     // emoji 替换（净化前已执行，DOMPurify 已校验 img；此处再次执行无害）
     html = renderTextEmoji(html);

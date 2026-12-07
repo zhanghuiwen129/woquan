@@ -47,6 +47,8 @@ export function mountTopbar(app) {
         el.addEventListener('click', fn);
     };
     const loginBtn = document.getElementById('loginBtn');
+    // 顶栏被重建时沿用主题选项；选项为空则保留服务端直出的文案
+    if (loginBtn && app.opt && app.opt.loginBtn) loginBtn.textContent = app.opt.loginBtn;
     bindOnce(loginBtn, () => {
         if (app.user) { location.href = PAGE_PATH + '/u/' + encodeURIComponent(app.user.username); }
         else app.openAuthModal();
@@ -56,6 +58,7 @@ export function mountTopbar(app) {
         if (app.user) location.href = PAGE_PATH + '/u/' + encodeURIComponent(app.user.username);
     });
     const searchInput = document.getElementById('searchInput');
+    if (searchInput && app.opt && app.opt.searchPlaceholder) searchInput.placeholder = app.opt.searchPlaceholder;
     if (searchInput && searchInput.dataset.topbarBound !== '1') {
         searchInput.dataset.topbarBound = '1';
         searchInput.addEventListener('keydown', e => {
@@ -196,8 +199,10 @@ export function renderChannelTabs(app, onChange) {
     const bar = document.getElementById('channelBar');
     if (!bar) return;
     const cats = (app.siteConfig?.categories || []).slice();
-    const tabs = [{ id: 'all', name: '推荐' }, { id: 'hot', name: '热点' }]
-        .concat(cats.map(c => ({ id: 'cat:' + c.id, name: c.name })));
+    const tabs = [
+        { id: 'all', name: (app.opt && app.opt.channelRecommend) || '推荐' },
+        { id: 'hot', name: (app.opt && app.opt.channelHot) || '热点' },
+    ].concat(cats.map(c => ({ id: 'cat:' + c.id, name: c.name })));
     // 频道 Tab 仍是「同页切换」（点击不跳页），但输出真实 href，
     // 让爬虫能沿频道发现分类页 /c/{id}
     bar.innerHTML = tabs.map((t, i) => {

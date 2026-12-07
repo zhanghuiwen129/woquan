@@ -6,21 +6,21 @@
  * 更新任意模块后，请同步递增所有导入路径中的版本号（建议使用日期戳 YYYYMMDD + 序号）。
  */
 import * as api from './modules/api.js?v=20261117.1';
-import * as auth from './modules/auth.js?v=20261115.2';
-import * as timeline from './modules/timeline.js?v=20261117.1';
+import * as auth from './modules/auth.js?v=20261129.15';
+import * as timeline from './modules/timeline.js?v=20261129.15';
 import * as interact from './modules/interact.js?v=20261117.1';
-import * as publish from './modules/publish.js?v=20261117.1';
-import * as ui from './modules/ui.js?v=20261117.1';
+import * as publish from './modules/publish.js?v=20261129.15';
+import * as ui from './modules/ui.js?v=20261129.15';
 import * as events from './modules/events.js?v=20261117.1';
 import * as emoji from './modules/emoji.js?v=20261117.1';
-import * as utils from './modules/utils.js?v=20261117.1';
+import * as utils from './modules/utils.js?v=20261129.15';
 import * as follow from './modules/follow.js?v=20261117.1';
 import * as search from './modules/search.js?v=20261117.1';
 import * as favorite from './modules/favorite.js?v=20261117.1';
 import * as report from './modules/report.js?v=20261117.1';
 import * as notification from './modules/notification.js?v=20261116.2';
 import * as chat from './modules/chat.js?v=20261117.3';
-import { renderBottomNav, updateMessagesBadge } from './modules/nav.js?v=20261117.1';
+import { renderBottomNav, updateMessagesBadge } from './modules/nav.js?v=20261206.1';
 import './modules/theme.js?v=20261117.1';
 import { BASE_URL } from './modules/config.js?v=20261117.1';
 // P3-19：引入 EventBus，用于模块间解耦通信

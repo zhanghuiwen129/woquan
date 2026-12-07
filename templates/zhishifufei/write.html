@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/write.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <h1 class="sr-only">{{SITE_NAME}}</h1>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">知行专栏</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div class="crumb">创作中心 / 发布内容</div>
+    <div class="page-title">发布内容</div>
+  </section>
+
+  <div class="mode-switch">
+    <div class="mode active">发布文章 / 专栏章节</div>
+    <div class="mode">发起付费问答</div>
+  </div>
+
+  <div class="main">
+    <div class="form-col">
+      <section class="card">
+        <div class="field">
+          <div class="field-label">文章标题 <span class="req">*</span></div>
+          <input class="input" placeholder="用一句话概括本章核心内容，建议 12–28 字">
+          <div class="hint">标题将展示在专栏目录、列表与搜索结果中。</div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="field-label">所属专栏 <span class="req">*</span></div>
+            <select class="select">{{SSR_WRITE_OPTIONS}}</select>
+          </div>
+          <div class="field">
+            <div class="field-label">章节排序</div>
+            <input class="input" placeholder="如第 3 章">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">分类与标签</div>
+          <div class="radio-pills">{{SSR_WRITE_PILLS}}</div>
+          <div class="hint">标签便于读者按主题筛选，可多选。</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">正文内容 <span class="req">*</span></div>
+          <textarea class="textarea" rows="10" placeholder="在这里撰写正文，支持分段、小标题与列表；付费章节的试读片段将从开头自动截取。"></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="field">
+          <div class="field-label">可见与付费设置</div>
+          <div class="radio-pills">
+            <span class="pill active">专栏订阅可见</span><span class="pill">单篇付费解锁</span><span class="pill">免费公开</span><span class="pill">会员专属</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <div class="field-label">单篇定价（元）</div>
+            <input class="input price-input" placeholder="6.00">
+          </div>
+          <div class="field">
+            <div class="field-label">试读字数</div>
+            <input class="input" placeholder="如 300 字">
+          </div>
+        </div>
+        <div class="checkbox-group">
+          <div class="check-row"><input type="checkbox" checked=""> 允许读者在文章下评论答疑</div>
+          <div class="check-row"><input type="checkbox"> 发布后同步到我的动态</div>
+        </div>
+      </section>
+
+      <div class="publish-bar">
+        <button class="btn-draft">保存草稿</button>
+        <button class="btn-publish">提交发布</button>
+      </div>
+    </div>
+
+    <aside class="side-col">
+      <div class="side-card">
+        <div class="side-title">发布须知</div>
+        <ul class="notice">
+          <li>内容需符合站点规则，不发布侵权、虚假或违规信息。</li>
+          <li>付费章节前 300 字默认可试读，后续内容仅订阅或解锁后可见。</li>
+          <li>提交后进入审核状态，通过后对外展示。</li>
+          <li>已发布章节可后续编辑更新，已购学员同步可见。</li>
+        </ul>
+      </div>
+      <div class="side-card">
+        <div class="side-title">写作建议</div>
+        <ul class="notice">
+          <li>开头先说明本章解决什么问题。</li>
+          <li>小标题按逻辑分段，便于阅读与跳转。</li>
+          <li>案例与结论对应，避免空泛表述。</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer-site">
+    <span>© 2026 知行专栏 · 用心记录每一次成长</span>
+    <span>发布内容页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

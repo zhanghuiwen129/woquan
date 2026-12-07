@@ -26,7 +26,7 @@ function fmtNum(n) {
 export async function renderRanking(app) {
     state.board = '';
     state.label = '全站热榜';
-    document.title = '热榜 · ' + (app.opt.brandName || 'woquan');
+    document.title = ((app.opt && app.opt.rankingTitle) || '热榜') + ' · ' + (app.opt.brandName || 'woquan');
     const time = document.getElementById('boardTime');
     if (time) time.textContent = '实时更新 · ' + new Date().toTimeString().slice(0, 5);
     await renderTabs(app);
@@ -54,7 +54,7 @@ function bindTabs(app) {
         box.querySelectorAll('.board-tab').forEach(x => x.classList.remove('active'));
         t.classList.add('active');
         state.board = t.dataset.board || '';
-        state.label = t.dataset.label || '热榜';
+        state.label = t.dataset.label || ((app.opt && app.opt.rankingTitle) || '热榜');
         loadBoard(app);
     });
 }

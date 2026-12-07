@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="{{PAGE_DESCRIPTION}}">
+<meta name="keywords" content="{{PAGE_KEYWORDS}}">
+<title>{{PAGE_TITLE}}</title>
+<link rel="stylesheet" href="assets/css/style.css?v=20261129.16">
+<link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+<script>
+window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+</script>
+</head>
+<body class="page-404">
+<h1 class="sr-only">页面未找到</h1>
+
+<!-- @include partials/topbar.html -->
+
+<main class="page-main">
+  <section class="notfound">
+    <div class="notfound-code">404</div>
+    <div class="notfound-kicker">// SIGNAL LOST</div>
+    <h1>页面走丢了</h1>
+    <p>你要找的页面不存在，或者已经搬到别的地方了。</p>
+    <div class="notfound-actions">
+      <a class="btn-ghost" href="{{PAGE_BASE}}/" data-home>返回首页</a>
+      <a class="btn-ghost" href="{{PAGE_BASE}}/archive">看看归档</a>
+    </div>
+    <form class="notfound-search" id="notfoundSearchForm" role="search">
+      <input type="search" id="notfoundSearchInput" placeholder="或者搜点什么…" aria-label="搜索文章">
+      <button type="submit" aria-label="搜索">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+    </form>
+    <section class="notfound-hot">
+      <h2>热门文章</h2>
+      <ul id="notfoundHot"><li class="empty-state">加载中…</li></ul>
+    </section>
+  </section>
+</main>
+
+<!-- @include partials/footer.html -->
+
+<!-- @include partials/tabbar.html -->
+
+<!-- @include partials/page-tail.html -->
+
+<script type="module" src="assets/js/app.js?v=20261129.16"></script>
+</body>
+</html>

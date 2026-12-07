@@ -4,6 +4,15 @@ const navEsc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
 }[ch]));
 
+// 站点列表的置顶/推广徽章：置顶需未过期（pin_until 为空视为长期有效），与前台卡片口径一致。
+const navStateBadges = (row) => {
+    const now = Date.now();
+    const pinActive = Number(row.is_pinned) === 1
+        && (!row.pin_until || new Date(String(row.pin_until).replace(' ', 'T')).getTime() > now);
+    return (pinActive ? '<span class="nav-mini-badge nav-mini-badge--pin">置顶</span>' : '')
+        + (Number(row.is_sponsored) === 1 ? '<span class="nav-mini-badge nav-mini-badge--sponsor">推广</span>' : '');
+};
+
 async function navAppReady() {
     for (let i = 0; i < 100; i++) {
         if (window.app && window.app.authed !== null) return true;
@@ -312,9 +321,9 @@ async function initNavAdmin() {
         document.getElementById('nav-site-rows').innerHTML = sites.map((row) => `
             <tr>
                 <td>${Number(row.id)}</td>
-                <td><strong>${navEsc(row.name)}</strong><small>${navEsc(row.url)}</small></td>
+                <td title="${navEsc(row.url || '')}"><strong>${navEsc(row.name)}</strong>${navStateBadges(row)}<small>${navEsc(row.url)}</small></td>
                 <td>${navEsc(row.category_name || '未分类')}</td>
-                <td>${navEsc(row.price || '—')}</td>
+                <td title="${navEsc(row.price || '')}">${navEsc(row.price || '—')}</td>
                 <td>${Number(row.sort_order || 0)}</td>
                 <td><span class="nav-status ${Number(row.status) === 1 ? 'active' : 'pending'}">${Number(row.status) === 1 ? '公开' : '待审核/停用'}</span></td>
                 <td class="nav-table-actions"><button type="button" data-edit-site="${Number(row.id)}">编辑</button><button type="button" class="danger" data-delete-site="${Number(row.id)}">删除</button></td>
@@ -325,10 +334,10 @@ async function initNavAdmin() {
         document.getElementById('nav-app-rows').innerHTML = applications.map((row) => `
             <tr>
                 <td>${Number(row.id)}</td>
-                <td><strong>${navEsc(row.name)}</strong><small>${navEsc(row.url)}</small></td>
+                <td title="${navEsc(row.url || '')}"><strong>${navEsc(row.name)}</strong><small>${navEsc(row.url)}</small></td>
                 <td>${Number(row.category_id) || '未分类'}</td>
                 <td>${navEsc(row.created_at || '')}</td>
-                <td><span class="nav-status ${statusCls[row.status] || 'pending'}">${navEsc(row.status_text)}</span>${row.reject_reason ? `<small>${navEsc(row.reject_reason)}</small>` : ''}</td>
+                <td title="${navEsc(row.reject_reason || '')}"><span class="nav-status ${statusCls[row.status] || 'pending'}">${navEsc(row.status_text)}</span>${row.reject_reason ? `<small>${navEsc(row.reject_reason)}</small>` : ''}</td>
                 <td class="nav-table-actions">${Number(row.status) === 0 ? `<button type="button" data-approve="${Number(row.id)}">通过</button><button type="button" class="danger" data-reject="${Number(row.id)}">驳回</button>` : '—'}</td>
             </tr>`).join('') || '<tr><td colspan="6" class="nav-table-empty">暂无申请</td></tr>';
     };
@@ -569,88 +578,162 @@ async function initNavApplyStatus() {
     });
 }
 
-async function initNavPromotion() {
-    const slot = document.getElementById('nav-promotion-slot');
-    if (!slot) return;
-    await navAppReady();
-    const user = window.app?.user;
-    const applicantId = Number(slot.dataset.applicantId || 0);
-    // 登录即可推广：预设站点（applicant_id=0）谁都能买；用户申请站点仅本人可买
-    if (!user?.id) return;
-    if (applicantId > 0 && Number(user.id) !== applicantId) return;
-
-    const siteId = Number(slot.dataset.siteId || 0);
-    let plans = [];
-    try {
-        const data = await window.app.request('/nav/promotion/price');
-        plans = data?.plans || [];
-    } catch (_) { return; }
-    if (!plans.length) return;
-
-    slot.className = 'nav-promo';
-    slot.innerHTML = `
-        <section class="nav-promo__card">
-            <div class="nav-promo__head"><h2>推广这个站点</h2>
-                <p>为站点购买置顶或推广标记，获得更多曝光。到期自动下架。</p></div>
-            <div class="nav-promo__plans">${plans.map((p) => `
-                <label class="nav-promo__plan">
-                    <input type="radio" name="nav-promo-plan" value="${navEsc(p.slot)}_${Number(p.days)}" ${p.slot === 'pinned' && p.days === 7 ? 'checked' : ''}>
-                    <span class="nav-promo__plan-name">${p.slot === 'pinned' ? '置顶' : '推广标记'} · ${Number(p.days)}天</span>
-                    <span class="nav-promo__plan-price">¥${Number(p.price).toFixed(2)}</span>
-                </label>`).join('')}</div>
-            <div class="nav-promo__row">
-                <label>置顶竞价分 <input type="number" id="nav-promo-bid" min="0" max="999999" value="0"></label>
-                <label>使用积分抵扣 <input type="number" id="nav-promo-points" min="0" value="0"></label>
+/**
+ * 钱包充值弹窗（网页扫码支付）
+ * 后台配置了支付 key 时由推广中心的「充值」按钮唤起。
+ */
+let navRechargeTimer = null;
+async function navOpenRecharge() {
+    if (!window.app?.user?.id) return app.openAuthModal();
+    // 复用 app 的登录弹窗容器结构，自建一个独立弹层
+    let mask = document.getElementById('nav-recharge-modal');
+    if (!mask) {
+        mask = document.createElement('div');
+        mask.id = 'nav-recharge-modal';
+        mask.className = 'nav-recharge-mask';
+        mask.addEventListener('click', (e) => { if (e.target === mask) navCloseRecharge(); });
+        document.body.appendChild(mask);
+    }
+    mask.innerHTML = `
+        <div class="nav-recharge-dialog">
+            <div class="nav-recharge-hd"><h3>钱包充值</h3><button type="button" class="nav-recharge-x" onclick="navCloseRecharge()" aria-label="关闭">✕</button></div>
+            <div class="nav-recharge-body" id="nav-recharge-body">
+                <div class="nav-recharge-loading">加载支付方式…</div>
             </div>
-            <button type="button" class="btn btn-primary nav-promo__buy" id="nav-promo-buy">立即购买</button>
-            <p class="nav-promo__result" id="nav-promo-result" hidden></p>
-            <div class="nav-promo__mine" id="nav-promo-mine"></div>
-        </section>`;
+        </div>`;
+    mask.style.display = '';
+    const body = mask.querySelector('#nav-recharge-body');
 
-    const result = slot.querySelector('#nav-promo-result');
-    const buyBtn = slot.querySelector('#nav-promo-buy');
-    const renderMine = async () => {
-        try {
-            const rows = await window.app.request('/nav/promotion/mine');
-            const mine = slot.querySelector('#nav-promo-mine');
-            const active = (rows || []).filter((r) => r.status === 'active' && new Date(r.expire_at) > new Date());
-            if (!active.length) { mine.innerHTML = ''; return; }
-            mine.innerHTML = '<h3>生效中的推广</h3>' + active.map((r) => `
-                <div class="nav-promo__mine-item">${r.slot_type === 'pinned' ? '置顶' : '推广标记'} · ${Number(r.days)}天
-                    <span>到期 ${navEsc(String(r.expire_at).slice(0, 16))}</span></div>`).join('');
-        } catch (_) {}
-    };
-    renderMine();
+    let cfg;
+    try {
+        cfg = await window.app.request('/pay/recharge-config');
+    } catch (e) {
+        body.innerHTML = '<div class="nav-recharge-tip">充值配置加载失败，请稍后重试。</div>';
+        return;
+    }
+    if (!cfg.qr_enabled || !cfg.qr_methods?.length) {
+        body.innerHTML = '<div class="nav-recharge-empty">'
+            + '<div class="nav-recharge-empty__icon">¥</div>'
+            + '<strong>在线充值暂未开放</strong>'
+            + '<p>' + navEsc(cfg.hint || '站长尚未开启在线充值，当前无法自助充值。') + '</p>'
+            + '<span>如需充值，请联系站长手动入账。</span>'
+            + '</div>';
+        return;
+    }
 
-    buyBtn.addEventListener('click', async () => {
-        const checked = slot.querySelector('input[name="nav-promo-plan"]:checked');
-        if (!checked) { result.hidden = false; result.textContent = '请选择推广档位'; return; }
-        const [slotType, days] = checked.value.split('_');
-        buyBtn.disabled = true;
-        result.hidden = false;
-        result.textContent = '下单中…';
+    const amounts = Array.isArray(cfg.amounts) && cfg.amounts.length ? cfg.amounts : [10, 30, 50, 100, 200, 500];
+    body.innerHTML = `
+        <div class="nav-recharge-field">
+            <span class="nav-recharge-label">充值金额</span>
+            <div class="nav-recharge-amounts">
+                ${amounts.map((a, i) => `<button type="button" class="nav-recharge-amt${i === 0 ? ' on' : ''}" data-amt="${Number(a)}">¥${Number(a)}</button>`).join('')}
+            </div>
+            <label class="nav-recharge-custom">自定义金额 <input type="number" id="nav-recharge-amount" min="${Number(cfg.min_amount || 1)}" max="${Number(cfg.max_amount || 5000)}" step="0.01" value="${Number(amounts[0])}"></label>
+        </div>
+        <div class="nav-recharge-field">
+            <span class="nav-recharge-label">支付方式</span>
+            <div class="nav-recharge-methods">
+                ${cfg.qr_methods.map((m, i) => `<button type="button" class="nav-recharge-method${i === 0 ? ' on' : ''}" data-method="${navEsc(m.key)}">${navEsc(m.label)}</button>`).join('')}
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary nav-recharge-submit" id="nav-recharge-submit">立即充值</button>
+        <p class="nav-recharge-hint">${navEsc(cfg.hint || '支付完成后余额自动到账。')}</p>
+        <div class="nav-recharge-qr" id="nav-recharge-qr" hidden></div>`;
+
+    let chosenAmt = Number(amounts[0]);
+    let chosenMethod = cfg.qr_methods[0].key;
+    body.querySelectorAll('.nav-recharge-amt').forEach((b) => {
+        b.addEventListener('click', () => {
+            body.querySelectorAll('.nav-recharge-amt').forEach((x) => x.classList.toggle('on', x === b));
+            chosenAmt = Number(b.dataset.amt);
+            body.querySelector('#nav-recharge-amount').value = chosenAmt;
+        });
+    });
+    body.querySelector('#nav-recharge-amount').addEventListener('input', (e) => {
+        chosenAmt = Number(e.target.value || 0);
+        body.querySelectorAll('.nav-recharge-amt').forEach((x) => x.classList.toggle('on', Number(x.dataset.amt) === chosenAmt));
+    });
+    body.querySelectorAll('.nav-recharge-method').forEach((b) => {
+        b.addEventListener('click', () => {
+            body.querySelectorAll('.nav-recharge-method').forEach((x) => x.classList.toggle('on', x === b));
+            chosenMethod = b.dataset.method;
+        });
+    });
+
+    body.querySelector('#nav-recharge-submit').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const min = Number(cfg.min_amount || 1), max = Number(cfg.max_amount || 5000);
+        if (!(chosenAmt >= min && chosenAmt <= max)) {
+            app.showToast('充值金额需在 ' + min + ' ~ ' + max + ' 元之间');
+            return;
+        }
+        btn.disabled = true;
+        btn.textContent = '生成二维码…';
         try {
-            await navAppReady();
-            const body = {
-                site_id: siteId,
-                slot_type: slotType,
-                days: Number(days),
-                bid: Number(slot.querySelector('#nav-promo-bid').value || 0),
-                use_points: Number(slot.querySelector('#nav-promo-points').value || 0),
-                request_id: 'np' + Date.now() + Math.random().toString(36).slice(2, 10),
-            };
-            const data = await window.app.request('/nav/promotion/buy', { method: 'POST', body });
-            result.textContent = `购买成功，到期 ${navEsc(String(data.expire_at).slice(0, 16))}，实付 ¥${Number(data.pay_amount).toFixed(2)}`;
-            result.className = 'nav-promo__result success';
-            renderMine();
-        } catch (error) {
-            result.textContent = error.message || '下单失败，请稍后重试';
-            result.className = 'nav-promo__result error';
-        } finally {
-            buyBtn.disabled = false;
+            const res = await window.app.request('/pay/recharge-create', {
+                method: 'POST',
+                body: { amount: chosenAmt, method: chosenMethod },
+            });
+            const qr = res.qr_code || '';
+            if (!qr) throw new Error('未获取到支付二维码');
+            const qrBox = body.querySelector('#nav-recharge-qr');
+            qrBox.hidden = false;
+            qrBox.innerHTML = `
+                <div class="nav-recharge-qr-title">请用${chosenMethod.indexOf('alipay') === 0 ? '支付宝' : '微信'}扫码支付</div>
+                <div class="nav-recharge-qr-img">${typeof window.QRCodeSVG === 'function'
+                    ? window.QRCodeSVG(qr, { size: 200, margin: 2 })
+                    : '<span class="nav-recharge-tip">二维码组件未加载</span>'}</div>
+                <div class="nav-recharge-qr-meta">订单 ${navEsc(res.order_no || '')} · ¥${Number(res.amount || chosenAmt).toFixed(2)}</div>
+                <div class="nav-recharge-qr-status" id="nav-recharge-status">等待支付…</div>`;
+            btn.textContent = '等待支付中';
+            navPollRecharge(res.order_no, body, btn);
+        } catch (err) {
+            app.showToast(err.message || '下单失败，请稍后重试');
+            btn.disabled = false;
+            btn.textContent = '立即充值';
         }
     });
 }
+
+function navPollRecharge(orderNo, body, btn) {
+    if (navRechargeTimer) clearInterval(navRechargeTimer);
+    let tries = 0;
+    navRechargeTimer = setInterval(async () => {
+        tries++;
+        if (tries > 60 || !document.body.contains(body)) {
+            clearInterval(navRechargeTimer);
+            navRechargeTimer = null;
+            return;
+        }
+        try {
+            const rows = await window.app.request('/pay/recharge-orders?limit=20');
+            const list = Array.isArray(rows) ? rows : (rows?.list || []);
+            const hit = list.find((r) => r.order_no === orderNo);
+            const st = body.querySelector('#nav-recharge-status');
+            if (hit && hit.status === 'paid') {
+                clearInterval(navRechargeTimer);
+                navRechargeTimer = null;
+                if (st) { st.textContent = '支付成功，余额已到账'; st.className = 'nav-recharge-qr-status ok'; }
+                if (btn) { btn.textContent = '充值成功'; }
+                if (typeof window.navPromoRefreshBalance === 'function') window.navPromoRefreshBalance();
+                app.showToast('充值成功，余额已到账');
+            } else if (st) {
+                st.textContent = '等待支付…（' + tries + '）';
+            }
+        } catch (_) { /* 轮询失败继续 */ }
+    }, 2000);
+}
+
+function navCloseRecharge() {
+    if (navRechargeTimer) { clearInterval(navRechargeTimer); navRechargeTimer = null; }
+    const mask = document.getElementById('nav-recharge-modal');
+    if (mask) mask.style.display = 'none';
+}
+
+// 本文件以 <script type="module"> 加载，顶层函数不会自动成为 window 属性。
+// 充值按钮/关闭按钮用的是内联 onclick（在全局作用域求值），必须显式暴露，否则点击无任何反应。
+window.navOpenRecharge = navOpenRecharge;
+window.navCloseRecharge = navCloseRecharge;
 
 /**
  * 推广中心（/promotion）：选站点 → 选档位 → 购买 → 我的推广。
@@ -677,6 +760,26 @@ async function initPromotionCenter() {
     }
 
     root.innerHTML = `
+        <section class="nav-promo-account">
+            <div class="nav-promo-account__eyebrow">MY ACCOUNT</div>
+            <div class="nav-promo-account__grid">
+                <div class="nav-promo-wallet" id="promo-wallet">
+                    <div class="nav-promo-wallet__top">
+                        <span class="nav-promo-wallet__label">我的钱包余额</span>
+                        <button type="button" class="nav-promo-wallet__recharge" id="promo-recharge" onclick="navOpenRecharge()">充值</button>
+                    </div>
+                    <strong class="nav-promo-wallet__balance" id="promo-balance">¥0.00</strong>
+                    <span class="nav-promo-wallet__sub" id="promo-points-tip"></span>
+                </div>
+                <div class="nav-promo-account__mine">
+                    <div class="nav-promo-account__mine-head">
+                        <h2>我的推广</h2>
+                        <p>本人已购买的曝光位记录</p>
+                    </div>
+                    <div class="nav-promo__mine" id="promo-mine"><div class="promo-site-empty">加载中…</div></div>
+                </div>
+            </div>
+        </section>
         <div class="nav-promo-center__grid">
             <section class="nav-promo__card">
                 <div class="nav-promo__head"><h2>1. 选择站点</h2><p>输入名称或网址搜索，也可从列表中选择。</p></div>
@@ -698,10 +801,6 @@ async function initPromotionCenter() {
                 </div>
                 <button type="button" class="btn btn-primary nav-promo__buy" id="promo-buy">立即购买</button>
                 <p class="nav-promo__result" id="promo-result" hidden></p>
-            </section>
-            <section class="nav-promo__card nav-promo__card--wide">
-                <div class="nav-promo__head"><h2>我的推广</h2><p>本人已购买的曝光位记录。</p></div>
-                <div class="nav-promo__mine" id="promo-mine"><div class="promo-site-empty">加载中…</div></div>
             </section>
         </div>`;
 
@@ -792,6 +891,19 @@ async function initPromotionCenter() {
         }
     });
 
+    // 钱包余额 + 充值入口（后台配置了支付 key 才显示充值按钮）
+    window.navPromoRefreshBalance = async function () {
+        try {
+            const w = await window.app.request('/pay/wallet?limit=1');
+            const el = root.querySelector('#promo-balance');
+            if (el) el.textContent = '¥' + Number(w.balance || 0).toFixed(2);
+            const pt = root.querySelector('#promo-points-tip');
+            if (pt) pt.textContent = w.points ? ('可用积分 ' + Number(w.points)) : '';
+        } catch (_) { /* 余额加载失败不阻断推广功能 */ }
+    };
+    window.navPromoRefreshBalance();
+    // 充值入口常驻显示：具体支付方式是否可用由 navOpenRecharge() 打开弹窗时读配置判断，
+    // 未配 key 时在弹窗内给出明确提示，避免用户找不到入口。
     loadSites();
     renderMine();
 }
@@ -844,6 +956,5 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.body.dataset.page === 'nav-submit') initNavSubmit();
     if (document.body.dataset.page === 'nav-apply-status') initNavApplyStatus();
     if (document.body.dataset.page === 'nav-admin') initNavAdmin();
-    if (document.body.dataset.page === 'nav-site') initNavPromotion();
     if (document.body.dataset.page === 'nav-promotion') initPromotionCenter();
 });

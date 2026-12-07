@@ -569,7 +569,9 @@ export function renderFooter(app) {
 
     const copyrightEl = document.getElementById('footer-copyright');
     if (copyrightEl) {
-        copyrightEl.textContent = `© ${data.year || new Date().getFullYear()} ${data.site_name || '我圈'}`;
+        // 自定义品牌名优先；默认值时维持原有「站点配置站点名优先」行为
+        const brand = app.themeText('brand_name', 'woquan');
+        copyrightEl.textContent = `© ${data.year || new Date().getFullYear()} ${brand !== 'woquan' ? brand : (data.site_name || '我圈')}`;
     }
 
     const execEl = document.getElementById('footer-execution');

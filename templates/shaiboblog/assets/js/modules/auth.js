@@ -52,12 +52,9 @@ export function updateAuthUI(app) {
     const loginBtn = document.getElementById('loginBtn');
     const avatar = document.getElementById('topbarAvatar');
     if (app.user) {
-        const url = resolveAvatar(app, app.user.avatar);
-        if (avatar) {
-            avatar.style.display = 'flex';
-            const img = avatar.querySelector('img');
-            if (img) img.src = url; else avatar.textContent = (app.user.nickname || app.user.username || '?')[0];
-        }
+        // 旧头像按钮只保留兼容容器，始终隐藏：顶栏统一由账户菜单的
+        // #userMenuTrigger 展示头像与展开下拉，避免两个头像叠加导致点击跳走
+        if (avatar) avatar.style.display = 'none';
         if (loginBtn) loginBtn.style.display = 'none';
     } else {
         if (avatar) avatar.style.display = 'none';

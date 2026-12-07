@@ -1,0 +1,180 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1500px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1500&quot; style=&quot;width:1440px;height:1500px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p26-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/bbc6d82bb17a491f91a627d1648e30bf~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696075&amp;amp;x-signature=xHYgb7FTEFUD96Zh45L4YBDy9rw%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;图文专栏 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1500px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1500px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-links a.active { color: #1e3a6e; font-weight: 700; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.search-box { width: 220px; height: 38px; border: 1px solid #dbe3ec; border-radius: 19px; display: flex; align-items: center; padding: 0 16px; color: #9aa5b1; font-size: 14px; background: #f7f9fc; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.page-head { padding: 32px 64px 0; }
+.breadcrumb { font-size: 13px; color: #6b7280; margin-bottom: 14px; }
+.page-title { font-size: 30px; font-weight: 700; color: #14264a; margin-bottom: 10px; }
+.page-sub { font-size: 15px; color: #6b7280; }
+
+.filter-bar { margin: 24px 64px 0; background: #fff; border: 1px solid #e8edf3; border-radius: 16px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; }
+.filter-group { display: flex; align-items: center; gap: 10px; }
+.filter-label { font-size: 14px; color: #4b5563; font-weight: 600; }
+.chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chip { font-size: 13px; color: #4b5563; background: #f2f5f9; border-radius: 14px; padding: 6px 14px; }
+.chip.active { background: #1e3a6e; color: #fff; font-weight: 600; }
+.sort-select { margin-left: auto; font-size: 13px; color: #4b5563; border: 1px solid #dbe3ec; border-radius: 14px; padding: 6px 14px; background: #fff; }
+
+.main { display: flex; gap: 24px; padding: 28px 64px 0; }
+.content { width: 940px; }
+.sidebar { width: 308px; display: flex; flex-direction: column; gap: 24px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.card { background: #fff; border-radius: 18px; border: 1px solid #e8edf3; overflow: hidden; display: flex; flex-direction: column; }
+.cover { height: 148px; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+.c1 { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+.c2 { background: linear-gradient(135deg, #e0e7ff, #c7d2fe); }
+.c3 { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+.c4 { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
+.c5 { background: linear-gradient(135deg, #fce7f3, #fbcfe8); }
+.c6 { background: linear-gradient(135deg, #e0f2fe, #bae6fd); }
+.body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
+.title { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 12px; }
+.meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b7280; margin-bottom: 16px; }
+.avatar-sm { width: 24px; height: 24px; border-radius: 50%; background: #1e3a6e; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+.price { font-size: 18px; font-weight: 700; color: #f5a623; }
+.price-old { font-size: 13px; color: #9aa5b1; text-decoration: line-through; margin-left: 6px; font-weight: 400; }
+.link { font-size: 13px; color: #1e3a6e; font-weight: 600; }
+
+.side-card { background: #fff; border-radius: 18px; border: 1px solid #e8edf3; padding: 22px; }
+.side-title { font-size: 17px; font-weight: 700; color: #14264a; margin-bottom: 18px; }
+.author-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.author-row + .author-row { border-top: 1px solid #f0f3f7; }
+.avatar-lg { width: 44px; height: 44px; border-radius: 50%; background: #2c528f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.author-info { flex: 1; }
+.author-name { font-size: 15px; font-weight: 600; }
+.author-desc { font-size: 12px; color: #6b7280; margin-top: 3px; }
+.author-score { font-size: 13px; color: #f5a623; font-weight: 600; }
+.member-card { background: linear-gradient(160deg, #1e3a6e, #2c528f); color: #fff; border: none; }
+.member-card .side-title { color: #fff; }
+.benefits { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+.benefit { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #dbe7f7; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #f5a623; }
+.btn-member { height: 42px; border-radius: 21px; background: #f5a623; color: #1f2937; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: none; }
+
+.pager { display: flex; gap: 10px; justify-content: center; margin-top: 32px; }
+.page-no { width: 38px; height: 38px; border-radius: 12px; background: #fff; border: 1px solid #e8edf3; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #4b5563; }
+.page-no.active { background: #1e3a6e; color: #fff; font-weight: 700; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1500px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1500px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot; class=&quot;active&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;div class=&quot;search-box&quot;&gt;搜索专栏、问题或作者&lt;/div&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;page-head&quot;&gt;
+    &lt;div class=&quot;breadcrumb&quot;&gt;首页 / 图文专栏&lt;/div&gt;
+    &lt;div class=&quot;page-title&quot;&gt;图文专栏&lt;/div&gt;
+    &lt;div class=&quot;page-sub&quot;&gt;按章节连载的系统化内容，打包订阅或单篇解锁，试读片段降低决策门槛。&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;filter-bar&quot;&gt;
+    &lt;div class=&quot;filter-group&quot;&gt;
+      &lt;span class=&quot;filter-label&quot;&gt;分类&lt;/span&gt;
+      &lt;div class=&quot;chips&quot;&gt;
+        &lt;span class=&quot;chip active&quot;&gt;全部&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;职场技能&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;产品运营&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;个人品牌&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;写作表达&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;副业变现&lt;/span&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;filter-group&quot;&gt;
+      &lt;span class=&quot;filter-label&quot;&gt;标签&lt;/span&gt;
+      &lt;div class=&quot;chips&quot;&gt;&lt;span class=&quot;chip&quot;&gt;入门&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;实战&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;进阶&lt;/span&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;sort-select&quot;&gt;排序：最新更新&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;div class=&quot;content&quot;&gt;
+      &lt;div class=&quot;grid&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;cover c1&quot;&gt;✍️&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;title&quot;&gt;职场写作进阶指南&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;林&lt;/span&gt;&lt;span&gt;林晚秋 · 24 篇&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;footer&quot;&gt;&lt;div&gt;&lt;span class=&quot;price&quot;&gt;¥39&lt;/span&gt;&lt;span class=&quot;price-old&quot;&gt;¥59&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;link&quot;&gt;订阅&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;cover c2&quot;&gt;📐&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;title&quot;&gt;产品经理入门实战&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;陈&lt;/span&gt;&lt;span&gt;陈默 · 18 篇&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;footer&quot;&gt;&lt;div&gt;&lt;span class=&quot;price&quot;&gt;¥29&lt;/span&gt;&lt;span class=&quot;price-old&quot;&gt;¥45&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;link&quot;&gt;订阅&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;cover c3&quot;&gt;🚀&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;title&quot;&gt;个人品牌搭建课&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;苏&lt;/span&gt;&lt;span&gt;苏晚 · 16 篇&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;footer&quot;&gt;&lt;div&gt;&lt;span class=&quot;price&quot;&gt;¥49&lt;/span&gt;&lt;span class=&quot;price-old&quot;&gt;¥69&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;link&quot;&gt;订阅&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;cover c4&quot;&gt;🌱&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;title&quot;&gt;副业起步实操手册&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;赵&lt;/span&gt;&lt;span&gt;赵一舟 · 20 篇&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;footer&quot;&gt;&lt;div&gt;&lt;span class=&quot;price&quot;&gt;¥35&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;link&quot;&gt;订阅&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;cover c5&quot;&gt;🎯&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;title&quot;&gt;沟通表达与说服力训练&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;何&lt;/span&gt;&lt;span&gt;何清 · 15 篇&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;footer&quot;&gt;&lt;div&gt;&lt;span class=&quot;price&quot;&gt;¥32&lt;/span&gt;&lt;span class=&quot;price-old&quot;&gt;¥48&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;link&quot;&gt;订阅&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;cover c6&quot;&gt;📊&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;div class=&quot;title&quot;&gt;数据思维入门 12 讲&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;&lt;span class=&quot;avatar-sm&quot;&gt;周&lt;/span&gt;&lt;span&gt;周予安 · 12 篇&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;footer&quot;&gt;&lt;div&gt;&lt;span class=&quot;price&quot;&gt;¥26&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;link&quot;&gt;订阅&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;pager&quot;&gt;
+        &lt;div class=&quot;page-no active&quot;&gt;1&lt;/div&gt;&lt;div class=&quot;page-no&quot;&gt;2&lt;/div&gt;&lt;div class=&quot;page-no&quot;&gt;3&lt;/div&gt;&lt;div class=&quot;page-no&quot;&gt;…&lt;/div&gt;&lt;div class=&quot;page-no&quot;&gt;12&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;sidebar&quot;&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;推荐作者&lt;/div&gt;
+        &lt;div class=&quot;author-row&quot;&gt;&lt;div class=&quot;avatar-lg&quot;&gt;林&lt;/div&gt;&lt;div class=&quot;author-info&quot;&gt;&lt;div class=&quot;author-name&quot;&gt;林晚秋&lt;/div&gt;&lt;div class=&quot;author-desc&quot;&gt;职场写作 · 专栏作者&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;author-score&quot;&gt;4.9 分&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;author-row&quot;&gt;&lt;div class=&quot;avatar-lg&quot;&gt;陈&lt;/div&gt;&lt;div class=&quot;author-info&quot;&gt;&lt;div class=&quot;author-name&quot;&gt;陈默&lt;/div&gt;&lt;div class=&quot;author-desc&quot;&gt;产品实战 · 咨询顾问&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;author-score&quot;&gt;4.8 分&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;author-row&quot;&gt;&lt;div class=&quot;avatar-lg&quot;&gt;苏&lt;/div&gt;&lt;div class=&quot;author-info&quot;&gt;&lt;div class=&quot;author-name&quot;&gt;苏晚&lt;/div&gt;&lt;div class=&quot;author-desc&quot;&gt;个人品牌 · 资深导师&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;author-score&quot;&gt;5.0 分&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;side-card member-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;会员权益&lt;/div&gt;
+        &lt;div class=&quot;benefits&quot;&gt;
+          &lt;div class=&quot;benefit&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;全站专栏免费阅读&lt;/div&gt;
+          &lt;div class=&quot;benefit&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;咨询服务专属折扣&lt;/div&gt;
+          &lt;div class=&quot;benefit&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;会员专属内容更新&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;btn-member&quot;&gt;开通会员&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;图文专栏列表页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1500 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

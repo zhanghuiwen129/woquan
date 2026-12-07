@@ -2,7 +2,7 @@
  * shaiboblog 导航与外壳模块
  * 负责：Toast、顶栏登录态、频道 Tab、底部 Tab、结构壳渲染
  */
-import { HOME_URL, PAGE_PATH } from './config.js?v=20261116.12';
+import { BASE_URL, HOME_URL, PAGE_PATH } from './config.js?v=20261116.12';
 import { openPanel } from './account.js?v=20261116.12';
 
 let toastTimer;
@@ -53,10 +53,11 @@ export function mountTopbar(app) {
         loginBtn.dataset.topbarBound = '1';
         loginBtn.setAttribute('href', PAGE_PATH + '/login');
     }
-    const avatar = document.getElementById('topbarAvatar');
-    bindOnce(avatar, () => {
-        if (app.user) location.href = PAGE_PATH + '/u/' + encodeURIComponent(app.user.username);
-    });
+    // 旧头像按钮已由账户菜单（#userMenuTrigger）替代：只隐藏，不再绑定跳转。
+    // 否则登录态刷新把旧按钮显示出来后会盖在新触发器上，点击直接跳个人主页，
+    // 下拉菜单永远打不开（个人主页入口已在菜单内提供）。
+    const legacyAvatar = document.getElementById('topbarAvatar');
+    if (legacyAvatar) legacyAvatar.style.display = 'none';
     const searchInput = document.getElementById('searchInput');
     if (searchInput && searchInput.dataset.topbarBound !== '1') {
         searchInput.dataset.topbarBound = '1';
@@ -113,6 +114,7 @@ export function mountUserMenu(app) {
         <a data-um="pinned" href="${PAGE_PATH}/pinned" data-spa="1">我的置顶</a>
         <a data-um="messages" href="${PAGE_PATH}/messages" data-spa="1">消息中心</a>
         <a data-um="favorites" href="${PAGE_PATH}/favorites" data-spa="1">我的收藏</a>
+        <a data-um="admin" href="${BASE_URL}/admin/" target="_blank" rel="noopener noreferrer" style="display:none">后台管理</a>
         <button type="button" data-um="password">修改密码</button>
         <button type="button" class="danger" data-um="logout">退出登录</button>
       </div>`;
@@ -155,17 +157,22 @@ export function mountUserMenu(app) {
 export function refreshUserMenu(app) {
     const wrap = document.getElementById('userMenu');
     if (!wrap) return;
+    const u = app.user;
+    // 菜单自带头像触发器，隐藏旧的 #topbarAvatar，避免顶栏出现两个头像
+    // 必须放在最前面：后续任一菜单项处理抛错都不能让旧按钮露出来抢点击
+    const legacyAvatar = document.getElementById('topbarAvatar');
+    if (legacyAvatar) legacyAvatar.style.display = 'none';
     // 本人主页时隐藏「个人主页」菜单项，避免与当前所在页冗余
     const profItem = wrap.querySelector('[data-um="profile"]');
     if (profItem) {
         const m = location.pathname.match(/^\/u\/([^/?#]+)/);
-        const onOwn = !!(m && app.user && decodeURIComponent(m[1]) === app.user.username);
+        const onOwn = !!(m && u && decodeURIComponent(m[1]) === u.username);
         profItem.style.display = onOwn ? 'none' : '';
     }
-    // 菜单自带头像触发器，隐藏旧的 #topbarAvatar，避免顶栏出现两个头像
-    const legacyAvatar = document.getElementById('topbarAvatar');
-    if (legacyAvatar) legacyAvatar.style.display = 'none';
-    const u = app.user;
+    // 后台是独立目录（admin/index.html），用 BASE_URL 拼绝对路径并新窗口打开；
+    // 不走 PAGE_BASE / SPA 链接委托，只给管理员显示
+    const adminItem = wrap.querySelector('[data-um="admin"]');
+    if (adminItem) adminItem.style.display = (u && u.role === 'admin') ? '' : 'none';
     wrap.classList.toggle('authed', !!u);
     if (!u) return;
     const name = document.getElementById('userMenuName');

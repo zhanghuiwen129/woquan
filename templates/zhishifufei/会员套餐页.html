@@ -1,0 +1,170 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1640px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1640&quot; style=&quot;width:1440px;height:1640px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p26-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/8ba0119e4de74c2fb1489c1b8b152f39~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696076&amp;amp;x-signature=3AArH0JlkTIjydK0qsP%2Ffdf3qUc%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;会员套餐 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1640px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1640px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.hero-member { margin: 32px 64px 0; text-align: center; }
+.hero-member h1 { font-size: 32px; font-weight: 700; color: #14264a; margin-bottom: 12px; }
+.hero-member p { font-size: 16px; color: #6b7280; }
+
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 32px 64px 0; }
+.plan { background: #fff; border: 1px solid #e8edf3; border-radius: 22px; padding: 32px 28px; display: flex; flex-direction: column; }
+.plan.featured { border: 2px solid #1e3a6e; position: relative; }
+.plan-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: #f5a623; color: #1f2937; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 5px 14px; }
+.plan-name { font-size: 19px; font-weight: 700; color: #14264a; margin-bottom: 6px; }
+.plan-cycle { font-size: 13px; color: #6b7280; margin-bottom: 20px; }
+.plan-price { margin-bottom: 24px; }
+.price-now { font-size: 38px; font-weight: 700; color: #14264a; }
+.price-unit { font-size: 14px; color: #6b7280; }
+.price-old { font-size: 14px; color: #9aa5b1; text-decoration: line-through; margin-left: 8px; }
+.plan-benefits { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+.pb { display: flex; gap: 10px; font-size: 14px; color: #4b5563; }
+.pb-icon { color: #16a34a; font-weight: 700; }
+.plan-btn { height: 48px; border-radius: 24px; background: #eef3fb; color: #1e3a6e; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: none; margin-top: auto; }
+.plan-btn.gold { background: #f5a623; color: #1f2937; }
+.plan-btn.dark { background: #1e3a6e; color: #fff; }
+
+.compare { margin: 36px 64px 0; background: #fff; border: 1px solid #e8edf3; border-radius: 22px; padding: 32px; }
+.compare-title { font-size: 20px; font-weight: 700; color: #14264a; margin-bottom: 24px; }
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th, .compare-table td { text-align: center; padding: 16px 12px; font-size: 14px; border-bottom: 1px solid #f0f3f7; }
+.compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+.compare-table th { color: #6b7280; font-weight: 600; }
+.compare-table .yes { color: #16a34a; font-weight: 700; }
+.compare-table .no { color: #c3ccd8; }
+
+.faq { margin: 36px 64px 0; background: #fff; border: 1px solid #e8edf3; border-radius: 22px; padding: 32px; }
+.faq-title { font-size: 20px; font-weight: 700; color: #14264a; margin-bottom: 20px; }
+.faq-item { padding: 16px 0; border-top: 1px solid #f0f3f7; }
+.faq-q { font-size: 15px; font-weight: 600; color: #1f2937; margin-bottom: 8px; }
+.faq-a { font-size: 14px; color: #6b7280; line-height: 1.8; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1640px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1640px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;hero-member&quot;&gt;
+    &lt;h1&gt;开通会员，畅读全站专栏&lt;/h1&gt;
+    &lt;p&gt;会员有效期内解锁专栏免费阅读、咨询折扣与专属内容，到期后已单独购买的内容仍可保留。&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;plans&quot;&gt;
+    &lt;div class=&quot;plan&quot;&gt;
+      &lt;div class=&quot;plan-name&quot;&gt;月度会员&lt;/div&gt;
+      &lt;div class=&quot;plan-cycle&quot;&gt;按月订阅，灵活体验&lt;/div&gt;
+      &lt;div class=&quot;plan-price&quot;&gt;&lt;span class=&quot;price-now&quot;&gt;¥19&lt;/span&gt;&lt;span class=&quot;price-unit&quot;&gt; / 月&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;plan-benefits&quot;&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;全站专栏免费阅读&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;会员专属内容更新&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;基础咨询折扣&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;button class=&quot;plan-btn&quot;&gt;开通月度会员&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;plan featured&quot;&gt;
+      &lt;div class=&quot;plan-badge&quot;&gt;推荐 · 最划算&lt;/div&gt;
+      &lt;div class=&quot;plan-name&quot;&gt;年度会员&lt;/div&gt;
+      &lt;div class=&quot;plan-cycle&quot;&gt;按年订阅，平均更低&lt;/div&gt;
+      &lt;div class=&quot;plan-price&quot;&gt;&lt;span class=&quot;price-now&quot;&gt;¥168&lt;/span&gt;&lt;span class=&quot;price-unit&quot;&gt; / 年&lt;/span&gt;&lt;span class=&quot;price-old&quot;&gt;¥228&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;plan-benefits&quot;&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;全站专栏免费阅读&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;会员专属内容更新&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;咨询服务专属折扣&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;优先参与专栏答疑&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;button class=&quot;plan-btn gold&quot;&gt;开通年度会员&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;plan&quot;&gt;
+      &lt;div class=&quot;plan-name&quot;&gt;终身会员&lt;/div&gt;
+      &lt;div class=&quot;plan-cycle&quot;&gt;一次开通，长期有效&lt;/div&gt;
+      &lt;div class=&quot;plan-price&quot;&gt;&lt;span class=&quot;price-now&quot;&gt;¥399&lt;/span&gt;&lt;span class=&quot;price-unit&quot;&gt; / 永久&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;plan-benefits&quot;&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;全站专栏免费阅读&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;会员专属内容更新&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;咨询服务专属折扣&lt;/div&gt;
+        &lt;div class=&quot;pb&quot;&gt;&lt;span class=&quot;pb-icon&quot;&gt;✓&lt;/span&gt;后续新增专栏免费纳入&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;button class=&quot;plan-btn dark&quot;&gt;开通终身会员&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;compare&quot;&gt;
+    &lt;div class=&quot;compare-title&quot;&gt;权益对比&lt;/div&gt;
+    &lt;table class=&quot;compare-table&quot;&gt;
+      &lt;thead&gt;&lt;tr&gt;&lt;th&gt;权益&lt;/th&gt;&lt;th&gt;月度会员&lt;/th&gt;&lt;th&gt;年度会员&lt;/th&gt;&lt;th&gt;终身会员&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;&lt;td&gt;全站专栏免费阅读&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;会员专属内容&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;咨询专属折扣&lt;/td&gt;&lt;td class=&quot;no&quot;&gt;—&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;优先答疑通道&lt;/td&gt;&lt;td class=&quot;no&quot;&gt;—&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;td&gt;后续新增专栏纳入&lt;/td&gt;&lt;td class=&quot;no&quot;&gt;—&lt;/td&gt;&lt;td class=&quot;no&quot;&gt;—&lt;/td&gt;&lt;td class=&quot;yes&quot;&gt;✓&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;faq&quot;&gt;
+    &lt;div class=&quot;faq-title&quot;&gt;常见问题&lt;/div&gt;
+    &lt;div class=&quot;faq-item&quot;&gt;&lt;div class=&quot;faq-q&quot;&gt;会员到期后，已购买的单篇或专栏还能看吗？&lt;/div&gt;&lt;div class=&quot;faq-a&quot;&gt;可以。单独购买的内容不随会员到期失效；会员权益仅在有效期内有效，到期后已购内容保留访问权限。&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;faq-item&quot;&gt;&lt;div class=&quot;faq-q&quot;&gt;会员可以开发票或退款吗？&lt;/div&gt;&lt;div class=&quot;faq-a&quot;&gt;退款与发票规则按站点付费规则说明执行，具体以订单页面展示和售后政策为准。&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;faq-item&quot;&gt;&lt;div class=&quot;faq-q&quot;&gt;年度会员中途可以升级终身会员吗？&lt;/div&gt;&lt;div class=&quot;faq-a&quot;&gt;支持按剩余有效期折算升级，差额在续费或升级订单中自动计算。&lt;/div&gt;&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;会员套餐页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1640 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

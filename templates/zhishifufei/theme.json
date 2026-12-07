@@ -1,0 +1,17 @@
+{
+  "id": "zhishifufei",
+  "name": "知行专栏 · 知识付费",
+  "version": "1.0.0",
+  "author": "woquan",
+  "description": "图文专栏 + 付费问答 + 专家咨询 + 会员权益的知识付费主题。青绿 + 浅灰绿的清透现代配色（与登录页一致），首页含导航、品牌主张、分类金刚区、限时营销条、热门榜单、精选专栏、热门问答、名师专区、推荐作者与会员权益；配套专栏列表/详情、文章阅读、问答列表/详情、作者主页、会员套餐、发布内容、咨询服务、搜索结果等页面，1:1 落地设计稿。登录注册、搜索、账户菜单复用站点通用接口。",
+  "preview": "preview.svg",
+  "contract": "1.0",
+  "inherits_js": "zhishifufei",
+  "content_format": "html",
+  "inline_media": true,
+  "skin": {
+    "variables": ["--brand", "--brand-soft", "--accent", "--bg", "--card", "--ink", "--body", "--sub", "--line", "--radius", "--shadow"],
+    "dark_mode": false,
+    "custom_color": true
+  }
+}

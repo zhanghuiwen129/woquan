@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/consult.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <h1 class="sr-only">{{SITE_NAME}}</h1>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">知行专栏</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult" class="active">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <label class="search-box"><span class="search-ph">搜索咨询师或服务</span></label>
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <!-- 顶部横幅：咨询服务能力介绍 -->
+  <section class="consultant-banner">
+    <div class="cb-avatar">咨</div>
+    <div class="cb-info">
+      <div class="cb-name">一对一专家咨询</div>
+      <div class="cb-desc">把具体问题带到对话里。咨询师帮你梳理背景、拆解决策、给出可执行的下一步——适合有明确目标、需要系统复盘或外部视角的创作者与团队。</div>
+      <div class="cb-tags"><span class="cb-tag">目标梳理</span><span class="cb-tag">路径规划</span><span class="cb-tag">复盘诊断</span></div>
+    </div>
+    <div class="cb-stats">
+      <div><div class="cb-stat-num">1v1</div><div class="cb-stat-label">沟通形式</div></div>
+      <div><div class="cb-stat-num">3</div><div class="cb-stat-label">服务档位</div></div>
+      <div><div class="cb-stat-num">全程</div><div class="cb-stat-label">书面复盘</div></div>
+    </div>
+  </section>
+
+  <div class="main">
+    <!-- 能力介绍卡片流 -->
+    <section>
+      <div class="section-title">咨询能帮你解决什么</div>
+      <div class="ability-grid">
+        <div class="ability-card"><div class="ab-icon">◎</div><div class="ab-title">看清方向</div><div class="ab-desc">把模糊的想法拆成可判断的选项，明确先做什么、放一放什么。</div></div>
+        <div class="ability-card"><div class="ab-icon">◇</div><div class="ab-title">理清结构</div><div class="ab-desc">梳理内容定位、产品路径与变现模型，找到最省力的增长杠杆。</div></div>
+        <div class="ability-card"><div class="ab-icon">✦</div><div class="ab-title">拿到行动项</div><div class="ab-desc">每次沟通形成书面结论与下一步清单，回来就能直接落地。</div></div>
+      </div>
+    </section>
+
+    <!-- 咨询套餐：保留三档价格展示，按钮待服务开通 -->
+    <section>
+      <div class="section-title">选择咨询套餐</div>
+      <div class="plans">
+        <div class="plan consult-card">
+          <div class="plan-name">单次答疑</div>
+          <div class="plan-format">文字沟通 · 约 30 分钟</div>
+          <div class="plan-price"><span class="plan-now">¥99</span><span class="plan-unit"> / 次</span></div>
+          <div class="plan-list">
+            <div class="plan-item">· 单个具体问题解答</div>
+            <div class="plan-item">· 文字形式回复与建议</div>
+            <div class="plan-item">· 7 天内一次补充追问</div>
+          </div>
+          <button class="plan-btn">预约单次答疑</button>
+        </div>
+        <div class="plan featured consult-card">
+          <div class="plan-badge">推荐</div>
+          <div class="plan-name">深度梳理</div>
+          <div class="plan-format">语音/视频 · 约 60 分钟</div>
+          <div class="plan-price"><span class="plan-now">¥299</span><span class="plan-unit"> / 次</span></div>
+          <div class="plan-list">
+            <div class="plan-item">· 项目背景系统梳理</div>
+            <div class="plan-item">· 定位与路径建议</div>
+            <div class="plan-item">· 会后书面复盘与行动项</div>
+            <div class="plan-item">· 14 天内两次追问</div>
+          </div>
+          <button class="plan-btn gold">预约深度梳理</button>
+        </div>
+        <div class="plan consult-card">
+          <div class="plan-name">陪伴套餐</div>
+          <div class="plan-format">4 次咨询 · 30 天周期</div>
+          <div class="plan-price"><span class="plan-now">¥899</span><span class="plan-unit"> / 期</span></div>
+          <div class="plan-list">
+            <div class="plan-item">· 4 次分阶段咨询</div>
+            <div class="plan-item">· 阶段性进展复盘</div>
+            <div class="plan-item">· 全程文字答疑支持</div>
+          </div>
+          <button class="plan-btn">预约陪伴套餐</button>
+        </div>
+      </div>
+      <p class="plans-note">以上为服务档位示例，预约功能将在开通后上线。</p>
+    </section>
+
+    <!-- 真实内容列表：站点公开帖子 -->
+    <section class="consult-feed">
+      <div class="section-title">相关阅读</div>
+      <div class="feed-grid" id="consultFeed">{{SSR_CONSULT_FEED}}</div>
+    </section>
+
+    <!-- 咨询交付流程 -->
+    <section class="process">
+      <div class="section-title">咨询交付流程</div>
+      <div class="process-steps">
+        <div class="step"><div class="step-no">1</div><div class="step-name">提交背景表单</div><div class="step-desc">填写当前情况、目标和已有尝试，便于咨询师提前准备。</div></div>
+        <div class="step"><div class="step-no">2</div><div class="step-name">选择时段预约</div><div class="step-desc">在可预约时段中选择方便的时间，完成下单支付。</div></div>
+        <div class="step"><div class="step-no">3</div><div class="step-name">按约定方式沟通</div><div class="step-desc">文字、语音或视频按套餐约定进行，过程记录结论。</div></div>
+        <div class="step"><div class="step-no">4</div><div class="step-name">复盘与评价</div><div class="step-desc">接收书面复盘与行动项，完成后双向评价服务。</div></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer-site">
+    <span>© 2026 知行专栏 · 用心记录每一次成长</span>
+    <span>咨询服务页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

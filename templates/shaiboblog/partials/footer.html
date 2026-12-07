@@ -8,18 +8,19 @@
         </svg>
       </span>
       <div>
-        <b data-brand-name>赛博博客</b>
-        <p id="footerText">在代码与文字之间，记录每一次思考。</p>
+        <b data-brand-name>{{THEME_OPT_BRAND_NAME}}</b>
+        <p id="footerText">{{THEME_OPT_FOOTER_TEXT}}</p>
       </div>
     </div>
     <nav class="footer-links" aria-label="页脚导航">
       <a href="{{PAGE_BASE}}/" data-home>首页</a>
       <a href="{{PAGE_BASE}}/search">搜索</a>
+      <a href="{{PAGE_BASE}}/archive">归档</a>
       <a href="{{PAGE_BASE}}/pinned">置顶</a>
       <a href="{{PAGE_BASE}}/write">写文章</a>
-      <a href="{{PAGE_BASE}}/login">登录</a>
+      <a href="{{PAGE_BASE}}/login">{{THEME_OPT_LOGIN_BTN}}</a>
       <a href="{{PAGE_BASE}}/login?mode=register">注册</a>
     </nav>
-    <div class="footer-copy">© <span id="footerYear">2026</span> <span data-brand-name>赛博博客</span> · 由 woquan 强力驱动<span id="icpText"></span></div>
+    <div class="footer-copy">© <span id="footerYear">2026</span> <span data-brand-name>{{THEME_OPT_BRAND_NAME}}</span> · <a class="footer-powered" href="https://woquan.com.cn/" target="_blank" rel="noopener">{{THEME_OPT_POWERED_BY}}</a><span id="icpText">{{THEME_OPT_ICP_TEXT}}</span></div>
   </div>
 </footer>

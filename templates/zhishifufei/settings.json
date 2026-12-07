@@ -1,0 +1,513 @@
+{
+  "fields": [
+    {
+      "key": "brand_name",
+      "type": "text",
+      "label": "站点品牌名",
+      "desc": "显示在顶部导航与页脚的品牌名称，默认「知行专栏」。",
+      "default": "知行专栏",
+      "group": "基础信息"
+    },
+    {
+      "key": "brand_color",
+      "type": "color",
+      "label": "品牌主色",
+      "desc": "导航 Logo、主按钮与强调文字的颜色。",
+      "default": "#0E7C6B",
+      "cssVar": "--brand",
+      "group": "基础信息"
+    },
+    {
+      "key": "accent_color",
+      "type": "color",
+      "label": "强调色",
+      "desc": "价格、角标与会员按钮的颜色。",
+      "default": "#E8833A",
+      "cssVar": "--accent",
+      "group": "基础信息"
+    },
+    {
+      "key": "bg_color",
+      "type": "color",
+      "label": "页面背景色",
+      "default": "#F3F5F4",
+      "cssVar": "--bg",
+      "group": "基础信息"
+    },
+    {
+      "key": "search_placeholder",
+      "type": "text",
+      "label": "搜索框提示语",
+      "desc": "顶部搜索框的占位文字。",
+      "default": "搜索专栏、问题或作者…",
+      "group": "基础信息"
+    },
+    {
+      "key": "footer_text",
+      "type": "text",
+      "label": "页脚版权文字",
+      "default": "© 2026 知行专栏 · 用心记录每一次成长",
+      "group": "基础信息"
+    },
+    {
+      "key": "footer_tag",
+      "type": "text",
+      "label": "页脚右侧标签",
+      "default": "规划方案 v2.0 · 调研改版",
+      "group": "基础信息"
+    },
+    {
+      "key": "hero_title_1",
+      "type": "text",
+      "label": "首屏主标题·第一行",
+      "default": "把经验，",
+      "group": "首页文案"
+    },
+    {
+      "key": "hero_title_2",
+      "type": "text",
+      "label": "首屏主标题·第二行",
+      "default": "写成可订阅的专栏",
+      "group": "首页文案"
+    },
+    {
+      "key": "hero_sub",
+      "type": "text",
+      "label": "首屏副标题",
+      "default": "图文连载 · 付费问答 · 一对一咨询，一站式知识变现空间",
+      "group": "首页文案"
+    },
+    {
+      "key": "hero_btn_primary",
+      "type": "text",
+      "label": "首屏主按钮文字",
+      "default": "浏览专栏",
+      "group": "首页文案"
+    },
+    {
+      "key": "hero_btn_secondary",
+      "type": "text",
+      "label": "首屏次按钮文字",
+      "default": "发起提问",
+      "group": "首页文案"
+    },
+    {
+      "key": "stat_label_0",
+      "type": "text",
+      "label": "统计标签·内容总数",
+      "default": "内容总数",
+      "group": "首页文案"
+    },
+    {
+      "key": "stat_label_1",
+      "type": "text",
+      "label": "统计标签·注册用户",
+      "default": "注册用户",
+      "group": "首页文案"
+    },
+    {
+      "key": "stat_label_2",
+      "type": "text",
+      "label": "统计标签·互动总数",
+      "default": "互动总数",
+      "group": "首页文案"
+    },
+    {
+      "key": "promo_tag",
+      "type": "text",
+      "label": "营销条·角标",
+      "default": "会员专享",
+      "group": "首页文案"
+    },
+    {
+      "key": "promo_title",
+      "type": "text",
+      "label": "营销条·标题",
+      "default": "开通会员，解锁全站专栏",
+      "group": "首页文案"
+    },
+    {
+      "key": "promo_desc",
+      "type": "text",
+      "label": "营销条·说明",
+      "default": "会员有效期内畅读专栏与专属内容",
+      "group": "首页文案"
+    },
+    {
+      "key": "promo_timer",
+      "type": "text",
+      "label": "营销条·右侧提示",
+      "desc": "建议不要写具体倒计时数字，避免过期失真。",
+      "default": "会员权益 详情见会员页",
+      "group": "首页文案"
+    },
+    {
+      "key": "promo_btn",
+      "type": "text",
+      "label": "营销条·按钮文字",
+      "default": "立即领取 ›",
+      "group": "首页文案"
+    },
+    {
+      "key": "title_rank",
+      "type": "text",
+      "label": "区块标题·热门榜单",
+      "default": "大家都在学",
+      "group": "首页文案"
+    },
+    {
+      "key": "title_column",
+      "type": "text",
+      "label": "区块标题·精选专栏",
+      "default": "精选专栏",
+      "group": "首页文案"
+    },
+    {
+      "key": "title_qa",
+      "type": "text",
+      "label": "区块标题·热门问答",
+      "default": "热门问答",
+      "group": "首页文案"
+    },
+    {
+      "key": "title_expert",
+      "type": "text",
+      "label": "区块标题·名师专区",
+      "default": "资深作者与咨询师",
+      "group": "首页文案"
+    },
+    {
+      "key": "title_author",
+      "type": "text",
+      "label": "区块标题·推荐作者",
+      "default": "推荐作者",
+      "group": "首页文案"
+    },
+    {
+      "key": "title_member",
+      "type": "text",
+      "label": "区块标题·会员权益",
+      "default": "会员权益",
+      "group": "首页文案"
+    },
+    {
+      "key": "member_vert",
+      "type": "text",
+      "label": "会员卡·竖排文案",
+      "default": "静心开卷 · 以墨会友",
+      "group": "首页文案"
+    },
+    {
+      "key": "member_btn",
+      "type": "text",
+      "label": "会员卡·按钮文字",
+      "default": "开通会员 ›",
+      "group": "首页文案"
+    },
+    {
+      "key": "benefit_1_title",
+      "type": "text",
+      "label": "会员权益1·标题",
+      "default": "专栏免费看",
+      "group": "首页文案"
+    },
+    {
+      "key": "benefit_1_desc",
+      "type": "text",
+      "label": "会员权益1·说明",
+      "default": "解锁全部专栏文章",
+      "group": "首页文案"
+    },
+    {
+      "key": "benefit_2_title",
+      "type": "text",
+      "label": "会员权益2·标题",
+      "default": "咨询折扣",
+      "group": "首页文案"
+    },
+    {
+      "key": "benefit_2_desc",
+      "type": "text",
+      "label": "会员权益2·说明",
+      "default": "享受专家咨询优惠",
+      "group": "首页文案"
+    },
+    {
+      "key": "benefit_3_title",
+      "type": "text",
+      "label": "会员权益3·标题",
+      "default": "专属内容",
+      "group": "首页文案"
+    },
+    {
+      "key": "benefit_3_desc",
+      "type": "text",
+      "label": "会员权益3·说明",
+      "default": "会员专属干货分享",
+      "group": "首页文案"
+    },
+    {
+      "key": "refund_days",
+      "type": "number",
+      "label": "无理由退款天数",
+      "desc": "首页信任背书条展示的数字。",
+      "default": 7,
+      "group": "数字设置"
+    },
+    {
+      "key": "daily_post_limit",
+      "type": "number",
+      "label": "会员每日发帖上限",
+      "desc": "会员页权益对比表展示的数字。",
+      "default": 100,
+      "group": "数字设置"
+    },
+    {
+      "key": "price_symbol",
+      "type": "text",
+      "label": "价格符号",
+      "desc": "仅用于页面价格展示（如 ¥ / ￥），不改变后台配置的真实金额与扣费。",
+      "default": "¥",
+      "group": "数字设置"
+    },
+    {
+      "key": "cat_chip_1",
+      "type": "text",
+      "label": "专栏页·标签1",
+      "default": "入门",
+      "group": "数字设置"
+    },
+    {
+      "key": "cat_chip_2",
+      "type": "text",
+      "label": "专栏页·标签2",
+      "default": "实战",
+      "group": "数字设置"
+    },
+    {
+      "key": "cat_chip_3",
+      "type": "text",
+      "label": "专栏页·标签3",
+      "default": "进阶",
+      "group": "数字设置"
+    },
+    {
+      "key": "show_cats",
+      "type": "switch",
+      "label": "显示·分类金刚区",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_promo",
+      "type": "switch",
+      "label": "显示·限时营销条",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_rank",
+      "type": "switch",
+      "label": "显示·热门榜单",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_column",
+      "type": "switch",
+      "label": "显示·精选专栏",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_qa",
+      "type": "switch",
+      "label": "显示·热门问答",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_expert",
+      "type": "switch",
+      "label": "显示·名师专区",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_author",
+      "type": "switch",
+      "label": "显示·推荐作者",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_member",
+      "type": "switch",
+      "label": "显示·会员权益卡",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_trust",
+      "type": "switch",
+      "label": "显示·信任背书条",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_service",
+      "type": "switch",
+      "label": "显示·底部服务条",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "wallet_title",
+      "type": "text",
+      "label": "会员页·主标题",
+      "default": "开通会员，畅读全站专栏",
+      "group": "会员页文案"
+    },
+    {
+      "key": "wallet_sub",
+      "type": "textarea",
+      "label": "会员页·说明",
+      "default": "会员有效期内提升每日发帖上限与圈子创建权益，到期后已单独购买的内容仍可保留。具体价格以站点后台配置为准。",
+      "group": "会员页文案"
+    },
+    {
+      "key": "plan_benefit_1",
+      "type": "text",
+      "label": "套餐权益1",
+      "default": "每日发帖上限提升",
+      "group": "会员页文案"
+    },
+    {
+      "key": "plan_benefit_2",
+      "type": "text",
+      "label": "套餐权益2",
+      "default": "圈子创建权益",
+      "group": "会员页文案"
+    },
+    {
+      "key": "compare_title",
+      "type": "text",
+      "label": "权益对比·标题",
+      "default": "权益对比",
+      "group": "会员页文案"
+    },
+    {
+      "key": "faq_1_q",
+      "type": "text",
+      "label": "常见问题1·问题",
+      "default": "会员到期后，已购买的单篇或专栏还能看吗？",
+      "group": "会员页文案"
+    },
+    {
+      "key": "faq_1_a",
+      "type": "textarea",
+      "label": "常见问题1·回答",
+      "default": "可以。单独购买的内容不随会员到期失效；会员权益仅在有效期内有效，到期后已购内容保留访问权限。",
+      "group": "会员页文案"
+    },
+    {
+      "key": "faq_2_q",
+      "type": "text",
+      "label": "常见问题2·问题",
+      "default": "会员可以开发票或退款吗？",
+      "group": "会员页文案"
+    },
+    {
+      "key": "faq_2_a",
+      "type": "textarea",
+      "label": "常见问题2·回答",
+      "default": "退款与发票规则按站点付费规则说明执行，具体以订单页面展示和售后政策为准。",
+      "group": "会员页文案"
+    },
+    {
+      "key": "faq_3_q",
+      "type": "text",
+      "label": "常见问题3·问题",
+      "default": "会员有效期内可以更换档位吗？",
+      "group": "会员页文案"
+    },
+    {
+      "key": "faq_3_a",
+      "type": "textarea",
+      "label": "常见问题3·回答",
+      "default": "不同档位按各自有效期单独开通，具体规则以站点付费说明为准。",
+      "group": "会员页文案"
+    },
+    {
+      "key": "cat_title",
+      "type": "text",
+      "label": "专栏页·页面标题",
+      "default": "图文专栏",
+      "group": "专栏页文案"
+    },
+    {
+      "key": "cat_sub",
+      "type": "textarea",
+      "label": "专栏页·页面说明",
+      "default": "按章节连载的系统化内容，打包订阅或单篇解锁，试读片段降低决策门槛。",
+      "group": "专栏页文案"
+    },
+    {
+      "key": "cat_benefit_1",
+      "type": "text",
+      "label": "专栏页·会员权益1",
+      "default": "全站专栏免费阅读",
+      "group": "专栏页文案"
+    },
+    {
+      "key": "cat_benefit_2",
+      "type": "text",
+      "label": "专栏页·会员权益2",
+      "default": "咨询服务专属折扣",
+      "group": "专栏页文案"
+    },
+    {
+      "key": "cat_benefit_3",
+      "type": "text",
+      "label": "专栏页·会员权益3",
+      "default": "会员专属内容更新",
+      "group": "专栏页文案"
+    },
+    {
+      "key": "hero_bg_image",
+      "type": "image",
+      "label": "首屏背景图",
+      "desc": "留空使用默认渐变背景。建议宽幅图片。",
+      "default": "",
+      "group": "背景图片",
+      "cssRule": ".hero{background-image:url(%s)!important;background-size:cover;background-position:center;}"
+    },
+    {
+      "key": "promo_bg_image",
+      "type": "image",
+      "label": "营销条背景图",
+      "desc": "留空使用默认配色。",
+      "default": "",
+      "group": "背景图片",
+      "cssRule": ".promo{background-image:url(%s)!important;background-size:cover;background-position:center;}"
+    },
+    {
+      "key": "member_bg_image",
+      "type": "image",
+      "label": "会员卡背景图",
+      "desc": "留空使用默认渐变。",
+      "default": "",
+      "group": "背景图片",
+      "cssRule": ".member-card{background-image:url(%s)!important;background-size:cover;background-position:center;}"
+    },
+    {
+      "key": "wallet_hero_image",
+      "type": "image",
+      "label": "会员页头图",
+      "desc": "留空使用默认背景。",
+      "default": "",
+      "group": "背景图片",
+      "cssRule": ".hero-member{background-image:url(%s)!important;background-size:cover;background-position:center;}"
+    }
+  ]
+}

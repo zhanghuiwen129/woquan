@@ -81,7 +81,6 @@ if (!class_exists(SsrRenderer::class, false)) {
                 'key' => $this->sort($query),
                 'pending_class' => '',
                 'stat' => $this->stat(),
-                'stat_line' => $this->statLine(),
                 'cats' => $this->cats(),
                 'new_strip' => $this->newStrip(),
                 'feed' => $this->rows($rows, true, true),
@@ -248,6 +247,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                 'pending_class' => '',
                 'count' => (string)$total,
                 'stat' => $this->stat(),
+                'stat_line' => $this->statLine(),
                 'cats' => $this->cats(),
                 'cat_head' => '<h1>' . ($catName !== ''
                     ? htmlspecialchars($catName, ENT_QUOTES, 'UTF-8') . ' - AI工具导航'
@@ -349,8 +349,8 @@ if (!class_exists(SsrRenderer::class, false)) {
                 . '</div>'
                 . $cta . '</header>'
                 . '<div class="nav-detail__facts">' . $facts . '</div>'
-                . '<div id="nav-promotion-slot" data-site-id="' . $id . '"'
-                . ' data-applicant-id="' . (int)($row['applicant_id'] ?? 0) . '"></div>'
+                // 【2026-12-07】详情页不展示推广购买卡片：推广功能统一由 /promotion 推广中心页承担，
+                // 避免推广内容与站点详情混杂影响 SEO。研究/购买推广请前往独立的推广中心。
                 . '<footer class="nav-detail__footer"><span>' . (int)$row['clicks'] . ' 次访问</span>'
                 . '<a href="' . $this->pageBase . '/sites">← 浏览全部工具</a></footer></article>';
 
@@ -545,7 +545,6 @@ if (!class_exists(SsrRenderer::class, false)) {
                 . '<a class="btn btn-primary" href="' . $this->pageBase . '/submit">提交收录</a>'
                 . '<a class="btn btn-default" href="' . $this->pageBase . '/sites">浏览全部工具</a>'
                 . '<button type="button" class="btn btn-default" id="nav-profile-edit" hidden onclick="app.openProfileModal()">编辑资料</button>'
-                . '<button type="button" class="btn btn-default" id="nav-profile-admin" hidden onclick="app.goAdmin()">管理后台</button>'
                 . '<button type="button" class="btn btn-default" id="nav-profile-logout" hidden onclick="app.logout()">退出登录</button>'
                 . '<button type="button" class="btn btn-primary" id="btn-follow" hidden>关注</button>'
                 . '</div></section>';
@@ -625,6 +624,14 @@ if (!class_exists(SsrRenderer::class, false)) {
                 $created = (string)($row['created_at'] ?? '');
                 $isNew = $markNew && $created !== '' && strtotime($created) > strtotime('-30 days');
                 $newBadge = $isNew ? '<span class="nav-row__new">新</span>' : '';
+                // 【2026-12-07】置顶/推广徽章：让付费位在首页卡片上可见，作为示范引导其他站长购买。
+                // 置顶需未过期（pin_until 为空视为长期有效）；推广标记直接展示。
+                $pinActive = !empty($row['is_pinned'])
+                    && (empty($row['pin_until']) || strtotime((string)$row['pin_until']) > time());
+                $pinBadge = $pinActive ? '<span class="nav-row__pin" title="付费置顶">置顶</span>' : '';
+                $sponsorBadge = !empty($row['is_sponsored'])
+                    ? '<span class="nav-row__sponsor" title="推广标记">推广</span>' : '';
+                $stateBadges = $pinBadge . $sponsorBadge;
                 // 首页卡片：价格独占一行、跟卡片内容左边缘对齐，超长省略；其他页面保持原样。
                 // 首页网格中价格为空也要输出占位元素，避免 Grid 第 2 行塌陷导致卡片矮一截。
                 if ($showPrice && $price !== '') {
@@ -643,7 +650,7 @@ if (!class_exists(SsrRenderer::class, false)) {
                     . $this->icon($row)
                     . '<span class="nav-row__body"><span class="nav-row__title">'
                     . '<strong class="nav-row__name">' . $name . '</strong>'
-                    . $newBadge
+                    . $newBadge . $stateBadges
                     . ($simpleCard ? '' : $priceHtml)
                     . '</span>'
                     . ($simpleCard ? $priceHtml : '')
@@ -906,7 +913,7 @@ if (!class_exists(SsrRenderer::class, false)) {
             return $items;
         }
 
-        /** $homeMode=true 仅首页：置顶 → 推广 → 浏览量，超出 limit 的自动不显示；其他页面口径不变。 */
+        /** $homeMode=true 仅首页：置顶 → 推广 → 手动排序，超出 limit 的自动不显示；其他页面口径不变。 */
         private function sites(array $query, int $limit, bool $homeMode = false, int $offset = 0): array
         {
             [$where, $args] = $this->filters($query);
@@ -914,24 +921,30 @@ if (!class_exists(SsrRenderer::class, false)) {
             $pinned = '(s.is_pinned = 1 AND (s.pin_until IS NULL OR s.pin_until > NOW())) DESC, s.pin_bid DESC';
             $sort = $this->sort($query);
             if ($homeMode) {
-                // 【2026-12-07 决策1】首页排序移除付费档，置顶 → 推广 → 其余按浏览量。
-                // 付费标记本身不决定排序与可见性（推广位是另一码事，保留 is_sponsored）。
-                $sort = $sort === '' ? 'hot' : $sort;
+                // 【2026-12-07 修订】首页「全部」默认按管理员手动排序值 sort_order 升序，
+                // 作为"手动置顶"示范位：后台改小数字，首页立即靠前，引导站点主付费购买真置顶。
+                // 优先级：付费置顶(is_pinned) → 推广标记(is_sponsored) → 手动排序(sort_order) → 浏览量(clicks)。
+                // 真置顶/推广标记始终压在手动排序之前，付费激励不被破坏。
+                // 显式点「最新/最热/免费」tab 时仍按各自口径，不受影响。
                 $order = $pinned
                     . ', (s.is_sponsored = 1) DESC'
                     . ', ' . match ($sort) {
                         'new' => 's.created_at DESC, s.id DESC',
                         'hot' => 's.clicks DESC, s.id DESC',
                         'free' => "(s.price LIKE 'Free%') DESC, s.sort_order ASC, s.id DESC",
-                        default => 's.clicks DESC, s.id DESC',
+                        default => 's.sort_order ASC, s.clicks DESC, s.id DESC',
                     };
             } else {
-                $order = $pinned . ', ' . match ($sort) {
-                    'new' => 's.created_at DESC, s.id DESC',
-                    'hot' => 's.clicks DESC, s.id DESC',
-                    'free' => "(s.price LIKE 'Free%') DESC, s.sort_order ASC, s.id DESC",
-                    default => 's.sort_order ASC, s.id DESC',
-                };
+                // 【2026-12-07 修订】/sites 列表页与首页口径一致：置顶(未过期) → 推广标记 → 所选排序。
+                // 此前此处漏了 is_sponsored，导致带推广标记的站点（如 ChatGPT id=1）按 sort_order 沉到列表尾部。
+                $order = $pinned
+                    . ', (s.is_sponsored = 1) DESC'
+                    . ', ' . match ($sort) {
+                        'new' => 's.created_at DESC, s.id DESC',
+                        'hot' => 's.clicks DESC, s.id DESC',
+                        'free' => "(s.price LIKE 'Free%') DESC, s.sort_order ASC, s.id DESC",
+                        default => 's.sort_order ASC, s.id DESC',
+                    };
             }
             try {
                 // MySQL/SQLite 通用：offset 为 0 时走 LIMIT ?，>0 时走 LIMIT ?, ?

@@ -1,0 +1,38 @@
+<header class="nav-topbar">
+    <a class="nav-brand" href="{{PAGE_BASE}}/" aria-label="返回导航首页">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4 4-2Z"/></svg>
+        <span>{{THEME_OPT_BRAND_NAME}}</span>
+    </a>
+    <nav class="nav-topbar__links" aria-label="导航站菜单">
+        <a href="{{PAGE_BASE}}/sites">全部工具</a>
+        <a href="{{PAGE_BASE}}/submit">提交收录</a>
+    </nav>
+    <div class="actions">
+        <button class="nav-login-btn" type="button" onclick="app.openAuthModal()">登录</button>
+        <div class="nav-user-menu" id="nav-user-menu">
+            <button class="profile-info" style="display:none;" type="button" id="nav-user-trigger" aria-haspopup="true" aria-expanded="false" onclick="navToggleUserMenu(event)">
+                <span class="nickname" id="header-nickname">woquan</span>
+                <img src="assets/images/default-avatar.svg" class="avatar" id="header-avatar" alt="avatar">
+                <svg class="nav-user-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-user-menu__panel" id="nav-user-menu-panel" role="menu">
+                <div class="nav-user-menu__head">
+                    <img src="assets/images/default-avatar.svg" class="nav-user-menu__avatar" id="menu-avatar" alt="">
+                    <div class="nav-user-menu__id"><strong id="menu-nickname">woquan</strong><span id="menu-username">@user</span></div>
+                </div>
+                <div class="nav-user-menu__group">
+                    <a role="menuitem" href="{{PAGE_BASE}}/u/me" data-nav-user="profile"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> 个人主页</a>
+                    <a role="menuitem" href="{{PAGE_BASE}}/promotion" data-nav-user="promotion"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> 推广中心</a>
+                </div>
+                <div class="nav-user-menu__group">
+                    <a role="menuitem" href="{{PAGE_BASE}}/submit" data-nav-user="submit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg> 提交收录</a>
+                    <a role="menuitem" href="{{PAGE_BASE}}/apply-status" data-nav-user="apply"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h6"/></svg> 收录进度</a>
+                    <a role="menuitem" href="{{PAGE_BASE}}/navadmin" data-nav-user="admin" id="menu-admin" hidden><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg> 导航管理</a>
+                </div>
+                <div class="nav-user-menu__group">
+                    <button role="menuitem" type="button" data-nav-user="logout" onclick="app.logout()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> 退出登录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>

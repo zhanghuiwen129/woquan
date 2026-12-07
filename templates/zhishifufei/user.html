@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/user.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body>
+    <h1 class="sr-only">{{SITE_NAME}}</h1>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">知行专栏</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <label class="search-box"><span class="search-ph">搜索专栏、问题或作者…</span></label>
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="menu">
+      <div class="user-card">{{SSR_USER_CARD}}</div>
+      <div class="menu-item active"><span class="menu-icon">📊</span>学习概览</div>
+      <div class="menu-item"><span class="menu-icon">📚</span>我的专栏{{SSR_USER_BADGE_0}}</div>
+      <div class="menu-item"><span class="menu-icon">💬</span>我的提问{{SSR_USER_BADGE_1}}</div>
+      <div class="menu-item"><span class="menu-icon">🤝</span>我的咨询</div>
+      <div class="menu-item"><span class="menu-icon">🧾</span>订单记录</div>
+      <div class="menu-item"><span class="menu-icon">⭐</span>收藏与笔记</div>
+      <div class="menu-item"><span class="menu-icon">🔔</span>消息通知</div>
+      <div class="menu-item"><span class="menu-icon">⚙️</span>账户设置</div>
+    </aside>
+
+    <div class="panel">
+      <section class="welcome">
+        <div>
+          <div class="welcome-title">欢迎回来，继续学习</div>
+          <div class="welcome-sub">这里汇总你订阅的内容、提问咨询与订单记录。</div>
+        </div>
+        <div class="member-pill">
+          <div><div class="mp-name">{{SSR_USER_MP_NAME}}</div><div class="mp-expire">到期后已购内容仍可保留</div></div>
+        </div>
+      </section>
+
+      <section class="stat-row">{{SSR_USER_STATS}}</section>
+
+      <section class="block">
+        <div class="block-head"><div class="block-title">正在学习的专栏</div><a href="{{PAGE_BASE}}/favorites" class="block-more">查看全部 →</a></div>
+        <div class="bought-list">{{SSR_USER_BOUGHT}}</div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><div class="block-title">最近订单</div><a href="{{PAGE_BASE}}/wallet" class="block-more">订单记录 →</a></div>
+        <table class="order-table">
+          <thead><tr><th>商品</th><th>类型</th><th>金额</th><th>时间</th><th>状态</th></tr></thead>
+          <tbody>{{SSR_USER_ORDERS}}</tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <footer class="footer-site">
+    <span>© 2026 知行专栏 · 用心记录每一次成长</span>
+    <span>个人中心</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>

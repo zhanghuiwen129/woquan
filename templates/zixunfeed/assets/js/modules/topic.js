@@ -112,7 +112,7 @@ async function loadFeed(app, reset) {
     if (lm) { lm.style.display = ''; lm.innerHTML = '加载中…'; }
     if (reset && box) box.innerHTML = '';
 
-    const url = `/posts/topic?name=${encodeURIComponent(state.name)}&page=${state.page}&limit=10`;
+    const url = `/posts/topic?name=${encodeURIComponent(state.name)}&page=${state.page}&limit=${(app.opt && app.opt.feedLimit) || 10}`;
     try {
         const d = await app.request(url);
         let list = (d && d.list) || [];
@@ -133,7 +133,9 @@ async function loadFeed(app, reset) {
         state.hasMore = d && d.pagination ? (d.pagination.page < d.pagination.pages) : false;
         if (state.hasMore) state.page++;
         if (lm) {
-            lm.innerHTML = state.hasMore ? '上滑加载更多' : '没有更多内容了';
+            lm.innerHTML = state.hasMore
+                ? app.escapeHtml((app.opt && app.opt.loadMore) || '上滑加载更多')
+                : app.escapeHtml((app.opt && app.opt.noMore) || '没有更多内容了');
             lm.classList.toggle('no-more', !state.hasMore);
         }
     } catch (e) {

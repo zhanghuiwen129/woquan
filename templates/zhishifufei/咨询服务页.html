@@ -1,0 +1,203 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1500px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1500&quot; style=&quot;width:1440px;height:1500px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p9-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/4d1506e635044ff1816d7033203d46c3~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696076&amp;amp;x-signature=HjkbUWUMBlACZ0s1a8SU63cMmTw%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;专家咨询 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1500px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1500px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-links a.active { color: #1e3a6e; font-weight: 700; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.search-box { width: 220px; height: 38px; border: 1px solid #dbe3ec; border-radius: 19px; display: flex; align-items: center; padding: 0 16px; color: #9aa5b1; font-size: 14px; background: #f7f9fc; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+/* 咨询师头图横幅 */
+.consultant-banner { margin: 24px 64px 0; background: linear-gradient(120deg, #1e3a6e, #2c528f); border-radius: 24px; padding: 36px 40px; color: #fff; display: flex; gap: 28px; align-items: center; }
+.cb-avatar { width: 96px; height: 96px; border-radius: 50%; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; flex-shrink: 0; }
+.cb-info { flex: 1; }
+.cb-name { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.cb-desc { font-size: 15px; color: #dbe7f7; line-height: 1.7; margin-bottom: 14px; }
+.cb-tags { display: flex; gap: 10px; }
+.cb-tag { font-size: 12px; background: rgba(255,255,255,0.15); border-radius: 10px; padding: 5px 12px; }
+.cb-stats { display: flex; gap: 36px; text-align: center; }
+.cb-stat-num { font-size: 24px; font-weight: 700; }
+.cb-stat-label { font-size: 12px; color: #cddcf0; margin-top: 4px; }
+
+.main { padding: 28px 64px 0; }
+.section-title { font-size: 22px; font-weight: 700; color: #14264a; margin-bottom: 20px; }
+
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.plan { background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; }
+.plan.featured { border: 2px solid #1e3a6e; position: relative; }
+.plan-badge { position: absolute; top: -12px; left: 24px; background: #f5a623; color: #1f2937; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 4px 12px; }
+.plan-name { font-size: 18px; font-weight: 700; color: #14264a; margin-bottom: 8px; }
+.plan-format { font-size: 13px; color: #6b7280; margin-bottom: 18px; }
+.plan-price { margin-bottom: 20px; }
+.plan-now { font-size: 32px; font-weight: 700; color: #f5a623; }
+.plan-unit { font-size: 13px; color: #6b7280; }
+.plan-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 26px; }
+.plan-item { display: flex; gap: 10px; font-size: 14px; color: #4b5563; line-height: 1.6; }
+.plan-btn { height: 46px; border-radius: 23px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; border: none; margin-top: auto; }
+.plan-btn.gold { background: #f5a623; color: #1f2937; }
+
+.process { margin-top: 36px; background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 28px; }
+.process-steps { display: flex; gap: 16px; }
+.step { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.step-no { width: 34px; height: 34px; border-radius: 10px; background: #eef3fb; color: #1e3a6e; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.step-name { font-size: 15px; font-weight: 700; }
+.step-desc { font-size: 13px; color: #6b7280; line-height: 1.7; }
+
+.reviews { margin-top: 36px; background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 28px; }
+.review { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid #f0f3f7; }
+.review:first-of-type { border-top: none; }
+.r-avatar { width: 40px; height: 40px; border-radius: 50%; background: #2c528f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.r-body { flex: 1; }
+.r-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.r-name { font-size: 14px; font-weight: 600; }
+.r-score { font-size: 13px; color: #f5a623; }
+.r-text { font-size: 14px; color: #4b5563; line-height: 1.7; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1500px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1500px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot; class=&quot;active&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;div class=&quot;search-box&quot;&gt;搜索咨询师或服务&lt;/div&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;consultant-banner&quot;&gt;
+    &lt;div class=&quot;cb-avatar&quot;&gt;陈&lt;/div&gt;
+    &lt;div class=&quot;cb-info&quot;&gt;
+      &lt;div class=&quot;cb-name&quot;&gt;陈默 · 一对一咨询&lt;/div&gt;
+      &lt;div class=&quot;cb-desc&quot;&gt;产品规划与知识变现方向顾问，帮助梳理产品定位、内容结构与变现路径，适合有具体项目需要系统复盘的创作者。&lt;/div&gt;
+      &lt;div class=&quot;cb-tags&quot;&gt;&lt;span class=&quot;cb-tag&quot;&gt;产品实战&lt;/span&gt;&lt;span class=&quot;cb-tag&quot;&gt;知识变现&lt;/span&gt;&lt;span class=&quot;cb-tag&quot;&gt;路径梳理&lt;/span&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;cb-stats&quot;&gt;
+      &lt;div&gt;&lt;div class=&quot;cb-stat-num&quot;&gt;32&lt;/div&gt;&lt;div class=&quot;cb-stat-label&quot;&gt;完成咨询&lt;/div&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;div class=&quot;cb-stat-num&quot;&gt;4.8&lt;/div&gt;&lt;div class=&quot;cb-stat-label&quot;&gt;服务评分&lt;/div&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;div class=&quot;cb-stat-num&quot;&gt;96%&lt;/div&gt;&lt;div class=&quot;cb-stat-label&quot;&gt;好评率&lt;/div&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;section&gt;
+      &lt;div class=&quot;section-title&quot;&gt;选择咨询套餐&lt;/div&gt;
+      &lt;div class=&quot;plans&quot;&gt;
+        &lt;div class=&quot;plan&quot;&gt;
+          &lt;div class=&quot;plan-name&quot;&gt;单次答疑&lt;/div&gt;
+          &lt;div class=&quot;plan-format&quot;&gt;文字沟通 · 约 30 分钟&lt;/div&gt;
+          &lt;div class=&quot;plan-price&quot;&gt;&lt;span class=&quot;plan-now&quot;&gt;¥99&lt;/span&gt;&lt;span class=&quot;plan-unit&quot;&gt; / 次&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;plan-list&quot;&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 单个具体问题解答&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 文字形式回复与建议&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 7 天内一次补充追问&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;button class=&quot;plan-btn&quot;&gt;预约单次答疑&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;plan featured&quot;&gt;
+          &lt;div class=&quot;plan-badge&quot;&gt;推荐&lt;/div&gt;
+          &lt;div class=&quot;plan-name&quot;&gt;深度梳理&lt;/div&gt;
+          &lt;div class=&quot;plan-format&quot;&gt;语音/视频 · 约 60 分钟&lt;/div&gt;
+          &lt;div class=&quot;plan-price&quot;&gt;&lt;span class=&quot;plan-now&quot;&gt;¥299&lt;/span&gt;&lt;span class=&quot;plan-unit&quot;&gt; / 次&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;plan-list&quot;&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 项目背景系统梳理&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 定位与路径建议&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 会后书面复盘与行动项&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 14 天内两次追问&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;button class=&quot;plan-btn gold&quot;&gt;预约深度梳理&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;plan&quot;&gt;
+          &lt;div class=&quot;plan-name&quot;&gt;陪伴套餐&lt;/div&gt;
+          &lt;div class=&quot;plan-format&quot;&gt;4 次咨询 · 30 天周期&lt;/div&gt;
+          &lt;div class=&quot;plan-price&quot;&gt;&lt;span class=&quot;plan-now&quot;&gt;¥899&lt;/span&gt;&lt;span class=&quot;plan-unit&quot;&gt; / 期&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;plan-list&quot;&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 4 次分阶段咨询&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 阶段性进展复盘&lt;/div&gt;
+            &lt;div class=&quot;plan-item&quot;&gt;· 全程文字答疑支持&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;button class=&quot;plan-btn&quot;&gt;预约陪伴套餐&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;process&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;咨询交付流程&lt;/div&gt;
+      &lt;div class=&quot;process-steps&quot;&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;div class=&quot;step-no&quot;&gt;1&lt;/div&gt;&lt;div class=&quot;step-name&quot;&gt;提交背景表单&lt;/div&gt;&lt;div class=&quot;step-desc&quot;&gt;填写当前情况、目标和已有尝试，便于咨询师提前准备。&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;div class=&quot;step-no&quot;&gt;2&lt;/div&gt;&lt;div class=&quot;step-name&quot;&gt;选择时段预约&lt;/div&gt;&lt;div class=&quot;step-desc&quot;&gt;在可预约时段中选择方便的时间，完成下单支付。&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;div class=&quot;step-no&quot;&gt;3&lt;/div&gt;&lt;div class=&quot;step-name&quot;&gt;按约定方式沟通&lt;/div&gt;&lt;div class=&quot;step-desc&quot;&gt;文字、语音或视频按套餐约定进行，过程记录结论。&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;div class=&quot;step-no&quot;&gt;4&lt;/div&gt;&lt;div class=&quot;step-name&quot;&gt;复盘与评价&lt;/div&gt;&lt;div class=&quot;step-desc&quot;&gt;接收书面复盘与行动项，完成后双向评价服务。&lt;/div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;reviews&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;服务评价（18）&lt;/div&gt;
+      &lt;div class=&quot;review&quot;&gt;
+        &lt;div class=&quot;r-avatar&quot;&gt;周&lt;/div&gt;
+        &lt;div class=&quot;r-body&quot;&gt;
+          &lt;div class=&quot;r-head&quot;&gt;&lt;span class=&quot;r-name&quot;&gt;周**&lt;/span&gt;&lt;span class=&quot;r-score&quot;&gt;★★★★★ 5.0&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;r-text&quot;&gt;梳理得很有条理，帮我把模糊的想法拆成了可执行的步骤，会后复盘文档也很实用。&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;review&quot;&gt;
+        &lt;div class=&quot;r-avatar&quot;&gt;吴&lt;/div&gt;
+        &lt;div class=&quot;r-body&quot;&gt;
+          &lt;div class=&quot;r-head&quot;&gt;&lt;span class=&quot;r-name&quot;&gt;吴**&lt;/span&gt;&lt;span class=&quot;r-score&quot;&gt;★★★★☆ 4.5&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;r-text&quot;&gt;建议务实，没有空泛概念；如果能在预约前多提供一些背景参考资料会更充分。&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;咨询服务页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1500 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

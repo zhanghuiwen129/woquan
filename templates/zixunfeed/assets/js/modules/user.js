@@ -222,7 +222,7 @@ async function loadTab(app, reset) {
         let list = (d && d.list) || [];
         if (reset && grid) grid.innerHTML = '';
         if (!list.length && reset) {
-            if (grid) grid.innerHTML = '<div class="empty">暂无内容</div>';
+            if (grid) grid.innerHTML = '<div class="empty">' + app.escapeHtml((app.opt && app.opt.postEmpty) || '暂无内容') + '</div>';
             state.loading = false;
             return;
         }

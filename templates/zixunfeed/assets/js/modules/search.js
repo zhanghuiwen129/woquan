@@ -211,7 +211,7 @@ async function doSearch(app, reset = false) {
     if (loadMore) { loadMore.style.display = ''; loadMore.innerHTML = reset ? '' : '加载中…'; }
     if (reset && feed) feed.innerHTML = '<div class="search-loading">正在搜索…</div>';
 
-    let url = `/search?q=${encodeURIComponent(state.q)}&page=${state.page}&limit=10`;
+    let url = `/search?q=${encodeURIComponent(state.q)}&page=${state.page}&limit=${(app.opt && app.opt.feedLimit) || 10}`;
     if (state.tab === '视频') url += '&media_type=video';
 
     try {
@@ -234,7 +234,9 @@ async function doSearch(app, reset = false) {
         state.hasMore = data && data.pagination ? (data.pagination.page < data.pagination.pages) : false;
         if (state.hasMore) state.page++;
         if (loadMore) {
-            loadMore.innerHTML = state.hasMore ? '上滑加载更多' : '没有更多内容了';
+            loadMore.innerHTML = state.hasMore
+                ? app.escapeHtml((app.opt && app.opt.loadMore) || '上滑加载更多')
+                : app.escapeHtml((app.opt && app.opt.noMore) || '没有更多内容了');
             loadMore.classList.toggle('no-more', !state.hasMore);
         }
     } catch (e) {
@@ -364,7 +366,9 @@ function showEmpty(app, noQuery, message) {
     else setMeta(`未找到与「<b>${app.escapeHtml(state.q)}</b>」相关的内容`);
 
     const txt = document.getElementById('emptyText');
-    if (txt) txt.textContent = message || (noQuery ? '输入关键词，搜索全站资讯' : '没有找到相关内容，换个关键词试试');
+    if (txt) txt.textContent = message || (noQuery
+        ? ((app.opt && app.opt.searchEmpty) || '输入关键词，搜索全站资讯')
+        : '没有找到相关内容，换个关键词试试');
     const all = document.getElementById('emptyAll');
     if (all) all.style.display = noQuery ? 'none' : '';
     renderEmptyWords(app, !noQuery);

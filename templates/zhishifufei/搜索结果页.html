@@ -1,0 +1,196 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1480px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1480&quot; style=&quot;width:1440px;height:1480px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p3-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/c8e34ca04f534d549c3171e2ff5cd9a6~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696076&amp;amp;x-signature=tMTx03%2FMNI2emQIl4%2B1Se9iU0Sc%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;搜索结果 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1480px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1480px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+/* 搜索头 */
+.search-head { padding: 36px 64px 0; }
+.search-bar { display: flex; gap: 14px; max-width: 900px; }
+.search-input { flex: 1; height: 52px; border: 1px solid #dbe3ec; border-radius: 26px; padding: 0 24px; font-size: 16px; font-family: inherit; background: #fff; color: #1f2937; }
+.search-btn { height: 52px; padding: 0 34px; border-radius: 26px; background: #1e3a6e; color: #fff; font-size: 16px; font-weight: 700; border: none; }
+.search-summary { margin-top: 16px; font-size: 14px; color: #6b7280; }
+.search-summary b { color: #14264a; }
+
+.filter-tabs { display: flex; gap: 24px; margin: 24px 64px 0; border-bottom: 1px solid #e8edf3; }
+.ftab { font-size: 15px; color: #6b7280; padding-bottom: 14px; }
+.ftab.active { color: #1e3a6e; font-weight: 700; border-bottom: 2px solid #1e3a6e; }
+.ftab .count { font-size: 12px; color: #9aa5b1; margin-left: 4px; }
+
+.main { display: flex; gap: 24px; padding: 24px 64px 0; }
+.content { width: 940px; display: flex; flex-direction: column; gap: 16px; }
+.sidebar { width: 308px; }
+
+.result { background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 24px; display: flex; gap: 18px; }
+.r-cover { width: 110px; height: 80px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; flex-shrink: 0; }
+.rc1 { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+.rc2 { background: linear-gradient(135deg, #e0e7ff, #c7d2fe); }
+.rc3 { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+.r-body { flex: 1; }
+.r-type { font-size: 12px; color: #1e3a6e; background: #eef3fb; border-radius: 10px; padding: 3px 10px; display: inline-block; margin-bottom: 10px; }
+.r-title { font-size: 17px; font-weight: 700; color: #1f2937; line-height: 1.5; margin-bottom: 8px; }
+.r-title mark { background: #fff3d6; color: #b7791f; padding: 0 2px; }
+.r-desc { font-size: 14px; color: #6b7280; line-height: 1.7; margin-bottom: 12px; }
+.r-meta { display: flex; align-items: center; gap: 16px; font-size: 13px; color: #6b7280; }
+.r-price { margin-left: auto; font-size: 16px; font-weight: 700; color: #f5a623; }
+
+.r-author { display: flex; gap: 16px; align-items: center; }
+.a-avatar { width: 52px; height: 52px; border-radius: 50%; background: #2c528f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+.a-info { flex: 1; }
+.a-name { font-size: 16px; font-weight: 700; }
+.a-desc { font-size: 13px; color: #6b7280; margin-top: 4px; }
+.a-score { font-size: 13px; color: #f5a623; font-weight: 600; }
+
+.side-card { background: #fff; border: 1px solid #e8edf3; border-radius: 18px; padding: 22px; }
+.side-title { font-size: 16px; font-weight: 700; color: #14264a; margin-bottom: 16px; }
+.hot-word { display: flex; flex-wrap: wrap; gap: 10px; }
+.hw { font-size: 13px; color: #4b5563; background: #f2f5f9; border-radius: 12px; padding: 8px 14px; }
+
+.empty-tip { text-align: center; padding: 40px 0; color: #9aa5b1; font-size: 14px; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1480px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1480px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;search-head&quot;&gt;
+    &lt;div class=&quot;search-bar&quot;&gt;
+      &lt;input class=&quot;search-input&quot; value=&quot;知识付费 变现&quot;&gt;
+      &lt;button class=&quot;search-btn&quot;&gt;搜索&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;search-summary&quot;&gt;找到与 &lt;b&gt;“知识付费 变现”&lt;/b&gt; 相关的内容共 &lt;b&gt;26&lt;/b&gt; 条&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;filter-tabs&quot;&gt;
+    &lt;div class=&quot;ftab active&quot;&gt;全部 &lt;span class=&quot;count&quot;&gt;26&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;ftab&quot;&gt;专栏 &lt;span class=&quot;count&quot;&gt;9&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;ftab&quot;&gt;问答 &lt;span class=&quot;count&quot;&gt;12&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;ftab&quot;&gt;作者 &lt;span class=&quot;count&quot;&gt;5&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;div class=&quot;content&quot;&gt;
+      &lt;div class=&quot;result&quot;&gt;
+        &lt;div class=&quot;r-cover rc1&quot;&gt;✍️&lt;/div&gt;
+        &lt;div class=&quot;r-body&quot;&gt;
+          &lt;span class=&quot;r-type&quot;&gt;专栏&lt;/span&gt;
+          &lt;div class=&quot;r-title&quot;&gt;职场写作进阶指南：把经验变成可&lt;mark&gt;付费&lt;/mark&gt;的&lt;mark&gt;专栏&lt;/mark&gt;&lt;/div&gt;
+          &lt;div class=&quot;r-desc&quot;&gt;从汇报邮件、方案文档到周报复盘，系统拆解职场写作的结构、逻辑与表达细节，配套可套用模板与改写练习。&lt;/div&gt;
+          &lt;div class=&quot;r-meta&quot;&gt;&lt;span&gt;林晚秋&lt;/span&gt;&lt;span&gt;24 篇&lt;/span&gt;&lt;span&gt;3,260 人订阅&lt;/span&gt;&lt;span class=&quot;r-price&quot;&gt;¥39&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;result&quot;&gt;
+        &lt;div class=&quot;r-cover rc2&quot;&gt;💬&lt;/div&gt;
+        &lt;div class=&quot;r-body&quot;&gt;
+          &lt;span class=&quot;r-type&quot;&gt;问答&lt;/span&gt;
+          &lt;div class=&quot;r-title&quot;&gt;如何从零搭建个人&lt;mark&gt;知识付费&lt;/mark&gt;体系？先做内容还是先找用户？&lt;/div&gt;
+          &lt;div class=&quot;r-desc&quot;&gt;提问者想了解内容与用户的先后关系，以及冷启动阶段如何验证选题需求；已有 12 个回答，其中 1 条已被采纳。&lt;/div&gt;
+          &lt;div class=&quot;r-meta&quot;&gt;&lt;span&gt;知识变现&lt;/span&gt;&lt;span&gt;个人品牌&lt;/span&gt;&lt;span&gt;12 个回答&lt;/span&gt;&lt;span class=&quot;r-price&quot;&gt;悬赏 ¥19.9&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;result&quot;&gt;
+        &lt;div class=&quot;r-cover rc3&quot;&gt;🚀&lt;/div&gt;
+        &lt;div class=&quot;r-body&quot;&gt;
+          &lt;span class=&quot;r-type&quot;&gt;专栏&lt;/span&gt;
+          &lt;div class=&quot;r-title&quot;&gt;个人品牌搭建课：从定位到&lt;mark&gt;变现&lt;/mark&gt;路径梳理&lt;/div&gt;
+          &lt;div class=&quot;r-desc&quot;&gt;帮助创作者明确个人定位、内容方向与产品化方式，把经验沉淀为可重复售卖的专栏与咨询服务。&lt;/div&gt;
+          &lt;div class=&quot;r-meta&quot;&gt;&lt;span&gt;苏晚&lt;/span&gt;&lt;span&gt;16 篇&lt;/span&gt;&lt;span&gt;1,540 人订阅&lt;/span&gt;&lt;span class=&quot;r-price&quot;&gt;¥49&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;result&quot;&gt;
+        &lt;div class=&quot;r-author&quot;&gt;
+          &lt;div class=&quot;a-avatar&quot;&gt;陈&lt;/div&gt;
+          &lt;div class=&quot;a-info&quot;&gt;
+            &lt;div class=&quot;a-name&quot;&gt;陈默&lt;/div&gt;
+            &lt;div class=&quot;a-desc&quot;&gt;产品实战 · 咨询顾问，擅长产品定位与知识变现路径梳理&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;a-score&quot;&gt;4.8 分&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;result&quot;&gt;
+        &lt;div class=&quot;r-cover rc2&quot;&gt;💬&lt;/div&gt;
+        &lt;div class=&quot;r-body&quot;&gt;
+          &lt;span class=&quot;r-type&quot;&gt;问答&lt;/span&gt;
+          &lt;div class=&quot;r-title&quot;&gt;一对一咨询服务应该如何定价和交付？按次还是按时长？&lt;/div&gt;
+          &lt;div class=&quot;r-desc&quot;&gt;讨论咨询服务的定价方式、交付流程与背景信息收集方法，已有采纳回答与付费追问入口。&lt;/div&gt;
+          &lt;div class=&quot;r-meta&quot;&gt;&lt;span&gt;咨询变现&lt;/span&gt;&lt;span&gt;定价&lt;/span&gt;&lt;span&gt;6 个回答&lt;/span&gt;&lt;span class=&quot;r-price&quot;&gt;悬赏 ¥15.0&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;sidebar&quot;&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;热门搜索&lt;/div&gt;
+        &lt;div class=&quot;hot-word&quot;&gt;
+          &lt;span class=&quot;hw&quot;&gt;知识付费&lt;/span&gt;&lt;span class=&quot;hw&quot;&gt;专栏运营&lt;/span&gt;&lt;span class=&quot;hw&quot;&gt;个人品牌&lt;/span&gt;&lt;span class=&quot;hw&quot;&gt;咨询定价&lt;/span&gt;&lt;span class=&quot;hw&quot;&gt;写作模板&lt;/span&gt;&lt;span class=&quot;hw&quot;&gt;副业起步&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;side-card&quot;&gt;
+        &lt;div class=&quot;side-title&quot;&gt;筛选建议&lt;/div&gt;
+        &lt;div class=&quot;notice&quot; style=&quot;font-size:13px;color:#6b7280;line-height:1.8;&quot;&gt;可通过顶部标签切换专栏、问答与作者结果；关键词可组合分类标签进一步缩小范围。&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;搜索结果页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1480 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

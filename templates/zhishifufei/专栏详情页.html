@@ -1,0 +1,195 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HTML 作品预览</title>
+<style>html,body{margin:0;padding:0;width:100%;overflow-x:hidden}#stage{position:relative;width:100%;overflow:hidden;background:#fff}iframe{position:absolute;display:block;left:0;top:0;border:0;transform-origin:top left;width:1440px;height:1560px}</style></head>
+<body><div id="stage"><iframe title="HTML 作品预览内容" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-CN&quot; data-canvas-width=&quot;1440&quot; data-canvas-height=&quot;1560&quot; style=&quot;width:1440px;height:1560px;&quot;&gt;&lt;head&gt;&lt;base href=&quot;https://p26-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/51de58addb624041948ad398d7626f0e~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;amp;rcl=20261119201306F87DAB851AF74DA75709&amp;amp;rrcfp=935dee89&amp;amp;x-expires=1795696075&amp;amp;x-signature=LwpzvMLusTOS7iGSIeBW4T6D3XQ%3D&quot;&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;title&gt;专栏详情 · 知行专栏&lt;/title&gt;
+&lt;style&gt;
+@font-face {
+  font-family: &quot;Source Han Sans SC VF&quot;;
+  src: url(&quot;https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf&quot;) format(&quot;opentype&quot;);
+  font-weight: 250 900; font-style: normal; font-display: swap;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 1560px; }
+body { font-family: &quot;Source Han Sans SC VF&quot;, &quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, sans-serif; background: #f4f6fa; color: #1f2937; -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { width: 1440px; height: 1560px; background: #f4f6fa; }
+
+.nav { height: 72px; background: #fff; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: #1e3a6e; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: #14264a; }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: #4b5563; text-decoration: none; font-weight: 500; }
+.nav-links a.active { color: #1e3a6e; font-weight: 700; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.search-box { width: 220px; height: 38px; border: 1px solid #dbe3ec; border-radius: 19px; display: flex; align-items: center; padding: 0 16px; color: #9aa5b1; font-size: 14px; background: #f7f9fc; }
+.btn-login { font-size: 15px; color: #1e3a6e; text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius: 19px; background: #1e3a6e; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.main { display: flex; gap: 24px; padding: 28px 64px 0; }
+.content { width: 940px; display: flex; flex-direction: column; gap: 24px; }
+.sidebar { width: 308px; }
+
+.card { background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 28px; }
+.intro-head { display: flex; gap: 24px; }
+.cover-big { width: 220px; height: 160px; border-radius: 16px; background: linear-gradient(135deg, #dbeafe, #bfdbfe); display: flex; align-items: center; justify-content: center; font-size: 56px; flex-shrink: 0; }
+.intro-info { flex: 1; }
+.intro-tags { display: flex; gap: 10px; margin-bottom: 14px; }
+.tag { font-size: 12px; color: #1e3a6e; background: #eef3fb; border-radius: 10px; padding: 4px 10px; }
+.intro-title { font-size: 28px; font-weight: 700; color: #14264a; margin-bottom: 14px; }
+.intro-desc { font-size: 15px; color: #4b5563; line-height: 1.8; margin-bottom: 18px; }
+.intro-stats { display: flex; gap: 32px; }
+.stat { }
+.stat-num { font-size: 20px; font-weight: 700; color: #14264a; }
+.stat-label { font-size: 13px; color: #6b7280; margin-top: 4px; }
+
+.block-title { font-size: 19px; font-weight: 700; color: #14264a; margin-bottom: 18px; }
+.outline { display: flex; flex-direction: column; }
+.outline-item { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid #f0f3f7; }
+.outline-item:first-child { border-top: none; }
+.chapter-no { width: 34px; height: 34px; border-radius: 10px; background: #eef3fb; color: #1e3a6e; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.chapter-main { flex: 1; }
+.chapter-name { font-size: 15px; font-weight: 600; }
+.chapter-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
+.chapter-state { font-size: 13px; color: #6b7280; }
+.chapter-state.free { color: #16a34a; }
+
+.author-box { display: flex; gap: 18px; align-items: center; }
+.avatar-lg { width: 56px; height: 56px; border-radius: 50%; background: #2c528f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; }
+.author-meta { flex: 1; }
+.author-name { font-size: 17px; font-weight: 700; }
+.author-desc { font-size: 13px; color: #6b7280; margin-top: 4px; }
+.btn-follow { height: 38px; padding: 0 20px; border-radius: 19px; border: 1px solid #1e3a6e; color: #1e3a6e; font-size: 14px; font-weight: 600; background: #fff; }
+
+.review { padding: 18px 0; border-top: 1px solid #f0f3f7; }
+.review-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.review-name { font-size: 14px; font-weight: 600; }
+.review-score { font-size: 13px; color: #f5a623; }
+.review-text { font-size: 14px; color: #4b5563; line-height: 1.7; }
+
+.buy-card { background: #fff; border: 1px solid #e8edf3; border-radius: 20px; padding: 26px; position: sticky; }
+.price-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.price-now { font-size: 34px; font-weight: 700; color: #f5a623; }
+.price-old { font-size: 16px; color: #9aa5b1; text-decoration: line-through; }
+.price-note { font-size: 13px; color: #6b7280; margin-bottom: 20px; }
+.buy-benefits { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+.b-buy { display: flex; gap: 10px; font-size: 14px; color: #4b5563; }
+.buy-btn { height: 48px; border-radius: 24px; background: #f5a623; color: #1f2937; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: none; margin-bottom: 12px; }
+.ghost-btn { height: 44px; border-radius: 22px; border: 1px solid #dbe3ec; color: #4b5563; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; background: #fff; }
+
+.footer-site { margin-top: 36px; background: #14264a; color: #c3cfdf; padding: 30px 64px; font-size: 12px; display: flex; justify-content: space-between; }
+&lt;/style&gt;
+&lt;style data-canvas-artwork-boundary=&quot;&quot;&gt;html{overflow-x:hidden!important;overflow-y:auto!important;clip-path:inset(0)!important;width:1440px!important;max-width:1440px!important;max-height:1560px!important}html body{overflow:clip!important;max-width:1440px!important;max-height:1560px!important}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main data-canvas-root=&quot;&quot;&gt;
+  &lt;header class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;brand&quot;&gt;&lt;div class=&quot;brand-mark&quot;&gt;知&lt;/div&gt;&lt;div class=&quot;brand-name&quot;&gt;知行专栏&lt;/div&gt;&lt;/div&gt;
+    &lt;nav class=&quot;nav-links&quot;&gt;
+      &lt;a href=&quot;#&quot;&gt;首页&lt;/a&gt;&lt;a href=&quot;#&quot; class=&quot;active&quot;&gt;图文专栏&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;付费问答&lt;/a&gt;&lt;a href=&quot;#&quot;&gt;专家咨询&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;div class=&quot;nav-right&quot;&gt;
+      &lt;div class=&quot;search-box&quot;&gt;搜索专栏、问题或作者&lt;/div&gt;
+      &lt;a href=&quot;#&quot; class=&quot;btn-login&quot;&gt;登录&lt;/a&gt;
+      &lt;button class=&quot;btn-primary&quot;&gt;注册&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;div class=&quot;main&quot;&gt;
+    &lt;div class=&quot;content&quot;&gt;
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;intro-head&quot;&gt;
+          &lt;div class=&quot;cover-big&quot;&gt;✍️&lt;/div&gt;
+          &lt;div class=&quot;intro-info&quot;&gt;
+            &lt;div class=&quot;intro-tags&quot;&gt;&lt;span class=&quot;tag&quot;&gt;职场技能&lt;/span&gt;&lt;span class=&quot;tag&quot;&gt;写作表达&lt;/span&gt;&lt;/div&gt;
+            &lt;h1 class=&quot;intro-title&quot;&gt;职场写作进阶指南&lt;/h1&gt;
+            &lt;p class=&quot;intro-desc&quot;&gt;从汇报邮件、方案文档到周报复盘，系统拆解职场写作的结构、逻辑与表达细节，配套可套用的模板与改写练习，帮助你把事情讲清楚、写到位。&lt;/p&gt;
+            &lt;div class=&quot;intro-stats&quot;&gt;
+              &lt;div class=&quot;stat&quot;&gt;&lt;div class=&quot;stat-num&quot;&gt;24 篇&lt;/div&gt;&lt;div class=&quot;stat-label&quot;&gt;连载章节&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;stat&quot;&gt;&lt;div class=&quot;stat-num&quot;&gt;3,260&lt;/div&gt;&lt;div class=&quot;stat-label&quot;&gt;付费学员&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;stat&quot;&gt;&lt;div class=&quot;stat-num&quot;&gt;4.9 分&lt;/div&gt;&lt;div class=&quot;stat-label&quot;&gt;学员评分&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;stat&quot;&gt;&lt;div class=&quot;stat-num&quot;&gt;持续更新&lt;/div&gt;&lt;div class=&quot;stat-label&quot;&gt;更新频率&lt;/div&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;block-title&quot;&gt;专栏目录&lt;/div&gt;
+        &lt;div class=&quot;outline&quot;&gt;
+          &lt;div class=&quot;outline-item&quot;&gt;&lt;div class=&quot;chapter-no&quot;&gt;01&lt;/div&gt;&lt;div class=&quot;chapter-main&quot;&gt;&lt;div class=&quot;chapter-name&quot;&gt;职场写作的底层逻辑：先想清楚再落笔&lt;/div&gt;&lt;div class=&quot;chapter-meta&quot;&gt;约 18 分钟 · 2,400 字&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chapter-state free&quot;&gt;免费试读&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;outline-item&quot;&gt;&lt;div class=&quot;chapter-no&quot;&gt;02&lt;/div&gt;&lt;div class=&quot;chapter-main&quot;&gt;&lt;div class=&quot;chapter-name&quot;&gt;汇报邮件：结论先行的三段式结构&lt;/div&gt;&lt;div class=&quot;chapter-meta&quot;&gt;约 16 分钟 · 2,100 字&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chapter-state&quot;&gt;已解锁&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;outline-item&quot;&gt;&lt;div class=&quot;chapter-no&quot;&gt;03&lt;/div&gt;&lt;div class=&quot;chapter-main&quot;&gt;&lt;div class=&quot;chapter-name&quot;&gt;方案文档：背景、目标、方案与风险的组织方式&lt;/div&gt;&lt;div class=&quot;chapter-meta&quot;&gt;约 22 分钟 · 3,000 字&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chapter-state&quot;&gt;付费&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;outline-item&quot;&gt;&lt;div class=&quot;chapter-no&quot;&gt;04&lt;/div&gt;&lt;div class=&quot;chapter-main&quot;&gt;&lt;div class=&quot;chapter-name&quot;&gt;周报与复盘：用数据讲清进展与问题&lt;/div&gt;&lt;div class=&quot;chapter-meta&quot;&gt;约 15 分钟 · 1,900 字&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chapter-state&quot;&gt;付费&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;outline-item&quot;&gt;&lt;div class=&quot;chapter-no&quot;&gt;05&lt;/div&gt;&lt;div class=&quot;chapter-main&quot;&gt;&lt;div class=&quot;chapter-name&quot;&gt;表达精简：删减冗余与强化重点的改写练习&lt;/div&gt;&lt;div class=&quot;chapter-meta&quot;&gt;约 17 分钟 · 2,200 字&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chapter-state&quot;&gt;付费&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;outline-item&quot;&gt;&lt;div class=&quot;chapter-no&quot;&gt;06&lt;/div&gt;&lt;div class=&quot;chapter-main&quot;&gt;&lt;div class=&quot;chapter-name&quot;&gt;常见场景模板集与实战对照案例&lt;/div&gt;&lt;div class=&quot;chapter-meta&quot;&gt;约 20 分钟 · 2,600 字&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;chapter-state&quot;&gt;连载中&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;block-title&quot;&gt;专栏作者&lt;/div&gt;
+        &lt;div class=&quot;author-box&quot;&gt;
+          &lt;div class=&quot;avatar-lg&quot;&gt;林&lt;/div&gt;
+          &lt;div class=&quot;author-meta&quot;&gt;
+            &lt;div class=&quot;author-name&quot;&gt;林晚秋&lt;/div&gt;
+            &lt;div class=&quot;author-desc&quot;&gt;职场写作教练 · 曾任互联网公司内容负责人，擅长结构化表达与文档写作&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;button class=&quot;btn-follow&quot;&gt;关注作者&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;card&quot;&gt;
+        &lt;div class=&quot;block-title&quot;&gt;学员评价（186）&lt;/div&gt;
+        &lt;div class=&quot;review&quot;&gt;
+          &lt;div class=&quot;review-head&quot;&gt;&lt;span class=&quot;review-name&quot;&gt;学员 · 陈**&lt;/span&gt;&lt;span class=&quot;review-score&quot;&gt;★★★★★ 5.0&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;review-text&quot;&gt;结构讲得很清楚，尤其是结论先行那段，直接套用到周报里，领导反馈好了很多。模板可以直接改，实用性强。&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;review&quot;&gt;
+          &lt;div class=&quot;review-head&quot;&gt;&lt;span class=&quot;review-name&quot;&gt;学员 · 王**&lt;/span&gt;&lt;span class=&quot;review-score&quot;&gt;★★★★☆ 4.5&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;review-text&quot;&gt;案例贴近日常工作，改写练习有帮助；希望后续能补充跨部门沟通邮件的更多场景。&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;sidebar&quot;&gt;
+      &lt;div class=&quot;buy-card&quot;&gt;
+        &lt;div class=&quot;price-row&quot;&gt;&lt;span class=&quot;price-now&quot;&gt;¥39&lt;/span&gt;&lt;span class=&quot;price-old&quot;&gt;¥59&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;price-note&quot;&gt;订阅后可阅读专栏全部章节，含后续更新内容&lt;/div&gt;
+        &lt;div class=&quot;buy-benefits&quot;&gt;
+          &lt;div class=&quot;b-buy&quot;&gt;✓ 24 篇连载内容全部解锁&lt;/div&gt;
+          &lt;div class=&quot;b-buy&quot;&gt;✓ 后续更新章节持续可读&lt;/div&gt;
+          &lt;div class=&quot;b-buy&quot;&gt;✓ 配套模板与改写练习&lt;/div&gt;
+          &lt;div class=&quot;b-buy&quot;&gt;✓ 专栏内评论答疑&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;buy-btn&quot;&gt;订阅专栏 ¥39&lt;/button&gt;
+        &lt;button class=&quot;ghost-btn&quot;&gt;先试读免费章节&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;footer class=&quot;footer-site&quot;&gt;
+    &lt;span&gt;© 2026 知行专栏 · 用心记录每一次成长&lt;/span&gt;
+    &lt;span&gt;专栏详情页&lt;/span&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+
+&lt;/body&gt;&lt;/html&gt;"></iframe></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+
+  const frame = stage.firstElementChild;
+  const fit = () => {
+    const scale = document.documentElement.clientWidth / 1440;
+
+    stage.style.height = (1560 * scale) + 'px';
+    frame.style.transform = 'translate(' + (0 * scale) + 'px,' + (0 * scale) + 'px) scale(' + (1 * scale) + ')';
+  };
+
+  new ResizeObserver(fit).observe(document.documentElement);
+  addEventListener('resize', fit);
+  fit();
+})();
+</script>    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body></html>

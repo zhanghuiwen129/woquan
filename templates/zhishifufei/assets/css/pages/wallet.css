@@ -1,0 +1,69 @@
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family:var(--font-sans); background-color:var(--bg); color: var(--body); -webkit-font-smoothing: antialiased; }
+[data-canvas-root] { min-height: 100vh; background-color:var(--bg); }
+
+.nav { height: 72px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 36px; height: 36px; border-radius:var(--radius); background: var(--brand); display: flex; align-items: center; justify-content: center; color: var(--card); font-weight: 700; font-size: 18px; }
+.brand-name { font-size: 20px; font-weight: 700; color: var(--ink); }
+.nav-links { display: flex; gap: 32px; }
+.nav-links a { font-size: 15px; color: var(--body); text-decoration: none; font-weight: 500; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.btn-login { font-size: 15px; color: var(--brand); text-decoration: none; font-weight: 500; }
+.btn-primary { height: 38px; padding: 0 22px; border-radius:var(--radius); background: var(--brand); color: var(--card); font-size: 15px; font-weight: 600; display: flex; align-items: center; border: none; }
+
+.hero-member { max-width: 1200px; margin: 32px auto 0; padding: 0 24px; text-align: center; }
+.hero-member h1 { font-size: 32px; font-weight: 700; color: var(--ink); margin-bottom: 12px; }
+.hero-member p { font-size: 16px; color: var(--sub); }
+
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1200px; margin: 0 auto; padding: 32px 24px 0; }
+.plan { background: var(--card); border: 1px solid var(--line); border-radius:var(--radius); padding: 32px 28px; display: flex; flex-direction: column; }
+.plan.featured { border: 2px solid var(--brand); position: relative; }
+.plan-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; border-radius:var(--radius); padding: 5px 14px; }
+.plan-name { font-size: 19px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.plan-cycle { font-size: 13px; color: var(--sub); margin-bottom: 20px; }
+.plan-price { margin-bottom: 24px; }
+.price-now { font-size: 38px; font-weight: 700; color: var(--ink); }
+.price-unit { font-size: 14px; color: var(--sub); }
+.price-old { font-size: 14px; color: var(--sub); text-decoration: line-through; margin-left: 8px; }
+.plan-benefits { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+.pb { display: flex; gap: 10px; font-size: 14px; color: var(--body); }
+.pb-icon { color: #16a34a; font-weight: 700; }
+.plan-btn { height: 48px; border-radius:var(--radius); background: var(--brand-soft); color: var(--brand-deep); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: none; margin-top: auto; }
+.plan-btn.gold { background: var(--brand); color: #fff; }
+.plan-btn.dark { background: var(--brand); color: var(--card); }
+
+.compare { max-width: 1200px; margin: 36px auto 0; background: var(--card); border: 1px solid var(--line); border-radius:var(--radius); padding: 32px; }
+.compare-title { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 24px; }
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th, .compare-table td { text-align: center; padding: 16px 12px; font-size: 14px; border-bottom: 1px solid var(--line); }
+.compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+.compare-table th { color: var(--sub); font-weight: 600; }
+.compare-table .yes { color: #16a34a; font-weight: 700; }
+.compare-table .no { color: var(--line); }
+
+.faq { max-width: 1200px; margin: 36px auto 0; background: var(--card); border: 1px solid var(--line); border-radius:var(--radius); padding: 32px; }
+.faq-title { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 20px; }
+.faq-item { padding: 16px 0; border-top: 1px solid var(--line); }
+.faq-q { font-size: 15px; font-weight: 600; color: var(--body); margin-bottom: 8px; }
+.faq-a { font-size: 14px; color: var(--sub); line-height: 1.8; }
+
+.footer-site { margin-top: 36px; background: var(--card); color: var(--sub); border-top: 1px solid var(--line); padding: 30px 24px; font-size: 12px; display: flex; justify-content: space-between; }
+
+/* ===== 主题统一骨架覆盖（与 style.css 对齐，后置覆盖本页历史硬编码；青绿风格）=====
+   布局声明（height/max-width/margin/padding/1200px）原样保留，只换视觉 token。 */
+.nav { height:68px; max-width:1200px; margin:0 auto; padding:0 24px; background:rgba(255,255,255,.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+.brand-mark { width:32px; height:32px; border-radius:8px; }
+.brand-name { font-family:var(--font-sans); font-size:19px; font-weight:700; color:var(--ink); }
+.nav-links a { font-size:14px; position:relative; }
+.nav-links a.active::after { content:""; position:absolute; left:0; right:0; bottom:-2px; height:3px; border-radius:3px; background:var(--brand); }
+.search-box { border-radius:var(--radius-pill); background:var(--bg); }
+.page-head, .filter-bar { max-width:1200px; margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px; }
+.main { max-width:1200px; margin-left:auto; margin-right:auto; padding-left:0; padding-right:0; }
+.page-title, .intro-title, .article-title, .q-title { font-family:var(--font-sans); font-weight:700; color:var(--ink); }
+.footer-site { background:var(--card); color:var(--sub); border-top:1px solid var(--line); padding-left:24px; padding-right:24px; }
+@media (max-width:680px){ .nav-links a.active::after { bottom:-10px; } }
+
+/* 卡片贴齐 1200px 容器边界（与导航/筛选栏同一条线）；窄屏加回边距避免贴视口 */
+@media (max-width:1100px){ .main { padding-left:24px; padding-right:24px; } }

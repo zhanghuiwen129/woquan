@@ -49,11 +49,11 @@ export async function loadTimeline(app, append = false) {
 
         if (loadMore) {
             if (app.hasMore) {
-                loadMore.innerHTML = '加载更多';
+                loadMore.textContent = app.themeText('load_more', '加载更多');
                 loadMore.style.display = '';
                 loadMore.classList.remove('no-more');
             } else {
-                loadMore.innerHTML = '没有更多动态了';
+                loadMore.textContent = app.themeText('no_more', '没有更多动态了');
                 loadMore.classList.add('no-more');
             }
         }
@@ -102,7 +102,7 @@ function buildQuestionBlock(app, post, isDetail) {
     if (q.answer) {
         answerHtml = `<div class="tp-answer"><span class="tp-answer-label">回答</span><div class="tp-answer-body">${e(q.answer)}</div></div>`;
     } else {
-        answerHtml = `<div class="tp-pending">还没有人回答</div>`;
+        answerHtml = `<div class="tp-pending">${app.escapeHtml(app.themeText('no_answer', '还没有人回答'))}</div>`;
     }
 
     let formHtml = '';
@@ -546,7 +546,8 @@ export function buildTitlePreviewHtml(app, content, postId) {
 export async function loadPostDetail(app, postId) {
     const list = document.getElementById('moments-list');
     if (!list) return;
-    list.innerHTML = '<div class="load-more">加载中...</div>';
+    list.innerHTML = '<div class="load-more"></div>';
+    if (list.firstElementChild) list.firstElementChild.textContent = app.themeText('loading', '加载中...');
     try {
         const data = await app.request(`/posts/detail?id=${postId}`);
         list.innerHTML = '';
@@ -865,7 +866,7 @@ export function updatePostWordCount(app) {
     const counter = document.getElementById('publish-word-count');
     if (!counter) return;
     const cfg = app.siteConfig || {};
-    const maxLength = cfg.post_max_length || 2000;
+    const maxLength = app.themeNumber('word_max', cfg.post_max_length || 2000);
     // Vditor 模式下从编辑器读取 Markdown 源文本；否则从 textarea 读取
     let text = '';
     if (app._publishVditor && typeof app._publishVditor.getValue === 'function') {

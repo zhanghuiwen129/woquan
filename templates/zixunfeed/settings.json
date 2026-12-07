@@ -1,12 +1,21 @@
 {
   "fields": [
     {
+      "key": "brand_name",
+      "type": "text",
+      "label": "站点品牌名",
+      "desc": "顶栏、移动端与搜索结果页显示的站点名称",
+      "default": "woquan",
+      "group": "基础信息"
+    },
+    {
       "key": "brand_color",
       "type": "color",
       "label": "品牌主色",
       "desc": "顶栏 Logo、关注按钮、频道激活下划线的主色（资讯流品牌色，默认青绿）",
       "default": "#0E7C6B",
-      "cssVar": "--brand"
+      "cssVar": "--brand",
+      "group": "基础信息"
     },
     {
       "key": "accent_color",
@@ -14,7 +23,8 @@
       "label": "强调色（热榜 / 快讯）",
       "desc": "热榜序号、快讯标签、强调点缀使用的暖色（默认橙）",
       "default": "#E8833A",
-      "cssVar": "--accent"
+      "cssVar": "--accent",
+      "group": "基础信息"
     },
     {
       "key": "bg_color",
@@ -22,7 +32,8 @@
       "label": "页面背景色",
       "desc": "整页底色，资讯流以浅灰衬托白色信息卡",
       "default": "#F3F5F4",
-      "cssVar": "--bg"
+      "cssVar": "--bg",
+      "group": "基础信息"
     },
     {
       "key": "card_color",
@@ -30,7 +41,8 @@
       "label": "卡片背景色",
       "desc": "信息卡、侧栏面板的底色",
       "default": "#FFFFFF",
-      "cssVar": "--card"
+      "cssVar": "--card",
+      "group": "基础信息"
     },
     {
       "key": "text_color",
@@ -38,7 +50,8 @@
       "label": "正文主色",
       "desc": "标题与正文文字颜色",
       "default": "#17211E",
-      "cssVar": "--ink"
+      "cssVar": "--ink",
+      "group": "基础信息"
     },
     {
       "key": "card_radius",
@@ -50,7 +63,8 @@
         { "value": "8", "label": "小巧 8px" },
         { "value": "12", "label": "标准 12px" },
         { "value": "16", "label": "圆润 16px" }
-      ]
+      ],
+      "group": "基础信息"
     },
     {
       "key": "content_width",
@@ -64,42 +78,262 @@
         { "value": "1280", "label": "宽屏 1280px" }
       ],
       "cssVar": "--maxw",
-      "cssUnit": "px"
+      "cssUnit": "px",
+      "group": "基础信息"
     },
     {
       "key": "dark_mode",
       "type": "switch",
       "label": "默认深色模式",
       "desc": "进入站点即使用深色配色（客户端仍可手动切换）",
-      "default": false
+      "default": false,
+      "group": "基础信息"
+    },
+    {
+      "key": "search_placeholder",
+      "type": "text",
+      "label": "搜索框提示语",
+      "desc": "顶栏与搜索页输入框的占位文字",
+      "default": "搜索资讯、话题、作者",
+      "group": "基础信息"
+    },
+    {
+      "key": "login_btn",
+      "type": "text",
+      "label": "顶栏登录按钮",
+      "desc": "未登录时顶栏右上角入口文字",
+      "default": "登录",
+      "group": "基础信息"
+    },
+    {
+      "key": "load_more",
+      "type": "text",
+      "label": "信息流加载提示",
+      "desc": "还有下一页时，信息流底部的提示文字",
+      "default": "上滑加载更多",
+      "group": "基础信息"
+    },
+    {
+      "key": "site_name",
+      "type": "text",
+      "label": "备用站点名",
+      "desc": "未设置品牌名时，用于展示兜底的站点名称",
+      "default": "woquan",
+      "group": "基础信息"
+    },
+    {
+      "key": "flash_label",
+      "type": "text",
+      "label": "快讯条标签",
+      "default": "快讯",
+      "group": "首页文案"
+    },
+    {
+      "key": "rank_title",
+      "type": "text",
+      "label": "侧栏热榜标题",
+      "default": "热榜",
+      "group": "首页文案"
+    },
+    {
+      "key": "rank_more",
+      "type": "text",
+      "label": "侧栏热榜「更多」",
+      "default": "更多",
+      "group": "首页文案"
+    },
+    {
+      "key": "topic_title",
+      "type": "text",
+      "label": "热门话题标题",
+      "default": "热门话题",
+      "group": "首页文案"
+    },
+    {
+      "key": "author_title",
+      "type": "text",
+      "label": "关注作者标题",
+      "default": "关注作者",
+      "group": "首页文案"
+    },
+    {
+      "key": "channel_all",
+      "type": "text",
+      "label": "频道缺省名称",
+      "desc": "频道名称为空时，分类页频道头与服务端渲染的兜底文字",
+      "default": "全部资讯",
+      "group": "首页文案"
+    },
+    {
+      "key": "channel_recommend",
+      "type": "text",
+      "label": "频道 Tab·推荐",
+      "default": "推荐",
+      "group": "首页文案"
+    },
+    {
+      "key": "channel_hot",
+      "type": "text",
+      "label": "频道 Tab·热点",
+      "default": "热点",
+      "group": "首页文案"
+    },
+    {
+      "key": "tab_home",
+      "type": "text",
+      "label": "底部导航·首页",
+      "default": "首页",
+      "group": "导航底栏"
+    },
+    {
+      "key": "tab_video",
+      "type": "text",
+      "label": "底部导航·视频",
+      "default": "视频",
+      "group": "导航底栏"
+    },
+    {
+      "key": "tab_messages",
+      "type": "text",
+      "label": "底部导航·消息",
+      "default": "消息",
+      "group": "导航底栏"
+    },
+    {
+      "key": "tab_me",
+      "type": "text",
+      "label": "底部导航·我的",
+      "default": "我的",
+      "group": "导航底栏"
+    },
+    {
+      "key": "ranking_title",
+      "type": "text",
+      "label": "热榜页标题",
+      "default": "热榜",
+      "group": "内页文案"
+    },
+    {
+      "key": "ranking_rise",
+      "type": "text",
+      "label": "热榜页飙升榜标题",
+      "default": "24 小时飙升",
+      "group": "内页文案"
+    },
+    {
+      "key": "search_empty",
+      "type": "text",
+      "label": "搜索页空态提示",
+      "default": "输入关键词，搜索全站资讯",
+      "group": "内页文案"
+    },
+    {
+      "key": "post_empty",
+      "type": "text",
+      "label": "作品列表空态提示",
+      "default": "暂无内容",
+      "group": "内页文案"
+    },
+    {
+      "key": "no_more",
+      "type": "text",
+      "label": "信息流到底提示",
+      "default": "没有更多内容了",
+      "group": "内页文案"
+    },
+    {
+      "key": "feed_empty",
+      "type": "text",
+      "label": "频道空态提示",
+      "default": "该频道暂无内容，先看看其他频道吧",
+      "group": "内页文案"
+    },
+    {
+      "key": "hero_slides",
+      "type": "number",
+      "label": "首页轮播条数",
+      "desc": "首屏轮播最多展示的带图动态数",
+      "default": 3,
+      "group": "数字设置"
+    },
+    {
+      "key": "flash_items",
+      "type": "number",
+      "label": "快讯条数",
+      "desc": "快讯条最多拼接的标题数",
+      "default": 6,
+      "group": "数字设置"
+    },
+    {
+      "key": "feed_limit",
+      "type": "number",
+      "label": "首屏信息流条数",
+      "desc": "SSR 首屏与前端首页加载的每页条数",
+      "default": 10,
+      "group": "数字设置"
     },
     {
       "key": "show_hero",
       "type": "switch",
       "label": "头条轮播",
       "desc": "首页顶部轮播头条位",
-      "default": true
+      "default": true,
+      "group": "区块开关"
     },
     {
       "key": "show_flash",
       "type": "switch",
       "label": "快讯条",
       "desc": "首页头条下方的滚动快讯条",
-      "default": true
+      "default": true,
+      "group": "区块开关"
     },
     {
       "key": "show_sidebar",
       "type": "switch",
       "label": "侧边栏（热榜 / 话题 / 作者）",
       "desc": "PC 端右侧热榜、热门话题、关注作者栏",
-      "default": true
+      "default": true,
+      "group": "区块开关"
     },
     {
-      "key": "brand_name",
+      "key": "show_channels",
+      "type": "switch",
+      "label": "顶栏频道 Tab",
+      "desc": "顶栏下方的频道切换条",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_rank_more",
+      "type": "switch",
+      "label": "热榜「更多」入口",
+      "desc": "侧栏热榜标题右侧的完整榜单链接",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_tabbar",
+      "type": "switch",
+      "label": "移动端底部导航",
+      "desc": "移动端底部 Tab 栏",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "footer_text",
       "type": "text",
-      "label": "站点品牌名",
-      "desc": "顶栏与移动端显示的站点名称",
-      "default": "woquan"
+      "label": "页脚版权文字",
+      "default": "Powered by 我圈",
+      "group": "页脚文案"
+    },
+    {
+      "key": "icp_text",
+      "type": "text",
+      "label": "页脚备案文字",
+      "desc": "留空则不显示",
+      "default": "",
+      "group": "页脚文案"
     }
   ]
 }

@@ -22,32 +22,32 @@
 <div class="wrap">
     <!-- ===== 主信息流 ===== -->
     <main>
-        <section class="hero" id="hero">{{SSR_HERO}}</section>
+        <section class="hero" id="hero"{{THEME_OPT_SHOW_HERO_ATTR}}>{{SSR_HERO}}</section>
 
-        <section class="flash" id="flash">
+        <section class="flash" id="flash"{{THEME_OPT_SHOW_FLASH_ATTR}}>
             <span class="flash-label">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
-                快讯
+                {{THEME_OPT_FLASH_LABEL}}
             </span>
             <div class="flash-track"><div class="flash-text" id="flashTrack">{{SSR_FLASH}}</div></div>
         </section>
 
         <section class="feed" id="feed">{{SSR_FEED}}</section>
-        <div class="load-more" id="load-more">上滑加载更多</div>
+        <div class="load-more" id="load-more">{{THEME_OPT_LOAD_MORE}}</div>
     </main>
 
     <!-- ===== 侧边栏 ===== -->
-    <aside class="aside">
+    <aside class="aside"{{THEME_OPT_SHOW_SIDEBAR_ATTR}}>
         <section class="panel">
-            <div class="panel-title">热榜 <a href="{{PAGE_BASE}}/ranking" id="rankMore">更多</a></div>
+            <div class="panel-title">{{THEME_OPT_RANK_TITLE}} <a href="{{PAGE_BASE}}/ranking" id="rankMore"{{THEME_OPT_SHOW_RANK_MORE_ATTR}}>{{THEME_OPT_RANK_MORE}}</a></div>
             <div class="rank-list" id="rankList">{{SSR_SIDE}}</div>
         </section>
         <section class="panel">
-            <div class="panel-title">热门话题</div>
+            <div class="panel-title">{{THEME_OPT_TOPIC_TITLE}}</div>
             <div class="chips" id="topicChips">{{SSR_CHIPS}}</div>
         </section>
         <section class="panel">
-            <div class="panel-title">关注作者</div>
+            <div class="panel-title">{{THEME_OPT_AUTHOR_TITLE}}</div>
             <div id="asideAuthors"></div>
         </section>
     </aside>

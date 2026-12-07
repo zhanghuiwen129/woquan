@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="{{SSR_PENDING_CLASS}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <meta name="keywords" content="{{PAGE_KEYWORDS}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.14">
+    <link rel="stylesheet" href="assets/css/pages/category.css?v=20261129.10">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/';
+        window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+    <style>
+      /* SSR 失败降级时（html 带 zf-home-pending），卡片数据由 JS 异步注入：
+         水合完成前不展示写死占位态。SSR 成功时 class 为空，首屏直接是真实内容，本样式不生效。 */
+      html.zf-home-pending .filter-bar,
+      html.zf-home-pending .grid .card,
+      html.zf-home-pending .pager,
+      html.zf-home-pending .sidebar .side-card {
+        color: transparent !important;
+        background-image: linear-gradient(100deg, transparent 25%, rgba(14,124,107,.055) 45%, transparent 65%);
+        background-size: 220% 100%;
+        animation: zf-home-shimmer 1.5s ease-in-out infinite;
+        transition: color .25s ease;
+      }
+      @keyframes zf-home-shimmer {
+        from { background-position: 180% 0; }
+        to   { background-position: -80% 0; }
+      }
+    </style>
+    <script>
+      setTimeout(function () { document.documentElement.classList.remove('zf-home-pending'); }, 5000);
+    </script>
+</head>
+<body>
+    <h1 class="sr-only">{{SITE_NAME}}</h1>
+<header class="nav">
+    <div class="brand"><div class="brand-mark">知</div><div class="brand-name" id="brandName">{{THEME_OPT_BRAND_NAME}}</div></div>
+    <nav class="nav-links">
+      <a href="{{PAGE_BASE}}/">首页</a><a href="{{PAGE_BASE}}/category" class="active">图文专栏</a><a href="{{PAGE_BASE}}/topic">付费问答</a><a href="{{PAGE_BASE}}/consult">专家咨询</a>
+    </nav>
+    <div class="nav-right">
+      <label class="search-box"><span class="search-ph">{{THEME_OPT_SEARCH_PLACEHOLDER}}</span></label>
+      <a href="javascript:;" class="btn-login" id="loginBtn">登录</a>
+      <button class="btn-primary" id="registerBtn">注册</button>
+      <a href="javascript:;" class="topbar-avatar" id="topbarAvatar" style="display:none" title="个人中心"><img alt=""><span class="tb-avatar-text" aria-hidden="true"></span></a>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div class="breadcrumb">首页 / {{THEME_OPT_CAT_TITLE}}</div>
+    <div class="page-title">{{THEME_OPT_CAT_TITLE}}</div>
+    <div class="page-sub">{{THEME_OPT_CAT_SUB}}</div>
+  </section>
+
+  <section class="filter-bar">
+    <div class="filter-group">
+      <span class="filter-label">分类</span>
+      <div class="chips">{{SSR_CAT_CHIPS}}</div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">标签</span>
+      <div class="chips"><span class="chip">{{THEME_OPT_CAT_CHIP_1}}</span><span class="chip">{{THEME_OPT_CAT_CHIP_2}}</span><span class="chip">{{THEME_OPT_CAT_CHIP_3}}</span></div>
+    </div>
+    <div class="sort-select">排序：最新更新</div>
+  </section>
+
+  <div class="main">
+    <div class="content">
+      <div class="grid">
+        <div class="card"><div class="cover c1">{{SSR_CAT_COVER_0}}</div><div class="body"><div class="title">{{SSR_CAT_TITLE_0}}</div><div class="meta"><span class="avatar-sm" aria-hidden="true">{{SSR_CAT_AVATAR_0}}</span><span>{{SSR_CAT_META_0}}</span></div><div class="footer"><div><span class="price">{{SSR_CAT_PRICE_0}}</span><span class="price-old"></span></div><span class="link">{{SSR_CAT_LINK_0}}</span></div></div></div>
+        <div class="card"><div class="cover c2">{{SSR_CAT_COVER_1}}</div><div class="body"><div class="title">{{SSR_CAT_TITLE_1}}</div><div class="meta"><span class="avatar-sm" aria-hidden="true">{{SSR_CAT_AVATAR_1}}</span><span>{{SSR_CAT_META_1}}</span></div><div class="footer"><div><span class="price">{{SSR_CAT_PRICE_1}}</span><span class="price-old"></span></div><span class="link">{{SSR_CAT_LINK_1}}</span></div></div></div>
+        <div class="card"><div class="cover c3">{{SSR_CAT_COVER_2}}</div><div class="body"><div class="title">{{SSR_CAT_TITLE_2}}</div><div class="meta"><span class="avatar-sm" aria-hidden="true">{{SSR_CAT_AVATAR_2}}</span><span>{{SSR_CAT_META_2}}</span></div><div class="footer"><div><span class="price">{{SSR_CAT_PRICE_2}}</span><span class="price-old"></span></div><span class="link">{{SSR_CAT_LINK_2}}</span></div></div></div>
+        <div class="card"><div class="cover c4">{{SSR_CAT_COVER_3}}</div><div class="body"><div class="title">{{SSR_CAT_TITLE_3}}</div><div class="meta"><span class="avatar-sm" aria-hidden="true">{{SSR_CAT_AVATAR_3}}</span><span>{{SSR_CAT_META_3}}</span></div><div class="footer"><div><span class="price">{{SSR_CAT_PRICE_3}}</span><span class="price-old"></span></div><span class="link">{{SSR_CAT_LINK_3}}</span></div></div></div>
+        <div class="card"><div class="cover c5">{{SSR_CAT_COVER_4}}</div><div class="body"><div class="title">{{SSR_CAT_TITLE_4}}</div><div class="meta"><span class="avatar-sm" aria-hidden="true">{{SSR_CAT_AVATAR_4}}</span><span>{{SSR_CAT_META_4}}</span></div><div class="footer"><div><span class="price">{{SSR_CAT_PRICE_4}}</span><span class="price-old"></span></div><span class="link">{{SSR_CAT_LINK_4}}</span></div></div></div>
+        <div class="card"><div class="cover c6">{{SSR_CAT_COVER_5}}</div><div class="body"><div class="title">{{SSR_CAT_TITLE_5}}</div><div class="meta"><span class="avatar-sm" aria-hidden="true">{{SSR_CAT_AVATAR_5}}</span><span>{{SSR_CAT_META_5}}</span></div><div class="footer"><div><span class="price">{{SSR_CAT_PRICE_5}}</span><span class="price-old"></span></div><span class="link">{{SSR_CAT_LINK_5}}</span></div></div></div>
+      </div>
+      <div class="pager">
+        <div class="page-no active">1</div><div class="page-no">2</div><div class="page-no">3</div><div class="page-no">…</div><div class="page-no">12</div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="side-card"{{THEME_OPT_SHOW_AUTHOR_ATTR}}>
+        <div class="side-title">{{THEME_OPT_TITLE_AUTHOR}}</div>
+        <div class="author-row"><div class="avatar-lg" aria-hidden="true">{{SSR_CAT_AUTHOR_AVATAR_0}}</div><div class="author-info"><div class="author-name">{{SSR_CAT_AUTHOR_NAME_0}}</div><div class="author-desc">{{SSR_CAT_AUTHOR_DESC_0}}</div></div><div class="author-score">{{SSR_CAT_AUTHOR_SCORE_0}}</div></div>
+        <div class="author-row"><div class="avatar-lg" aria-hidden="true">{{SSR_CAT_AUTHOR_AVATAR_1}}</div><div class="author-info"><div class="author-name">{{SSR_CAT_AUTHOR_NAME_1}}</div><div class="author-desc">{{SSR_CAT_AUTHOR_DESC_1}}</div></div><div class="author-score">{{SSR_CAT_AUTHOR_SCORE_1}}</div></div>
+        <div class="author-row"><div class="avatar-lg" aria-hidden="true">{{SSR_CAT_AUTHOR_AVATAR_2}}</div><div class="author-info"><div class="author-name">{{SSR_CAT_AUTHOR_NAME_2}}</div><div class="author-desc">{{SSR_CAT_AUTHOR_DESC_2}}</div></div><div class="author-score">{{SSR_CAT_AUTHOR_SCORE_2}}</div></div>
+      </div>
+      <div class="side-card member-card"{{THEME_OPT_SHOW_MEMBER_ATTR}}>
+        <div class="side-title">{{THEME_OPT_TITLE_MEMBER}}</div>
+        <div class="benefits">
+          <div class="benefit"><span class="dot"></span>{{THEME_OPT_CAT_BENEFIT_1}}</div>
+          <div class="benefit"><span class="dot"></span>{{THEME_OPT_CAT_BENEFIT_2}}</div>
+          <div class="benefit"><span class="dot"></span>{{THEME_OPT_CAT_BENEFIT_3}}</div>
+        </div>
+        <button class="btn-member">{{THEME_OPT_MEMBER_BTN}}</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer-site">
+    <span>{{THEME_OPT_FOOTER_TEXT}}</span>
+    <span>{{THEME_OPT_CAT_TITLE}}列表页</span>
+  </footer>
+    <script type="module" src="assets/js/app.js?v=20261129.14"></script>
+</body>
+</html>
