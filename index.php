@@ -111,8 +111,14 @@ $statsCode = $siteSettings['site_stats_code'] ?? '';
 $executionTime = round((microtime(true) - $hublogStartTime) * 1000, 2);
 
 // 路由解析：404 早退由入口执行，类内不写 exit/header。
-$route = (new \Hublog\Core\FrontRouter($base, $path, $themeDir))->resolve();
+$route = (new \Hublog\Core\FrontRouter($base, $path, $themeDir, $siteSettings))->resolve();
 if ($route['earlyExit'] !== null) {
+    // earlyExit 描述符向后兼容：既有 404（无 location）逐字节保留原逻辑；
+    // 网址自定义 301 携带 location，由入口统一发 Location 头（类内禁止 header/exit）。
+    if (!empty($route['earlyExit']['location'])) {
+        header('Location: ' . $route['earlyExit']['location'], true, (int)$route['earlyExit']['status']);
+        exit;
+    }
     http_response_code($route['earlyExit']['status']);
     exit($route['earlyExit']['body']);
 }

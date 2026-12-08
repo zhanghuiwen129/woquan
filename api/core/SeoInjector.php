@@ -108,8 +108,19 @@ final class SeoInjector
      *
      * @return array{0:string, 1:array<string,int>, 2:string}
      */
-    private function canonicalUrl(string $path, string $base, array $siteSettings): array
-    {
+    private function canonicalUrl(
+        string $path,
+        string $base,
+        array $siteSettings,
+        ?string $overridePath = null
+    ): array {
+        // 网址自定义：动态详情页由 FrontRouter 提供干净路径（UrlRule::postPath() 产物）。
+        // 覆盖值直接作为 $clean，跳过路径推导，但仍必须走 pageUrl() 拼绝对地址。
+        if ($overridePath !== null && $overridePath !== '') {
+            $clean = '/' . ltrim($overridePath, '/');
+            $clean = rtrim($clean, '/') ?: '/';
+            return [$clean, [], \Hublog\Core\PathResolver::pageUrl($clean, $siteSettings, [], $base)];
+        }
         $clean = $path;
         if ($base !== '' && str_starts_with($clean, $base)) {
             $clean = substr($clean, strlen($base));
@@ -138,6 +149,24 @@ final class SeoInjector
             }
         }
         return [$clean, $params, \Hublog\Core\PathResolver::pageUrl($clean, $siteSettings, $params, $base)];
+    }
+
+    /**
+     * 生成注入到公共 head 脚本块的网址自定义规则语句（不含 <script> 标签）。
+     *
+     * JSON_HEX_* 把 < > & ' " 全部转成 \uXXXX，杜绝 </script> 提前闭合；
+     * JSON_UNESCAPED_SLASHES 保持模板可读（/p/{id}.html）。
+     */
+    private function buildUrlRuleScript(array $siteSettings): string
+    {
+        $json = json_encode(
+            UrlRule::frontendPayload($siteSettings),
+            JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+        if (!is_string($json)) {
+            $json = '{}';
+        }
+        return 'window.HUBLOG_URL_RULES=' . $json . ';';
     }
 
     /**
@@ -288,7 +317,8 @@ final class SeoInjector
         $headInjector->add(
             "<script>window.HUBLOG_BASE_URL='" . htmlspecialchars($baseJs, ENT_QUOTES, 'UTF-8') . "';"
             . "window.HUBLOG_URL_REWRITE=" . ($urlRewrite ? 'true' : 'false') . ";"
-            . "window.HUBLOG_PAGE_BASE='" . htmlspecialchars($pageBase, ENT_QUOTES, 'UTF-8') . "';</script>"
+            . "window.HUBLOG_PAGE_BASE='" . htmlspecialchars($pageBase, ENT_QUOTES, 'UTF-8') . "';"
+            . $this->buildUrlRuleScript($siteSettings) . "</script>"
         );
         // 主题局部模板（<!-- @include partials/xxx.html -->）服务端展开。
         // 主题原本靠前端 includes.js 拉取展开 —— 但那样爬虫看到的首屏 HTML 里没有顶栏 / 频道栏 /
@@ -358,7 +388,12 @@ final class SeoInjector
         // canonical / og:url 必须是绝对地址：相对地址会被搜索引擎忽略，分享出去的链接也无法定位。
         // 【2026-12-07 修订】统一走 canonicalUrl() → PathResolver::pageUrl()，与 sitemap loc 同源。
         $siteOrigin = \Hublog\Core\PathResolver::origin($siteSettings);
-        [$canonicalPath, , $currentUrlRaw] = $this->canonicalUrl($path, $base, $siteSettings);
+        [$canonicalPath, , $currentUrlRaw] = $this->canonicalUrl(
+            $path,
+            $base,
+            $siteSettings,
+            $route['canonicalPath'] ?? null
+        );
         $currentUrl = htmlspecialchars($currentUrlRaw, ENT_QUOTES, 'UTF-8');
         // 分享封面：文章页取首图，其余页面用站点 logo
         $postImages = [];

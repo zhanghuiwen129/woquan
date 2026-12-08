@@ -30,6 +30,7 @@ use Hublog\Core\MediaHelper;
 use Hublog\Core\Theme;
 use Hublog\Core\ModuleCatalog;
 use Hublog\Core\FeatureFlags;
+use Hublog\Core\UrlRule;
 
 class AdminSettingsController extends AdminController
 {
@@ -96,6 +97,8 @@ class AdminSettingsController extends AdminController
         // seo_robots_txt 由 /robots.txt 读取，此前漏在白名单外导致框架读得到、后台改不了。
         // 内容是纯文本，Security::purify 只做清理与 trim，不会吃掉换行。
         $allowed = ['site_name', 'site_url', 'site_desc', 'site_icp', 'site_keywords', 'site_description', 'site_stats_code', 'seo_robots_txt', 'homepage_cover', 'active_theme', 'allow_register', 'allow_post', 'allow_like', 'allow_comment', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'allow_circle', 'mention_max_count', 'upload_max_images', 'upload_max_videos', 'upload_max_size', 'upload_max_video_size', 'upload_compress', 'upload_max_width', 'upload_max_attachments', 'upload_max_attachment_size', 'upload_attachment_exts', 'upload_max_avatar_size', 'post_max_length', 'post_collapse_length', 'post_title_preview_length', 'category_required', 'title_required', 'url_rewrite', 'rate_limit_requests', 'rate_limit_window', 'forbidden_nicknames', 'allowed_email_domains', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled',
+            // 网址自定义：总开关 + 三类模板（category/user 为 P1 灰显位，引擎已支持）
+            'url_rule_enabled', 'url_rule_post', 'url_rule_category', 'url_rule_user',
             // V43：图片水印
             'watermark_enabled', 'watermark_type', 'watermark_text', 'watermark_font_size', 'watermark_color',
             'watermark_opacity', 'watermark_position', 'watermark_margin', 'watermark_rotate', 'watermark_shadow',
@@ -158,11 +161,17 @@ class AdminSettingsController extends AdminController
                 'link', 'attachment', 'topic', 'draft', 'schedule', 'category',
             ],
         ];
-        $boolKeys = ['allow_register', 'allow_post', 'allow_like', 'allow_comment', 'upload_compress', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'category_required', 'title_required', 'url_rewrite', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled', 'ai_comment_enabled', 'ai_audit_enabled', 'upload_oss_ssl', 'upload_cos_ssl', 'upload_qiniu_ssl', 'mail_enabled', 'password_require_upper', 'password_require_lower', 'password_require_digit', 'password_require_special', 'allow_language_switch', 'watermark_enabled', 'watermark_apply_avatar', 'watermark_shadow', 'realname_enabled', 'ai_auto_install'];
+        $boolKeys = ['allow_register', 'allow_post', 'allow_like', 'allow_comment', 'upload_compress', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'category_required', 'title_required', 'url_rewrite', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled', 'ai_comment_enabled', 'ai_audit_enabled', 'upload_oss_ssl', 'upload_cos_ssl', 'upload_qiniu_ssl', 'mail_enabled', 'password_require_upper', 'password_require_lower', 'password_require_digit', 'password_require_special', 'allow_language_switch', 'watermark_enabled', 'watermark_apply_avatar', 'watermark_shadow', 'realname_enabled', 'ai_auto_install', 'url_rule_enabled'];
         // 圈子功能总开关：App 发布页据此隐藏「发布到圈子」入口
         $boolKeys[] = 'allow_circle';
         // V96：过期订阅自动清退（关掉后只置 status=0，不删成员位）
         $boolKeys[] = 'circle_sub_auto_cleanup';
+
+        // 网址自定义：服务端 R1–R12 权威校验。先校验全部再落库，避免半截写入；
+        // 校验通过后把 normalized 写回 $data（不清空模板键，支撑 REVERTING 态）。
+        // 必须早于站点模式专用分支：后者会直接写库，若校验靠后会造成"模式已写入、URL 返回 422"。
+        $urlRuleError = $this->validateUrlRules($data);
+        if ($urlRuleError instanceof Response) return $urlRuleError;
 
         // 站点模式三键必须走专用分支：下面的 purify 循环会 (string) 强转，
         // 数组 / JSON 塞进去会触发 Array to string conversion 并污染 settings 表。
@@ -232,6 +241,60 @@ class AdminSettingsController extends AdminController
         \Hublog\Core\AiService::clearConfigCache();
         Watermark::clearConfig();
         return Response::success(null, '保存成功');
+    }
+
+    /**
+     * 网址自定义模板的服务端校验（R1–R12）。
+     *
+     * 跨类型检查需要「已存值 + 本次提交值」的合并视图，因此这里读一次 settings 表；
+     * 校验失败直接返回 422 且不写任何键，成功则把净化后的 normalized 回填到 $data。
+     *
+     * @param array $data 请求体（按引用改写模板键）
+     * @return Response|null 非 null 表示校验失败
+     */
+    private function validateUrlRules(array &$data): ?Response
+    {
+        $keys = [];
+        foreach (UrlRule::TYPES as $spec) {
+            $keys[$spec['key']] = true;
+        }
+        $submitted = false;
+        foreach ($keys as $key => $_) {
+            if (array_key_exists($key, $data)) {
+                $submitted = true;
+                break;
+            }
+        }
+        if (!$submitted) {
+            return null;
+        }
+
+        $merged = [];
+        try {
+            foreach (SettingsRepository::fetchKeyValueRows() as $row) {
+                $merged[(string)$row['key']] = (string)$row['value'];
+            }
+        } catch (\Throwable $e) {
+            $merged = [];
+        }
+        foreach ($data as $key => $value) {
+            if (isset($keys[$key]) && is_scalar($value)) {
+                $merged[(string)$key] = (string)$value;
+            }
+        }
+
+        foreach (UrlRule::TYPES as $type => $spec) {
+            $key = $spec['key'];
+            if (!array_key_exists($key, $data)) {
+                continue;
+            }
+            $result = UrlRule::validate($type, (string)$data[$key], $merged);
+            if (!$result['valid']) {
+                return Response::error($result['reason'], 422);
+            }
+            $data[$key] = $result['normalized'];
+        }
+        return null;
     }
 
     /**

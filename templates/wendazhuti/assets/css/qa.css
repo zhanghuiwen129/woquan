@@ -1,0 +1,250 @@
+/*!
+ * wendazhuti 问答主题视觉层 v1
+ * 作用域：body.qa-theme（仅本主题页面启用）
+ * 原则：只改视觉，不改 DOM id/class，不碰数据链路。
+ * 数据全部来自站点真实接口，本文件不含任何示例内容。
+ */
+
+body.qa-theme {
+  --qa-primary: #3556F6;
+  --qa-primary-d: #2743D6;
+  --qa-primary-soft: #EEF2FF;
+  --qa-orange: #F76B1C;
+  --qa-orange-soft: #FFF3E8;
+  --qa-green: #12A150;
+  --qa-green-soft: #E9F8F0;
+  --qa-red: #E5484D;
+  --qa-t1: #1B1E28;
+  --qa-t2: #4B5163;
+  --qa-t3: #8B91A3;
+  --qa-line: #E9ECF3;
+  --qa-bg: #F4F6FB;
+  --qa-card: #FFFFFF;
+  --qa-r: 14px;
+  --qa-fs: 15px;
+  background: var(--qa-bg);
+  color: var(--qa-t1);
+}
+body.qa-theme.elder {
+  --qa-primary: #2440D8;
+  --qa-t1: #10131C;
+  --qa-t2: #333A4D;
+  --qa-t3: #565C6E;
+  --qa-fs: 17px;
+}
+
+/* ============ 顶部问答导航 ============ */
+body.qa-theme .qa-topbar {
+  position: sticky; top: 0; z-index: 70;
+  display: flex; align-items: center; gap: 18px;
+  height: 62px; padding: 0 26px;
+  background: #fff; border-bottom: 1px solid var(--qa-line);
+}
+body.qa-theme .qa-topbar .qa-logo {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 19px; font-weight: 900; white-space: nowrap; cursor: pointer;
+}
+body.qa-theme .qa-logo .qa-dot {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, #5B7BFF, var(--qa-primary));
+  display: grid; place-items: center; color: #fff; font-size: 15px;
+}
+body.qa-theme .qa-logo small { font-size: 11px; font-weight: 500; color: var(--qa-t3); display: block; line-height: 1.1; }
+body.qa-theme .qa-nav-links { display: flex; gap: 2px; height: 100%; align-items: center; }
+body.qa-theme .qa-nav-link {
+  position: relative; padding: 0 14px; height: 62px;
+  display: flex; align-items: center; font-size: 15px;
+  color: var(--qa-t2); font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+body.qa-theme .qa-nav-link:hover, body.qa-theme .qa-nav-link.active { color: var(--qa-primary); }
+body.qa-theme .qa-nav-link.active { font-weight: 700; }
+body.qa-theme .qa-nav-link.active::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 0;
+  height: 3px; border-radius: 3px 3px 0 0; background: var(--qa-primary);
+}
+body.qa-theme .qa-search {
+  display: flex; align-items: center; gap: 8px;
+  background: #F2F4FA; border: 1px solid transparent; border-radius: 20px;
+  padding: 0 14px; height: 38px; width: 260px;
+}
+body.qa-theme .qa-search:focus-within { background: #fff; border-color: var(--qa-primary); box-shadow: 0 0 0 3px rgba(53,86,246,.12); }
+body.qa-theme .qa-search input { border: none; background: none; outline: none; flex: 1; font-size: 13.5px; min-width: 0; }
+body.qa-theme .qa-top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+body.qa-theme .qa-ask-btn {
+  height: 38px; padding: 0 18px; border-radius: 10px;
+  background: var(--qa-primary); color: #fff; font-weight: 700; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(53,86,246,.25);
+}
+body.qa-theme .qa-ask-btn:hover { background: var(--qa-primary-d); }
+body.qa-theme .qa-elder-btn {
+  height: 36px; padding: 0 12px; border-radius: 9px; font-size: 13px;
+  border: 1px solid var(--qa-line); background: #fff; color: var(--qa-t2); cursor: pointer;
+}
+body.qa-theme .qa-elder-btn.on { border-color: var(--qa-orange); color: var(--qa-orange); background: var(--qa-orange-soft); }
+
+/* ============ Hero 搜索区 ============ */
+
+/* ============ 问题流 Tab ============ */
+body.qa-theme .qa-feed-tabs {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 4px 4px 12px; border-bottom: 1px solid var(--qa-line2, #F0F2F8);
+}
+body.qa-theme .qa-ftab {
+  padding: 8px 17px; border-radius: 9px; font-size: 14.5px; font-weight: 600;
+  color: var(--qa-t2); cursor: pointer; transition: .15s;
+}
+body.qa-theme .qa-ftab:hover { background: var(--qa-primary-soft); color: var(--qa-primary); }
+body.qa-theme .qa-ftab.active { background: var(--qa-primary); color: #fff; font-weight: 700; }
+
+/* ============ 问题卡片（覆盖 moment-item） ============ */
+body.qa-theme #moments-list .moment-item {
+  display: grid; grid-template-columns: 58px 1fr; gap: 16px;
+  padding: 18px 12px; border-bottom: 1px solid var(--qa-line2, #F0F2F8);
+  border-radius: 0; background: #fff; margin: 0;
+}
+body.qa-theme #moments-list .moment-item:last-child { border-bottom: none; }
+body.qa-theme #moments-list .moment-item:hover { background: #FAFBFF; }
+body.qa-theme #moments-list .moment-avatar { grid-column: 1; grid-row: 1; width: 40px; height: 40px; }
+body.qa-theme #moments-list .moment-content { grid-column: 2; grid-row: 1; }
+
+/* 问题状态徽章（基于 tp-block 真实数据） */
+body.qa-theme .tp-block.tp-question {
+  border: none; padding: 0; background: transparent; margin: 0;
+}
+body.qa-theme .tp-question .tp-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+body.qa-theme .tp-question .tp-tag {
+  display: inline-flex; align-items: center; font-size: 12px; font-weight: 700;
+  color: var(--qa-primary); background: var(--qa-primary-soft); padding: 2px 9px; border-radius: 6px;
+}
+body.qa-theme .tp-question .tp-state {
+  display: inline-flex; font-size: 11.5px; font-weight: 700;
+  color: var(--qa-orange); background: var(--qa-orange-soft); padding: 2px 8px; border-radius: 6px;
+}
+body.qa-theme .tp-question .tp-state.tp-state-done { color: var(--qa-green); background: var(--qa-green-soft); }
+body.qa-theme .tp-question .tp-q { font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--qa-t1); }
+body.qa-theme .tp-question .tp-answer { margin-top: 8px; font-size: 13.8px; color: var(--qa-t2); line-height: 1.65; }
+body.qa-theme .tp-question .tp-answer-label { color: var(--qa-green); font-weight: 700; margin-right: 6px; }
+body.qa-theme .tp-question .tp-pending { margin-top: 8px; font-size: 13px; color: var(--qa-t3); }
+body.qa-theme .tp-more { font-size: 13px; color: var(--qa-primary); margin-top: 8px; display: inline-block; }
+
+/* 问题正文摘要 */
+body.qa-theme #moments-list .moment-text {
+  font-size: 13.8px; color: var(--qa-t2); line-height: 1.65;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* 作者与统计行 */
+body.qa-theme #moments-list .moment-author { font-size: 13px; color: var(--qa-t2); }
+body.qa-theme #moments-list .moment-time-inline { color: var(--qa-t3); }
+body.qa-theme #moments-list .moment-actions { margin-top: 10px; }
+body.qa-theme #moments-list .moment-action-btn { font-size: 12.8px; }
+
+/* ============ 侧栏 ============ */
+body.qa-theme .qa-side-card { background: #fff; border-radius: var(--qa-r); box-shadow: 0 1px 2px rgba(20,24,40,.04),0 8px 24px rgba(20,24,40,.06); padding: 16px 17px; margin-bottom: 16px; }
+body.qa-theme .qa-side-title { font-size: 15.5px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+body.qa-theme .qa-side-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--qa-line2, #F0F2F8); font-size: 13.3px; }
+body.qa-theme .qa-side-item:last-child { border-bottom: none; }
+body.qa-theme .qa-side-item .qa-num { width: 21px; height: 21px; border-radius: 6px; background: #EEF1F8; color: var(--qa-t3); font-size: 12px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+body.qa-theme .qa-side-item:nth-child(1) .qa-num { background: var(--qa-orange); color: #fff; }
+body.qa-theme .qa-empty { text-align: center; color: var(--qa-t3); font-size: 13px; padding: 22px 10px; line-height: 1.7; }
+
+/* ============ 详情页采纳答案 ============ */
+body.qa-theme[data-page="post-detail"] .tp-block.tp-question { background: #fff; border-radius: var(--qa-r); padding: 20px 24px; box-shadow: 0 1px 2px rgba(20,24,40,.04),0 8px 24px rgba(20,24,40,.06); }
+body.qa-theme[data-page="post-detail"] .tp-question .tp-q { font-size: 22px; }
+body.qa-theme[data-page="post-detail"] .tp-question .tp-form textarea { width: 100%; border: 1px solid var(--qa-line); border-radius: 11px; padding: 12px; font-size: 14px; outline: none; }
+body.qa-theme[data-page="post-detail"] .tp-question .tp-form textarea:focus { border-color: var(--qa-primary); }
+
+/* ============ 适老化：触控与字号 ============ */
+body.qa-theme.elder .qa-ftab,
+body.qa-theme.elder .qa-nav-link,
+body.qa-theme.elder .moment-action-btn { min-height: 48px; font-size: 16px; }
+body.qa-theme.elder .tp-question .tp-q { font-size: 19px; }
+body.qa-theme.elder #moments-list .moment-text { font-size: 16px; -webkit-line-clamp: 3; }
+
+/* ============ 移动端 ============ */
+@media (max-width: 900px) {
+  body.qa-theme .qa-topbar { padding: 0 14px; gap: 10px; height: 56px; }
+  body.qa-theme .qa-nav-links { display: none; }
+  body.qa-theme .qa-search { width: auto; flex: 1; }
+  body.qa-theme #moments-list .moment-item { padding: 16px 12px; gap: 12px; }
+}
+
+/* ============ 问答主题：隐藏朋友圈发布框（提问走 /ask 真实页面） ============ */
+body.qa-theme .publish-composer,
+body.qa-theme #publish-modal { display: none !important; }
+
+/* 主色覆盖：问答主题固定蓝（不受旧主题遗留皮肤变量影响） */
+body.qa-theme { --primary: #3556F6 !important; --primary-dark: #2743D6 !important; }
+body.qa-theme .btn-primary,
+body.qa-theme .nav-link.active,
+body.qa-theme .qa-nav-link.active { background-color: #3556F6 !important; color: #fff !important; }
+
+
+/* ============ 详情页：真实回答列表与采纳 ============ */
+body.qa-theme .qa-answer-list { margin-top: 14px; border-top: 1px solid var(--qa-line); }
+body.qa-theme .qa-answer-item {
+    padding: 13px 0 12px;
+    border-bottom: 1px solid var(--qa-line);
+}
+body.qa-theme .qa-answer-item.is-accepted {
+    background: var(--qa-green-soft);
+    border-left: 3px solid var(--qa-green);
+    padding-left: 12px;
+    border-radius: 0 8px 8px 0;
+}
+body.qa-theme .qa-answer-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;
+}
+body.qa-theme .qa-answer-who { font-size: 13px; font-weight: 700; color: var(--qa-t1); }
+body.qa-theme .qa-answer-badge {
+    font-size: 11.5px; font-weight: 700; color: var(--qa-green);
+    background: #fff; border: 1px solid var(--qa-green); border-radius: 999px; padding: 1px 8px;
+}
+body.qa-theme .qa-accept-btn {
+    margin-left: auto; font-size: 12px; font-weight: 700; cursor: pointer;
+    color: var(--qa-primary); background: #fff; border: 1px solid var(--qa-primary);
+    border-radius: 999px; padding: 3px 11px;
+}
+body.qa-theme .qa-accept-btn:hover { background: var(--qa-primary); color: #fff; }
+body.qa-theme .qa-answer-body { font-size: 14px; line-height: 1.75; color: var(--qa-t1); white-space: pre-wrap; }
+body.qa-theme .qa-answer-time { font-size: 11.5px; color: var(--qa-t3); margin-top: 6px; }
+body.qa-theme .tp-form .qa-form-foot {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 12px;
+}
+body.qa-theme .tp-form .qa-form-foot span { font-size: 12px; color: var(--qa-t3); }
+
+
+/* ============ 移动端修复：问答顶栏不被挤出 + 首页去掉重复社交封面 ============ */
+@media (max-width: 900px) {
+  /* 首页已有 qa-topbar，隐藏 moments 遗留的渐变封面 header */
+  body.qa-theme .home-page .profile-header { display: none !important; }
+
+  /* 顶栏：logo 精简、老年模式只留图标文字不换行、提问按钮固定可见 */
+  body.qa-theme .qa-topbar { padding: 0 10px; gap: 8px; height: 54px; }
+  body.qa-theme .qa-topbar .qa-logo { flex-shrink: 0; }
+  body.qa-theme .qa-topbar .qa-logo > span:not(.qa-dot):not(small) { font-size: 15px; }
+  body.qa-theme .qa-topbar .qa-logo small { display: none; }
+  /* 移动端 Hero 已有搜索框，顶栏搜索框隐藏，把空间留给提问按钮 */
+  body.qa-theme .qa-topbar .qa-search { display: none; }
+  body.qa-theme .qa-elder-btn {
+    flex-shrink: 0; width: 34px; padding: 0; overflow: hidden;
+    font-size: 0; white-space: nowrap;
+  }
+  body.qa-theme .qa-elder-btn::before { content: '老'; font-size: 14px; }
+  body.qa-theme .qa-elder-btn.on::before { content: '标'; }
+  body.qa-theme .qa-ask-btn {
+    flex-shrink: 0; height: 34px; padding: 0 10px; font-size: 12.5px; white-space: nowrap;
+  }
+
+  /* Hero 搜索按钮不被截断 */
+
+  /* 筛选 Tab 横向可滚动，避免最后一个被裁切 */
+  body.qa-theme .qa-feed-tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+  body.qa-theme .qa-ftab { flex-shrink: 0; }
+
+  /* 详情页回答卡片在窄屏下留白收敛 */
+  body.qa-theme[data-page="post-detail"] .tp-block.tp-question { padding: 15px; }
+  body.qa-theme[data-page="post-detail"] .tp-question .tp-q { font-size: 18px; }
+  body.qa-theme .qa-accept-btn { margin-left: 0; }
+}

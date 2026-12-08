@@ -30,6 +30,22 @@ if (!class_exists(SsrRenderer::class, false)) {
     {
         private const VERSION = '20261206.16';
 
+        /** 分类 icon 字段存的是 slug，映射为统一线性图标（24x24 stroke） */
+        private const CAT_ICON_PATHS = [
+            'chat'     => '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+            'code'     => '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+            'image'    => '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+            'video'    => '<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+            'search'   => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+            'tool'     => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+            'bot'      => '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 8V5"/><circle cx="12" cy="3" r="1.2"/><path d="M8 13h.01M16 13h.01"/>',
+            'cube'     => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+            'audio'    => '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+            'news'     => '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9h4"/><path d="M10 6h8M10 10h8M10 14h4"/>',
+            'sparkles' => '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/>',
+            'folder'   => '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.7A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
+        ];
+
         private string $pageBase = '';
         private string $origin = '';
         private array $opts = [];
@@ -812,17 +828,39 @@ if (!class_exists(SsrRenderer::class, false)) {
                 return '';
             }
             $html = '';
+            $usedIcons = [];
             foreach ($rows as $c) {
                 $name = htmlspecialchars((string)$c['name'], ENT_QUOTES, 'UTF-8');
                 $icon = trim((string)($c['icon'] ?? ''));
-                $glyph = htmlspecialchars($icon !== '' ? $icon : '📁', ENT_QUOTES, 'UTF-8');
+                $key = strtolower($icon);
+                $known = isset(self::CAT_ICON_PATHS[$key]);
+                if ($known) {
+                    // 多个分类共用同一 icon 时，换一个尚未使用的图标，避免视觉重复
+                    if (isset($usedIcons[$key])) {
+                        // 备用池独立于常规图标，避免「第二个 tool 抢走 bot」导致新的重复
+                        foreach (['sparkles', 'folder'] as $alt) {
+                            if (!isset($usedIcons[$alt])) { $key = $alt; break; }
+                        }
+                    }
+                    $usedIcons[$key] = true;
+                }
                 // 图标/名称/数量各包一层，供侧栏收起态只留图标（不影响胶囊样式）
-                $label = '<span class="nav-cat__ico">' . $glyph . '</span>'
+                $label = '<span class="nav-cat__ico' . ($known ? ' nav-cat__ico--' . $key : '') . '">'
+                    . ($known ? self::catIconSvg($key)
+                        : htmlspecialchars($icon !== '' ? $icon : '📁', ENT_QUOTES, 'UTF-8')) . '</span>'
                     . '<span class="nav-cat__name">' . $name . '</span>';
                 $html .= '<a class="nav-cat" href="' . $this->pageBase . '/sites?category_id=' . (int)$c['id'] . '">'
                     . $label . ' <span class="nav-cat__cnt">' . (int)$c['cnt'] . '</span></a>';
             }
             return $html;
+        }
+
+        /** 按映射键输出线性 SVG 图标 */
+        private function catIconSvg(string $key): string
+        {
+            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+                . 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                . self::CAT_ICON_PATHS[$key] . '</svg>';
         }
 
         private function tabs(array $query, string $path): string

@@ -1,0 +1,136 @@
+<?php
+/**
+ * 导航主题 · 双语前台钩子（通用扩展点的消费者）
+ *
+ * 注册三个前台 filter：
+ *   - front_path_alias：/en/xxx -> /xxx，标记 lang=en
+ *   - front_html      ：最终 HTML 直出英文（TDK / hreflang / 正文 / 可配文案）
+ *   - sitemap_urls    ：追加 /en/ 英文版 URL
+ *
+ * 核心层只提供扩展点，本文件不含任何核心修改。禁用本插件后双语功能整体失效，
+ * 站点回到纯中文，符合插件化预期。
+ */
+
+declare(strict_types=1);
+
+namespace Hublog\Plugin\daohangzhuti;
+
+use Hublog\Core\Hook;
+
+final class I18nHooks
+{
+    /** 在 Plugin::init() 里调用，注册全部前台钩子。 */
+    public static function register(): void
+    {
+        Hook::addFilter('front_path_alias', [self::class, 'onPathAlias'], 10);
+        Hook::addFilter('front_html', [self::class, 'onFrontHtml'], 10);
+        Hook::addFilter('sitemap_urls', [self::class, 'onSitemapUrls'], 10);
+    }
+
+    /**
+     * 路径别名：把 /en/ 前缀剥离为内部中文路径。
+     *
+     * @param array{path:string,lang:string,prefix:string} $ctx
+     * @param string $base 子目录部署前缀
+     * @param array<string,mixed> $settings
+     * @return array{path:string,lang:string,prefix:string}
+     */
+    public static function onPathAlias(array $ctx, string $base, array $settings): array
+    {
+        $path = (string)($ctx['path'] ?? '');
+        $enPrefix = $base === '' ? '/en' : $base . '/en';
+        if ($path === $enPrefix || str_starts_with($path, $enPrefix . '/')) {
+            $enTail = substr($path, strlen($enPrefix));
+            $ctx['path'] = $base . ($enTail === '' ? '/' : $enTail);
+            $ctx['lang'] = 'en';
+            $ctx['prefix'] = $enPrefix;
+        }
+        return $ctx;
+    }
+
+    /**
+     * 最终 HTML 后处理：仅英文路径翻译，中文路径原样返回。
+     *
+     * @param string $html
+     * @param array{theme:string,themeDir:string,path:string,base:string,lang:string,settings:array,themeOpts:array} $context
+     */
+    public static function onFrontHtml(string $html, array $context): string
+    {
+        if (($context['lang'] ?? 'zh') !== 'en' || $html === '') {
+            return $html;
+        }
+        $themeDir = (string)($context['themeDir'] ?? '');
+        if ($themeDir === '') {
+            return $html;
+        }
+        $base = (string)($context['base'] ?? '');
+        $zhPath = (string)($context['path'] ?? '/');
+        $enPath = $base . '/en' . ($zhPath === '/' || $zhPath === $base . '/' ? '/' : $zhPath);
+
+        return (new I18nServer($themeDir))->render(
+            $html,
+            $enPath,
+            $zhPath,
+            $base,
+            is_array($context['themeOpts'] ?? null) ? $context['themeOpts'] : []
+        );
+    }
+
+    /**
+     * sitemap 追加英文版 URL：对每条中文 loc 插入 /en，规则与 I18nServer::toEnUrl 一致。
+     *
+     * @param array<int,array{loc:string,lastmod?:string,changefreq:string,priority:string}> $urls
+     * @param array<string,mixed> $settings
+     * @return array<int,array{loc:string,lastmod?:string,changefreq:string,priority:string}>
+     */
+    public static function onSitemapUrls(array $urls, array $settings, string $base): array
+    {
+        $extra = [];
+        foreach ($urls as $url) {
+            $loc = (string)($url['loc'] ?? '');
+            $en = self::toEnUrl($loc, $base);
+            if ($en === '' || $en === $loc) {
+                continue;
+            }
+            $url['loc'] = $en;
+            $url['priority'] = (string)max(0.1, (float)($url['priority'] ?? 0.5) - 0.1);
+            $extra[] = $url;
+        }
+        return array_merge($urls, $extra);
+    }
+
+    /**
+     * 由中文规范 URL 推导英文版 URL（伪静态 / PATH_INFO / 子目录部署均兼容）。
+     */
+    private static function toEnUrl(string $zhUrl, string $base): string
+    {
+        if (!preg_match('#^(https?://[^/]+)(.*)$#', $zhUrl, $m)) {
+            return '';
+        }
+        $origin = $m[1];
+        $rest = $m[2];
+        $query = '';
+        $q = strpos($rest, '?');
+        if ($q !== false) {
+            $query = substr($rest, $q);
+            $rest = substr($rest, 0, $q);
+        }
+        $baseTrim = rtrim($base, '/');
+        if ($baseTrim !== '' && str_starts_with($rest, $baseTrim)) {
+            $rest = substr($rest, strlen($baseTrim));
+        } else {
+            $baseTrim = '';
+        }
+        $phpPrefix = '';
+        if (str_starts_with($rest, '/index.php')) {
+            $phpPrefix = '/index.php';
+            $rest = substr($rest, strlen('/index.php'));
+        }
+        $rest = '/' . ltrim($rest, '/');
+        // 已是英文版则不重复加前缀
+        if (str_starts_with($rest, '/en/') || $rest === '/en') {
+            return '';
+        }
+        return $origin . $baseTrim . $phpPrefix . '/en' . ($rest === '/' ? '/' : $rest) . $query;
+    }
+}

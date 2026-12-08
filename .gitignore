@@ -145,6 +145,9 @@ README.md.bak-20261005
 # 安装方式：php scripts/install-phpstan.php
 /tools/
 
+# ── 审计截图 / 预览草稿（非项目源码，不入库）────────────────
+/deliverables/
+
 # ── 本地临时扫描产物 / 编辑器缓存（不入库）──────────────────
 /.tmp_backup/
 /.tmp_p3_scan*.php

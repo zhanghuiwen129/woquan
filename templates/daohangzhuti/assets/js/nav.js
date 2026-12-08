@@ -310,7 +310,7 @@ async function initNavAdmin() {
         document.getElementById('nav-category-rows').innerHTML = categories.map((row) => `
             <tr>
                 <td>${Number(row.id)}</td>
-                <td><span class="nav-admin-icon">${navEsc(row.icon || '📁')}</span>${navEsc(row.name)}</td>
+                <td><span class="nav-admin-icon">${navEsc(row.icon || '📁')}</span>${navEsc(row.name)}${row.name_en ? `<small>${navEsc(row.name_en)}</small>` : ''}</td>
                 <td>${Number(row.site_count || 0)}</td>
                 <td>${Number(row.sort_order || 0)}</td>
                 <td><span class="nav-status ${Number(row.status) === 1 ? 'active' : 'pending'}">${Number(row.status) === 1 ? '启用' : '停用'}</span></td>
@@ -488,7 +488,7 @@ async function initNavAdmin() {
                 const row = categories.find((item) => Number(item.id) === Number(edit.dataset.editCategory));
                 if (!row) return;
                 categoryForm.reset();
-                ['id', 'name', 'description', 'icon', 'sort_order', 'status'].forEach((key) => {
+                ['id', 'name', 'name_en', 'description', 'icon', 'sort_order', 'status'].forEach((key) => {
                     categoryForm.elements[key].value = String(row[key] ?? '');
                 });
                 document.getElementById('nav-category-modal-title').textContent = `编辑分类 #${row.id}`;

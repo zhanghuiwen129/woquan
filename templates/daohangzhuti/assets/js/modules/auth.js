@@ -460,8 +460,13 @@ export function updateAuthUI(app) {
         if (loginBtn) loginBtn.style.display = 'none';
         if (bottomNav) bottomNav.style.display = '';
         // 登录后底部导航常驻（fixed），标记 body 让 CSS 给文档底部预留等高空间，
-        // 否则列表最后一屏内容被导航遮挡且无法滚动出来（个人主页等无页脚页面）
-        document.body.classList.add('has-bottom-nav');
+        // 否则列表最后一屏内容被导航遮挡且无法滚动出来。
+        // 仅在页面确实有底部导航节点时加类——个人主页等已移除底导的页面不该留空白。
+        if (bottomNav) {
+            document.body.classList.add('has-bottom-nav');
+        } else {
+            document.body.classList.remove('has-bottom-nav');
+        }
         if (siteFooter) siteFooter.style.display = 'none';
 
         // 首页顶部封面：用户封面优先，其次后台设置的首页封面

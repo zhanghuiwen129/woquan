@@ -50,7 +50,14 @@ class Sitemap
             foreach ($posts as $post) {
                 $lastmod = !empty($post['updated_at']) ? $post['updated_at'] : $post['created_at'];
                 $urls[] = [
-                    'loc' => $root . '/p/' . (int)$post['id'],
+                    // 网址自定义：动态详情 loc 与 canonical / og:url 同源——
+                    // UrlRule::postPath() 只产干净路径，/index.php 前缀由 pageUrl() 统一决定
+                    'loc' => PathResolver::pageUrl(
+                        UrlRule::postPath((int)$post['id'], $settings),
+                        $settings,
+                        [],
+                        $base
+                    ),
                     'lastmod' => date('Y-m-d', strtotime((string)$lastmod)),
                     'changefreq' => 'daily',
                     'priority' => '0.8',
@@ -68,6 +75,7 @@ class Sitemap
                  LIMIT " . self::MAX_USERS
             );
             foreach ($users as $user) {
+                // P1：用户主页模板 /u/{username} 纳入后，loc 改走 UrlRule::render('user', ...) + pageUrl()
                 $urls[] = [
                     'loc' => $root . '/u/' . urlencode((string)$user['username']),
                     'changefreq' => 'weekly',
@@ -82,6 +90,7 @@ class Sitemap
         try {
             $categories = Database::fetchAll("SELECT id FROM categories WHERE status = 1");
             foreach ($categories as $cat) {
+                // P1：分类聚合模板 /c/{id} 纳入后，loc 改走 UrlRule::render('category', ...) + pageUrl()
                 $urls[] = [
                     'loc' => $root . '/c/' . (int)$cat['id'],
                     'changefreq' => 'weekly',

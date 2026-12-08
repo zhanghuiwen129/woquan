@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>问题分类 - {{SITE_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.15">
+    <link rel="stylesheet" href="assets/css/qa.css?v=20261208.4">
+    <link rel="stylesheet" href="assets/css/qa-proto.css?v=20261211.1">
+    <script>
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/'; window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body class="qa-theme qa-shell" data-page="categories">
+<div class="app-container">
+    <div class="pc-layout">
+        <main class="main-content">
+            <div class="navbar"><div class="left"></div><div class="actions"></div></div>
+            <div id="qaDirectory" class="qa-directory"><div class="empty-state">加载中…</div></div>
+        </main>
+    </div>
+</div>
+<script type="module">
+    import { initDirectory } from './assets/js/modules/qa-directory.js?v=20261211.1';
+    import { initQaShell } from './assets/js/modules/qa-shell.js?v=20261208.2';
+    initQaShell();
+    initDirectory();
+</script>
+<script type="module" src="assets/js/app.js?v=20261208.2"></script>
+<script type="module" src="assets/js/modules/qa-topnav.js?v=20261208.2"></script>
+</body>
+</html>

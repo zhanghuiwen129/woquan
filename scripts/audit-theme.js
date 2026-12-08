@@ -28,6 +28,11 @@
  *   正文内媒体占位符 [[media:<type>:<index>]] 的语法（防止各主题自造方言）。
  *   inline_media=true 时还要求存在解析实现与 videos / attachments 提交字段。
  *
+ * 骨架页契约（见 docs/主题开发说明书.md 2.3）：对所有主题一视同仁，校验
+ *   18 骨架页齐全、viewport、<base> 未写死、占位符形态合法、app.js 入口。
+ *   目的是在「整份复制别的主题再改」导致契约被改坏时给出明确报错；只校验
+ *   各主题都能满足的公共红线，业务 id/class 仍由 contract.json 关键契约负责。
+ *
  * 退出码：0 全部通过；1 存在契约缺失或错误。
  */
 'use strict';
@@ -211,6 +216,69 @@ function auditContentContract(dir, meta, htmlFiles, jsFiles) {
     return { errors, warnings };
 }
 
+// ===== 骨架页契约（规范见 docs/主题开发说明书.md 2.3）=====
+// 18 个骨架页名单一处定义，说明书 §2.1 / 独立主题审计 / 骨架页红线共用。
+const SKELETON_PAGES = [
+    'index', 'post', 'user', 'followers', 'following', 'pinned', 'favorites',
+    'go', 'category', 'topic', 'circles', 'circle', 'search', 'chat', 'messages',
+    'reset-password', 'wallet', 'points',
+];
+// 框架占位符形态：{{[A-Z][A-Z0-9_]*}}。SSR_* / POST_* / PAGE_* / THEME_OPT_* 都服从它。
+const PLACEHOLDER = /\{\{[A-Z][A-Z0-9_]*\}\}/;
+
+/**
+ * 骨架页契约自检：拦住「整份复制主题再改」时最常改坏的公共红线。
+ * 只校验所有主题都能满足的项；业务 id/class 由 contract.json 关键契约负责，
+ * post.html 的 .content / POST_ID 等主题间实现差异大的项不纳入硬门禁。
+ * @returns {{errors: string[], warnings: string[]}}
+ */
+function auditSkeletonContract(dir, id, htmlFiles) {
+    const errors = [];
+    const warnings = [];
+    const byName = new Map();
+    for (const f of htmlFiles) byName.set(path.basename(f, path.extname(f)), f);
+
+    // 1) 18 骨架页齐全（路由按页名注册，缺页即回退首页）
+    const missingPages = SKELETON_PAGES.filter(p => !byName.has(p));
+    if (missingPages.length) {
+        errors.push(`缺少骨架页: ${missingPages.map(p => p + '.html').join(', ')}`);
+    }
+
+    for (const name of SKELETON_PAGES) {
+        const f = byName.get(name);
+        if (!f) continue;
+        let txt;
+        try { txt = fs.readFileSync(f, 'utf8'); } catch { continue; }
+
+        // 2) viewport：移动端适配依赖它，复制时最易漏
+        if (!/<meta\s+name=["']viewport["']/i.test(txt)) {
+            errors.push(`${name}.html 缺少 viewport meta`);
+        }
+
+        // 3) <base href> 由框架按当前主题注入，写死会指向别的主题目录
+        for (const m of txt.matchAll(/<base\s+href=["']([^"']+)["']/gi)) {
+            if (/templates\//i.test(m[1])) {
+                errors.push(`${name}.html 写死了 <base href="${m[1]}">`);
+            }
+        }
+
+        // 4) 占位符形态：框架只认 {{[A-Z][A-Z0-9_]*}}，自造方言会被清空
+        //    去掉 HTML 注释后再扫，避免规范示例文字造成误报
+        const code = txt.replace(/<!--[\s\S]*?-->/g, '');
+        for (const m of code.matchAll(/\{\{[^{}]*\}\}/g)) {
+            if (!PLACEHOLDER.test(m[0])) {
+                errors.push(`${name}.html 非法占位符 ${m[0]}（须为 {{[A-Z][A-Z0-9_]*}}）`);
+            }
+        }
+
+        // 5) app.js 入口：reset-password.html 是自包含页（内联脚本），除外
+        if (name !== 'reset-password' && !/app\.js/.test(txt)) {
+            errors.push(`${name}.html 未引入 app.js`);
+        }
+    }
+    return { errors, warnings };
+}
+
 function generate(baseTheme = BASE_THEME) {
     const baseDir = path.join(TEMPLATES, baseTheme);
     const contractPath = path.join(baseDir, 'contract.json');
@@ -291,6 +359,7 @@ function audit(themeIds) {
     let hasError = false;
     let totalMissing = 0;
     let totalContentErrors = 0;
+    let totalSkeletonErrors = 0;
     for (const id of targets) {
         const dir = path.join(TEMPLATES, id);
         if (!fs.existsSync(path.join(dir, 'theme.json'))) {
@@ -316,6 +385,18 @@ function audit(themeIds) {
         try { themeMeta = JSON.parse(fs.readFileSync(path.join(dir, 'theme.json'), 'utf8')); } catch (e) {}
         const standalone = !!themeMeta.inherits_js && themeMeta.inherits_js !== BASE_THEME;
 
+        // 骨架页契约对两类主题一视同仁：18 页齐全 / viewport / base / 占位符 / app.js
+        const skeleton = auditSkeletonContract(dir, id, htmlFiles);
+        for (const w of skeleton.warnings) console.log(`   ⚠ 骨架页契约 ${id}: ${w}`);
+        if (skeleton.errors.length) {
+            hasError = true;
+            totalSkeletonErrors += skeleton.errors.length;
+            console.error(`[audit-theme] ✗ ${id}: 骨架页契约 ${skeleton.errors.length} 项错误（复制改坏的红线）`);
+            for (const e of skeleton.errors) console.error(`   ${e}`);
+        } else {
+            console.log(`   · 骨架页契约 ${id}: ${SKELETON_PAGES.length} 页齐全，红线通过`);
+        }
+
         // 内容契约对两类主题一视同仁：声明合法性 + 占位符语法 + 实现完整性
         const content = auditContentContract(dir, themeMeta, htmlFiles, jsFiles);
         for (const w of content.warnings) console.log(`   ⚠ 内容契约 ${id}: ${w}`);
@@ -329,11 +410,7 @@ function audit(themeIds) {
         }
 
         if (standalone) {
-            const requiredPages = [
-                'index', 'post', 'user', 'followers', 'following', 'pinned', 'favorites',
-                'go', 'category', 'topic', 'circles', 'circle', 'search', 'chat', 'messages',
-                'reset-password', 'wallet', 'points',
-            ];
+            const requiredPages = SKELETON_PAGES;
             const requiredAssets = [
                 'assets/css/style.css', 'assets/js/app.js', 'assets/js/modules',
                 'assets/images/default-avatar.svg', 'contract.json',
@@ -386,7 +463,7 @@ function audit(themeIds) {
         }
     }
     if (hasError) {
-        console.error(`\n[audit-theme] 审计失败：${totalMissing} 项关键契约缺失，${totalContentErrors} 项内容契约错误`);
+        console.error(`\n[audit-theme] 审计失败：${totalMissing} 项关键契约缺失，${totalSkeletonErrors} 项骨架页契约错误，${totalContentErrors} 项内容契约错误`);
         process.exit(1);
     }
     console.log('\n[audit-theme] 全部通过');

@@ -1,0 +1,307 @@
+{
+  "fields": [
+    {
+      "key": "brand_name",
+      "type": "text",
+      "label": "站点品牌名",
+      "desc": "首页封面标题与登录弹窗标题中的品牌名；后台 /site/config 下发的站点名仍优先。",
+      "default": "woquan",
+      "group": "基础信息"
+    },
+    {
+      "key": "sidebar_title",
+      "type": "text",
+      "label": "左栏功能菜单标题",
+      "default": "功能菜单",
+      "group": "基础信息"
+    },
+    {
+      "key": "my_cat_title",
+      "type": "text",
+      "label": "左栏我的分类标题",
+      "default": "我的分类",
+      "group": "基础信息"
+    },
+    {
+      "key": "comment_placeholder",
+      "type": "text",
+      "label": "评论输入框提示语",
+      "default": "写评论...",
+      "group": "基础信息"
+    },
+    {
+      "key": "login_user_ph",
+      "type": "text",
+      "label": "登录·用户名提示语",
+      "default": "请输入用户名或邮箱",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "login_pwd_ph",
+      "type": "text",
+      "label": "登录·密码提示语",
+      "default": "请输入密码",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_user_ph",
+      "type": "text",
+      "label": "注册·用户名提示语",
+      "default": "3-20位字母数字",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_email_ph",
+      "type": "text",
+      "label": "注册·邮箱提示语",
+      "default": "请输入邮箱",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_pwd_ph",
+      "type": "text",
+      "label": "注册·密码提示语",
+      "default": "至少6位",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_confirm_ph",
+      "type": "text",
+      "label": "注册·确认密码提示语",
+      "default": "请再次输入密码",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "nav_home",
+      "type": "text",
+      "label": "导航·首页",
+      "default": "首页",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_discover",
+      "type": "text",
+      "label": "导航·发现",
+      "default": "发现",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_circle",
+      "type": "text",
+      "label": "导航·圈子",
+      "default": "圈子",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_chat",
+      "type": "text",
+      "label": "导航·私信",
+      "default": "私信",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_me",
+      "type": "text",
+      "label": "导航·我的主页",
+      "default": "我的主页",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_fav",
+      "type": "text",
+      "label": "导航·我的收藏",
+      "default": "我的收藏",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_notify",
+      "type": "text",
+      "label": "导航·通知",
+      "default": "通知",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "nav_admin",
+      "type": "text",
+      "label": "导航·管理后台",
+      "default": "管理后台",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_title",
+      "type": "text",
+      "label": "发布框·标题",
+      "default": "发布动态",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_title_ph",
+      "type": "text",
+      "label": "发布框·标题提示语",
+      "desc": "后台要求必填时，未自定义的用户名仍会显示「标题（必填）」。",
+      "default": "标题（选填）",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_cat_ph",
+      "type": "text",
+      "label": "发布框·分类默认项",
+      "default": "选择分类",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_content_ph",
+      "type": "text",
+      "label": "发布框·正文提示语",
+      "default": "分享新鲜事...",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_schedule",
+      "type": "text",
+      "label": "发布框·定时发布",
+      "default": "定时发布",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_cancel",
+      "type": "text",
+      "label": "发布框·取消按钮",
+      "default": "取消",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "publish_submit",
+      "type": "text",
+      "label": "发布框·发布按钮",
+      "default": "发布",
+      "group": "导航与发布文案"
+    },
+    {
+      "key": "load_more",
+      "type": "text",
+      "label": "动态流·加载更多",
+      "default": "加载更多",
+      "group": "动态流文案"
+    },
+    {
+      "key": "loading",
+      "type": "text",
+      "label": "动态流·加载中",
+      "default": "加载中...",
+      "group": "动态流文案"
+    },
+    {
+      "key": "no_more",
+      "type": "text",
+      "label": "动态流·没有更多",
+      "default": "没有更多动态了",
+      "group": "动态流文案"
+    },
+    {
+      "key": "no_answer",
+      "type": "text",
+      "label": "问答帖·暂无回答",
+      "default": "还没有人回答",
+      "group": "动态流文案"
+    },
+    {
+      "key": "word_max",
+      "type": "number",
+      "label": "正文最大字数",
+      "desc": "同步首屏字数统计与发布校验；后台 /site/config 的 post_max_length 作为兜底。",
+      "default": 2000,
+      "group": "数字设置"
+    },
+    {
+      "key": "title_max",
+      "type": "number",
+      "label": "标题最大字数",
+      "desc": "写入发布框 maxlength，服务端直出即生效。",
+      "default": 255,
+      "group": "数字设置"
+    },
+    {
+      "key": "reg_min",
+      "type": "number",
+      "label": "注册密码最小位数",
+      "default": 6,
+      "group": "数字设置"
+    },
+    {
+      "key": "user_max",
+      "type": "number",
+      "label": "注册用户名最大位数",
+      "default": 20,
+      "group": "数字设置"
+    },
+    {
+      "key": "show_sidebar_user",
+      "type": "switch",
+      "label": "显示·左栏用户卡片",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_sidebar_nav",
+      "type": "switch",
+      "label": "显示·左栏功能菜单",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_publish",
+      "type": "switch",
+      "label": "显示·发布框",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "show_tabbar",
+      "type": "switch",
+      "label": "显示·底部导航",
+      "default": true,
+      "group": "区块开关"
+    },
+    {
+      "key": "brand_color",
+      "type": "color",
+      "label": "品牌主色",
+      "default": "#07c160",
+      "cssVar": "--primary",
+      "group": "配色方案"
+    },
+    {
+      "key": "bg_color",
+      "type": "color",
+      "label": "页面背景色",
+      "default": "#ededed",
+      "cssVar": "--bg",
+      "group": "配色方案"
+    },
+    {
+      "key": "text_color",
+      "type": "color",
+      "label": "正文文字色",
+      "default": "#333",
+      "cssVar": "--text",
+      "group": "配色方案"
+    },
+    {
+      "key": "card_color",
+      "type": "color",
+      "label": "卡片背景色",
+      "default": "#fff",
+      "cssVar": "--card-bg",
+      "group": "配色方案"
+    },
+    {
+      "key": "border_color",
+      "type": "color",
+      "label": "边框颜色",
+      "default": "#e5e5e5",
+      "cssVar": "--border",
+      "group": "配色方案"
+    }
+  ]
+}

@@ -24,6 +24,8 @@ require_once __DIR__ . '/NavPresetUpdater.php';
 require_once __DIR__ . '/PromotionService.php';
 require_once __DIR__ . '/NavSiteSearchProvider.php';
 require_once __DIR__ . '/SearchLogger.php';
+require_once __DIR__ . '/I18nServer.php';
+require_once __DIR__ . '/I18nHooks.php';
 
 class Plugin
 {
@@ -31,7 +33,10 @@ class Plugin
     {
         // 自包含幂等迁移：补齐 plugin_nav_* 表结构（历史上由人工建表，未纳入核心 Migration）
         Schema::ensure();
+        self::backfillPresetCategoryEn();
         Hook::addAction('routes_register', [self::class, 'registerRoutes']);
+        // 双语前台扩展点：路径别名 / HTML 后处理 / sitemap 英文版
+        I18nHooks::register();
     }
 
     public static function registerRoutes(Router $router): void
@@ -426,6 +431,7 @@ class Plugin
         }
         $data = [
             'name' => mb_substr($name, 0, 50),
+            'name_en' => mb_substr(trim($request->getString('name_en')), 0, 50) ?: null,
             'description' => $request->getString('description'),
             'icon' => mb_substr(trim($request->getString('icon')), 0, 100),
             'sort_order' => $request->getInt('sort_order'),
@@ -453,6 +459,47 @@ class Plugin
         }
         Database::delete('plugin_nav_categories', 'id = ?', [$id]);
         return Response::success(['ok' => true]);
+    }
+
+    /** 预设分类英文名：导入时自动填充，后台可再改（远程预设数据无此字段时兜底） */
+    private const PRESET_CATEGORY_EN = [
+        '对话助手' => 'Chat Assistant',
+        'AI 编程' => 'AI Coding',
+        '图像生成' => 'Image Generation',
+        '视频生成' => 'Video Generation',
+        '搜索与研究' => 'Search & Research',
+        '效率与办公' => 'Productivity',
+        'AI Agent' => 'AI Agent',
+        '模型与平台' => 'Models & Platforms',
+        '音频与语音' => 'Audio & Voice',
+        '资讯与研究' => 'News & Research',
+        '其他 AI 工具' => 'Other AI Tools',
+    ];
+
+    /**
+     * 回填预设分类的英文名（一次性、幂等）。
+     * 只填 name_en 为空且中文名命中预设映射的记录；后台改过的不覆盖。
+     */
+    private static function backfillPresetCategoryEn(): void
+    {
+        try {
+            $rows = Database::fetchAll(
+                "SELECT id, name FROM plugin_nav_categories WHERE name_en IS NULL OR name_en = ''"
+            );
+        } catch (\Throwable $e) {
+            return;
+        }
+        foreach ($rows as $row) {
+            $en = self::PRESET_CATEGORY_EN[(string)($row['name'] ?? '')] ?? null;
+            if ($en === null) {
+                continue;
+            }
+            try {
+                Database::update('plugin_nav_categories', ['name_en' => $en], 'id = ?', [(int)$row['id']]);
+            } catch (\Throwable $e) {
+                // 单条失败不影响其余，忽略
+            }
+        }
     }
 
     /** 预设数据源默认地址（Gitee 公开库 raw，国内稳定） */
@@ -563,6 +610,7 @@ class Plugin
             $maxCatSort = (int)Database::fetchColumn('SELECT COALESCE(MAX(sort_order),0) FROM plugin_nav_categories');
             $catMap[$fallback] = (int)Database::insert('plugin_nav_categories', [
                 'name' => $fallback,
+                'name_en' => self::PRESET_CATEGORY_EN[$fallback] ?? null,
                 'description' => '自动采集的其他 AI 工具',
                 'icon' => 'tool',
                 'sort_order' => $maxCatSort + 10,
@@ -659,6 +707,7 @@ class Plugin
             }
             $catMap[$name] = (int)Database::insert('plugin_nav_categories', [
                 'name' => mb_substr($name, 0, 50),
+                'name_en' => self::PRESET_CATEGORY_EN[$name] ?? null,
                 'description' => (string)($c['description'] ?? ''),
                 'icon' => mb_substr((string)($c['icon'] ?? ''), 0, 100),
                 'sort_order' => (int)($c['sort_order'] ?? 0),

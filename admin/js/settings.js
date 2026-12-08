@@ -23,6 +23,9 @@ export function initSettingsPage() {
     // 同组的 cover 仍带 hidden，首屏会漏显示。这里统一按映射初始化一次。
     switchSettingTab('site');
 
+    // 网址自定义：即时校验 + 实时预览的 input/change 绑定（幂等）
+    initUrlRules();
+
     // 首页封面拖拽上传：选择文件即上传，无中间"保存"按钮
     // （与全局"保存设置"按钮的语义不冲突——"保存设置"仅提交表单字段，与封面图片无关）
     const dropZone = document.getElementById('cover-drop-zone');
@@ -61,7 +64,7 @@ export function initSettingsPage() {
  */
 export const SETTING_TAB_PANELS = {
     site:     ['site', 'cover'],          // 站点信息 + 首页封面
-    content:  ['permission', 'post'],     // 权限控制 + 动态设置
+    content:  ['permission', 'content-rules', 'interaction', 'url-rules'], // 基础权限 + 内容规则 + 互动功能 + 链接规则
     storage:  ['upload', 'cloud'],        // 上传设置 + 云存储直传
     security: ['security'],               // 安全限流
     service:  ['ai', 'mail', 'sms'],       // AI 智能 + 邮件设置 + 短信服务
@@ -72,7 +75,7 @@ export const SETTING_TAB_PANELS = {
 // 映射按本站（www2）实际面板结构适配：只有多面板的主标签才出子标签条。
 const SETTING_SUBTABS = {
     site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }],
-    content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'post', label: '动态设置' }],
+    content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'content-rules', label: '内容规则' }, { sub: 'interaction', label: '互动功能' }, { sub: 'url-rules', label: '链接规则' }],
     storage:  [{ sub: 'upload', label: '上传设置' }, { sub: 'cloud', label: '云存储' }],
     security: [{ sub: 'security', label: '接口限流' }],
     service:  [{ sub: 'ai', label: 'AI 服务' }, { sub: 'mail', label: '邮件设置' }, { sub: 'sms', label: '短信服务' }],
@@ -133,6 +136,8 @@ registerActions({
     'toggle-site-module': (d, el) => onSiteModuleToggle(d.module, el.checked),
     'save-site-mode': () => saveSiteMode(true),
     'reset-site-mode': () => resetSiteMode(),
+    // 网址自定义：恢复默认（二次确认后立即写回 4 个配置键）
+    'reset-url-rules': () => resetUrlRules(),
 });
 
 // ============================================================
@@ -475,6 +480,191 @@ export function loadFeatureSwitches(data) {
     });
 }
 
+// ============================================================
+// 网址自定义：前端镜像 R1–R12 校验 + 实时预览 + 恢复默认
+// 服务端 UrlRule::validate() 是权威防线，这里只做即时反馈；
+// 两边共用同一张 R 编号表，便于 QA 逐条对照 PRD。
+// ============================================================
+const URL_RULE_TYPES = {
+    post:     { key: 'url_rule_post',     default: '/p/{id}',       label: '动态详情', placeholders: ['id'] },
+    category: { key: 'url_rule_category', default: '/c/{id}',       label: '分类聚合', placeholders: ['id'] },
+    user:     { key: 'url_rule_user',     default: '/u/{username}', label: '用户主页', placeholders: ['username'] },
+};
+const URL_RULE_RESERVED = [
+    'api', 'admin', 'index.php', 'robots.txt', 'sitemap.xml', 'install',
+    'health', 'metrics', 'cron', 'uploads', 'templates', 'assets', 'plugins',
+    'data', 'config.php', 'bootstrap.php',
+];
+const URL_RULE_FIXED = [
+    'search', 'login', 'pinned', 'favorites', 'followers', 'following', 'go',
+    'circles', 'circle', 'chat', 'messages', 'wallet', 'points',
+    'reset-password', 'site', 'sites', 'app', 'apps', 'submit', 'navadmin',
+];
+
+function normalizeUrlRuleTemplate(value) {
+    return String(value === undefined || value === null ? '' : value).trim();
+}
+
+/** 与 UrlRule::validate() 同序的 R1–R12 镜像校验；返回 {ok, reason, normalized} */
+export function validateUrlRule(type, tpl, all) {
+    const spec = URL_RULE_TYPES[type];
+    const t = normalizeUrlRuleTemplate(tpl);
+    const fail = (reason) => ({ ok: false, reason: reason, normalized: t });
+    if (!spec) return fail('R6 未知的页面类型');
+
+    // R3 长度（按 Unicode 码点计，对齐 mb_strlen）
+    if (Array.from(t).length > 200) return fail('R3 模板长度不能超过 200 字符');
+    // R1 单前导 /
+    if (!/^\/(?!\/)/.test(t)) return fail('R1 模板必须以单个 / 开头');
+    // R2 无 /index.php（部署目录前缀由服务端按 PathResolver::baseUrl() 权威校验）
+    if (/index\.php/i.test(t)) return fail('R2 模板不得包含 index.php');
+    // R4 字符白名单
+    if (!/^[A-Za-z0-9\/_.\{\}-]+$/.test(t)) {
+        return fail('R4 含非法字符，仅允许字母、数字、/ _ . - 与占位符');
+    }
+    // R5 路径穿越 / 编码穿越
+    if (t.includes('..') || t.includes('//') || t.includes('\\') || /%[0-9a-f]{2}/i.test(t)) {
+        return fail('R5 禁止路径穿越序列');
+    }
+    const first = t.replace(/^\/+|\/+$/g, '').split('/')[0].toLowerCase();
+    // R6 占位符恰好一次、未知占位符拒绝
+    const opens = (t.match(/\{/g) || []).length;
+    const closes = (t.match(/\}/g) || []).length;
+    if (opens !== closes) return fail('R6 占位符格式不合法');
+    const names = [];
+    const re = /\{([A-Za-z0-9_-]+)\}/g;
+    let m;
+    while ((m = re.exec(t)) !== null) names.push(m[1]);
+    for (const name of names) {
+        if (!spec.placeholders.includes(name)) return fail('R6 占位符 {' + name + '} 不适用于该页面类型');
+    }
+    for (const name of spec.placeholders) {
+        if (names.filter(x => x === name).length !== 1) return fail('R6 必须恰好包含一次 {' + name + '}');
+    }
+    // R7 静态片段
+    if (t.replace(/\{[A-Za-z0-9_-]+\}/g, '').replace(/\//g, '') === '') {
+        return fail('R7 必须至少包含一个静态片段');
+    }
+    // R8 / R9 首段冲突
+    if (URL_RULE_RESERVED.includes(first)) return fail('R8 首段使用了系统保留前缀');
+    if (URL_RULE_FIXED.includes(first)) return fail('R9 与前台固定路由冲突');
+
+    const norm = (s) => '/' + String(s || '').replace(/^\/+/, '').replace(/\/+$/, '');
+    const tplOf = (candidateType) => {
+        const pool = all || {};
+        if (typeof pool[candidateType] === 'string') return normalizeUrlRuleTemplate(pool[candidateType]);
+        const byKey = pool[URL_RULE_TYPES[candidateType].key];
+        if (typeof byKey === 'string') return normalizeUrlRuleTemplate(byKey);
+        return URL_RULE_TYPES[candidateType].default;
+    };
+    // R10 与其他类型默认路径 / 已配置模板重复（默认路径即使被改掉也继续保留给旧链接）
+    for (const other of Object.keys(URL_RULE_TYPES)) {
+        if (other === type) continue;
+        if (norm(URL_RULE_TYPES[other].default) === norm(t)) return fail('R10 与其他页面类型的路径重复');
+        if (norm(tplOf(other)) === norm(t)) return fail('R10 与其他页面类型的路径重复');
+    }
+    // R11 同一模板不得落在两种类型
+    const seen = {};
+    for (const key of Object.keys(URL_RULE_TYPES)) {
+        const candidate = key === type ? t : tplOf(key);
+        const nk = norm(candidate);
+        if (seen[nk] && seen[nk] !== key) return fail('R11 同一模板不能用于多种页面类型');
+        seen[nk] = key;
+    }
+    // R12：能被锚定路由解析（本处结构与服务端一致，渲染示例即验证）
+    return { ok: true, reason: '', normalized: t };
+}
+
+/** 读取三条模板输入，组成 type=>template 映射 */
+function collectUrlRuleTemplates() {
+    const out = {};
+    for (const type of Object.keys(URL_RULE_TYPES)) {
+        const spec = URL_RULE_TYPES[type];
+        const el = document.getElementById('setting-' + spec.key);
+        out[type] = normalizeUrlRuleTemplate(el ? el.value : spec.default);
+    }
+    return out;
+}
+
+/** 即时校验 + 预览：非法时红字提示并禁用保存按钮 */
+export function renderUrlRulePreview() {
+    const box = document.getElementById('url-rule-preview');
+    if (!box) return;
+    const feedback = document.getElementById('url-rule-feedback');
+    const input = document.getElementById('setting-url_rule_post');
+    const enabled = !!(document.getElementById('setting-url_rule_enabled') || {}).checked;
+    const tpl = normalizeUrlRuleTemplate(input ? input.value : '/p/{id}');
+    const check = validateUrlRule('post', tpl, collectUrlRuleTemplates());
+
+    if (feedback) {
+        feedback.textContent = check.ok
+            ? (enabled ? '校验通过，保存后新地址立即生效。' : '校验通过，当前未启用。')
+            : check.reason;
+        feedback.style.color = check.ok ? 'var(--success, #52c41a)' : '#ff4d4f';
+    }
+    if (input) input.style.borderColor = check.ok ? '' : '#ff4d4f';
+    document.querySelectorAll('[data-action="save-settings"]').forEach(function (btn) {
+        btn.disabled = !check.ok;
+    });
+
+    if (!check.ok) {
+        box.innerHTML = '模板非法，无法预览：' + escapeHtml(check.reason);
+        return;
+    }
+    const sample = tpl.replace('{id}', '4').replace('{username}', 'demo');
+    const legacy = '/p/4';
+    if (!enabled || sample === legacy) {
+        box.innerHTML = '当前未启用，链接保持系统默认：<code>' + escapeHtml(legacy) + '</code>';
+        return;
+    }
+    box.innerHTML = ''
+        + '新地址：<code>' + escapeHtml(sample) + '</code><br>'
+        + '旧地址：<code>' + escapeHtml(legacy) + '</code> 将 301 跳转到新地址<br>'
+        + 'canonical / og:url / JSON-LD / 面包屑 / sitemap 均指向：<code>' + escapeHtml(sample) + '</code>';
+}
+
+/** 恢复默认：二次确认后写回 4 个配置键（NEUTRAL 态，不清空模板） */
+export async function resetUrlRules() {
+    const ok = await confirmModal(
+        '确定恢复默认网址规则吗？恢复后自定义地址将 301 回默认路径。历史自定义路径的 301 将在 P1 支持。'
+    );
+    if (!ok) return;
+    const enabled = document.getElementById('setting-url_rule_enabled');
+    if (enabled) enabled.checked = false;
+    for (const type of Object.keys(URL_RULE_TYPES)) {
+        const el = document.getElementById('setting-' + URL_RULE_TYPES[type].key);
+        if (el) el.value = URL_RULE_TYPES[type].default;
+    }
+    renderUrlRulePreview();
+    try {
+        await request('/admin/settings', {
+            method: 'PUT',
+            body: {
+                url_rule_enabled: '0',
+                url_rule_post: '/p/{id}',
+                url_rule_category: '/c/{id}',
+                url_rule_user: '/u/{username}',
+            },
+        });
+        showToast('已恢复默认网址规则');
+    } catch (e) {
+        showToast(e.message || '恢复默认失败');
+    }
+}
+
+/** 绑定即时校验（幂等，由 initSettingsPage 调用） */
+function initUrlRules() {
+    if (window.__urlRulesBound) return;
+    const ids = ['setting-url_rule_enabled', 'setting-url_rule_post', 'setting-url_rule_category', 'setting-url_rule_user'];
+    ids.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', renderUrlRulePreview);
+    });
+    window.__urlRulesBound = true;
+    renderUrlRulePreview();
+}
+
 // ===== 前台主题卡片（P1 主题系统）—— V175 已迁至 plugins.js「外观管理」页 =====
 
 export async function loadSettings() {
@@ -543,6 +733,15 @@ export async function loadSettings() {
         }
         document.getElementById('setting-allow_anonymous_post').checked = (data.allow_anonymous_post == '1' || data.allow_anonymous_post === true || data.allow_anonymous_post === undefined);
         document.getElementById('setting-url_rewrite').checked = (data.url_rewrite == '1');
+        // 网址自定义：4 键回填，未配置时用系统默认；回填后刷新校验与预览
+        const urlRuleEnabled = document.getElementById('setting-url_rule_enabled');
+        if (urlRuleEnabled) urlRuleEnabled.checked = (data.url_rule_enabled == '1' || data.url_rule_enabled === true);
+        for (const type of Object.keys(URL_RULE_TYPES)) {
+            const spec = URL_RULE_TYPES[type];
+            const el = document.getElementById('setting-' + spec.key);
+            if (el) el.value = normalizeUrlRuleTemplate(data[spec.key] || spec.default);
+        }
+        renderUrlRulePreview();
         document.getElementById('setting-allow_upload_image').checked = (data.allow_upload_image == '1' || data.allow_upload_image === true || data.allow_upload_image === undefined);
         document.getElementById('setting-upload_max_images').value = data.upload_max_images || '9';
         document.getElementById('setting-upload_max_size').value = data.upload_max_size || '10';
@@ -725,6 +924,16 @@ export async function saveSettings() {
     try {
         const switches = await collectFeatureSwitches();
         if (!switches) return;
+        // 网址自定义：提交前镜像服务端 R1–R12；非法时绝不发请求（服务端仍会权威拦截）
+        const urlRuleTemplates = collectUrlRuleTemplates();
+        for (const type of Object.keys(URL_RULE_TYPES)) {
+            const check = validateUrlRule(type, urlRuleTemplates[type], urlRuleTemplates);
+            if (!check.ok) {
+                renderUrlRulePreview();
+                showToast(URL_RULE_TYPES[type].label + '：' + check.reason);
+                return;
+            }
+        }
         const body = {
             ...switches,
             site_name: document.getElementById('setting-site_name').value,
@@ -774,6 +983,11 @@ export async function saveSettings() {
             amap_web_key: (document.getElementById('setting-amap_web_key')?.value || '').trim(),
             allow_anonymous_post: document.getElementById('setting-allow_anonymous_post').checked ? '1' : '0',
             url_rewrite: document.getElementById('setting-url_rewrite').checked ? '1' : '0',
+            // 网址自定义：关闭总开关也保留模板值（REVERTING 态需要它识别反向 301）
+            url_rule_enabled: (document.getElementById('setting-url_rule_enabled') || {}).checked ? '1' : '0',
+            url_rule_post: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_post') || {}).value) || '/p/{id}',
+            url_rule_category: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_category') || {}).value) || '/c/{id}',
+            url_rule_user: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_user') || {}).value) || '/u/{username}',
             allow_upload_image: document.getElementById('setting-allow_upload_image').checked ? '1' : '0',
             upload_max_images: document.getElementById('setting-upload_max_images').value,
             upload_max_size: document.getElementById('setting-upload_max_size').value,

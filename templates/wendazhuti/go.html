@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>即将离开本站 - {{SITE_NAME}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261129.15">
+    <link rel="stylesheet" href="assets/css/qa.css?v=20261207.4">
+    <link rel="stylesheet" href="assets/css/qa-proto.css?v=20261210.1">
+    <style>
+        body.qa-theme { background: #E7EAF2; min-height: 100vh; }
+        .go-wrap { max-width: 560px; margin: 56px auto 60px; padding: 0 16px; }
+        .go-card { background: var(--card); border-radius: var(--r); box-shadow: var(--sh); padding: 34px 30px; text-align: center; }
+        .go-icon { width: 64px; height: 64px; border-radius: 18px; background: var(--orange-soft); color: var(--orange); display: grid; place-items: center; font-size: 32px; margin: 0 auto 18px; }
+        .go-card h2 { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+        .go-card p { color: var(--t2); font-size: 14.5px; line-height: 1.7; margin-bottom: 18px; }
+        .go-url { display: block; background: #F6F8FC; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--primary); word-break: break-all; text-align: left; margin-bottom: 24px; }
+        .go-actions { display: flex; gap: 12px; justify-content: center; }
+        .go-actions .btn { min-width: 130px; }
+        @media (max-width: 640px) { .go-wrap { margin: 30px auto; } .go-card { padding: 26px 20px; } .go-actions { flex-direction: column; } .go-actions .btn { width: 100%; } }
+    </style>
+</head>
+<body class="qa-theme">
+
+<main class="go-wrap">
+        <section class="go-card">
+            <div class="go-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="m10 14 11-11"/></svg></div>
+            <h2>即将离开本站</h2>
+            <p>你即将访问外部网站，请注意账号与财产安全。</p>
+            <span class="go-url" id="go-target-url"></span>
+            <div class="go-actions">
+                <button class="btn btn-ghost" onclick="history.back()">取消</button>
+                <button class="btn btn-primary" id="go-confirm">继续访问</button>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="assets/js/app.js?v=20261208.2"></script>
+<script type="module" src="assets/js/modules/qa-topnav.js?v=20261208.2"></script>
+    <script>
+    (function () {
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/'; window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+        const params = new URLSearchParams(window.location.search);
+        const target = params.get('url');
+        const urlEl = document.getElementById('go-target-url');
+        const confirmBtn = document.getElementById('go-confirm');
+
+        if (!target) {
+            urlEl.textContent = '未提供目标网址';
+            confirmBtn.disabled = true;
+            return;
+        }
+
+        let safeUrl = target;
+        if (safeUrl.startsWith('www.')) safeUrl = 'https://' + safeUrl;
+        urlEl.textContent = safeUrl;
+
+        confirmBtn.addEventListener('click', () => {
+            window.location.href = safeUrl;
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="{{PAGE_DESCRIPTION}}">
+    <title>{{PAGE_TITLE}}</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=20261207.1"
+    <link rel="stylesheet" href="assets/css/qa.css?v=20261208.4">
+    <link rel="stylesheet" href="assets/css/qa-proto.css?v=20261209.0">
+    <script>
+        // 提前注入 BASE_URL 到全局，供 onclick/href 表达式使用
+        window.HUBLOG_BASE_URL = window.HUBLOG_BASE_URL || '/'; window.HUBLOG_PAGE_BASE = window.HUBLOG_PAGE_BASE || '';
+    </script>
+</head>
+<body class="qa-theme" data-page="ask">
+<div class="app-container">
+
+<!-- PC 端左中右三栏布局容器 -->
+    <div class="pc-layout">
+
+        <!-- 左栏 (仅 PC 端显示) -->
+        <aside class="sidebar-left">
+            <div class="sidebar-card user-card">
+                <div class="user-card-avatar">
+                    <img src="assets/images/default-avatar.svg" alt="avatar" id="sidebar-avatar">
+                </div>
+                <div class="user-card-info">
+                    <h3 id="sidebar-nickname">问答用户</h3>
+                    <p class="user-bio" id="sidebar-bio">登录后查看你的提问与收藏</p>
+                </div>
+                <div class="user-card-stats" id="sidebar-stats">
+                    <div class="stat-item">
+                        <span class="stat-num" id="sidebar-stat-posts">0</span>
+                        <span class="stat-label">提问</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num" id="sidebar-stat-following">0</span>
+                        <span class="stat-label">关注</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num" id="sidebar-stat-followers">0</span>
+                        <span class="stat-label">粉丝</span>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="if(app.checkAuth() && app.user) app.goUser(app.user.username); else app.openAuthModal();">查看主页</button>
+            </div>
+
+            <div class="sidebar-card nav-card">
+                <h4 class="sidebar-title">问答导航</h4>
+                <ul class="nav-list">
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/');"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>首页</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); location.assign(window.HUBLOG_PAGE_BASE + '/search');"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>问题库</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) { location.assign(window.HUBLOG_PAGE_BASE + '/chat'); } else { app.openAuthModal(); }"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>消息</span><span class="chat-nav-badge" id="chat-unread-badge" style="display:none;">0</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth() && app.user) app.goUser(app.user.username); else app.openAuthModal();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>我的提问</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) { location.assign(window.HUBLOG_PAGE_BASE + '/favorites'); } else { app.openAuthModal(); }"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>我的收藏</span></a></li>
+                    <li><a href="#" class="nav-link" onclick="event.preventDefault(); if(app.checkAuth()) app.openNotificationModal(); else app.openAuthModal();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>通知</span><span class="chat-nav-badge" id="sidebar-notify-badge" style="display:none;">0</span></a></li>
+                    <li id="nav-admin" style="display:none;"><a href="#" class="nav-link" onclick="event.preventDefault(); app.goAdmin();"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>管理后台</span></a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- 中间主内容区 -->
+        <main class="main-content qa-ask-main">
+            <div class="qa-hero" style="padding:26px 28px 20px;">
+                <h1 style="font-size:26px;">提出你的<span class="hl">问题</span></h1>
+                <div class="sub">把问题说清楚，让懂的人更容易帮到你。</div>
+            </div>
+
+            <div class="qa-ask-form-col">
+            <div class="qa-ask-title-block"><h2>我要提问</h2><div class="af-sub">把问题写清楚，更容易获得高质量回答。带 * 为必填项，提交后可在「我的提问」中管理。</div></div>
+            <div class="side-card" style="background:#fff;border-radius:var(--qa-r);box-shadow:0 8px 24px rgba(20,24,40,.06);padding:24px 26px;margin:18px 0;">
+                <form id="qaAskForm">
+                    <div class="field" style="margin-bottom:20px;">
+                        <label for="qaAskTitle" style="display:block;font-size:14.5px;font-weight:700;margin-bottom:9px;">问题标题 <span style="color:#E5484D">*</span></label>
+                        <input id="qaAskTitle" maxlength="255" placeholder="一句话说清你要问的问题" style="width:100%;height:44px;border:1px solid #E9ECF3;border-radius:10px;padding:0 14px;font-size:15px;outline:none;">
+                        <div style="font-size:12.5px;color:#8B91A3;margin-top:6px;">标题会作为问题正文提交，最少 5 个字。</div>
+                    </div>
+
+                    <div class="field" style="margin-bottom:20px;">
+                        <label for="qaAskDesc" style="display:block;font-size:14.5px;font-weight:700;margin-bottom:9px;">问题描述</label>
+                        <textarea id="qaAskDesc" rows="7" placeholder="补充环境、现象、报错、已尝试的方法和期望结果…（纯文本，不超过 2000 字）" style="width:100%;border:1px solid #E9ECF3;border-radius:11px;padding:12px 14px;font-size:14.5px;line-height:1.7;outline:none;resize:vertical;"></textarea>
+                    </div>
+
+                    <div class="field" style="margin-bottom:20px;">
+                        <label for="qaAskCat" style="display:block;font-size:14.5px;font-weight:700;margin-bottom:9px;">选择分类</label>
+                        <select id="qaAskCat" style="width:100%;height:44px;border:1px solid #E9ECF3;border-radius:10px;padding:0 12px;font-size:14.5px;outline:none;background:#fff;">
+                            <option value="0">加载分类中…</option>
+                        </select>
+                        <div style="font-size:12.5px;color:#8B91A3;margin-top:6px;">分类来自站点真实数据，可在后台「内容分类」中维护。</div>
+                    </div>
+
+                    <div class="field" style="margin-bottom:20px;">
+                        <label for="qaAskTags" style="display:block;font-size:14.5px;font-weight:700;margin-bottom:9px;">标签</label>
+                        <input id="qaAskTags" placeholder="多个标签用逗号分隔，如 PHP, 运维" style="width:100%;height:44px;border:1px solid #E9ECF3;border-radius:10px;padding:0 14px;font-size:15px;outline:none;">
+                    </div>
+
+                    <div style="background:#EEF2FF;border-radius:10px;padding:12px 14px;font-size:13px;color:#4B5163;line-height:1.7;margin-bottom:18px;">
+                        提交后问题将进入站点既定审核流程；回答为纯文本（≤500 字），由其他用户提交、提问者采纳。
+                    </div>
+
+                    <div style="display:flex;gap:12px;align-items:center;">
+                        <button type="submit" class="qa-ask-btn" style="height:44px;padding:0 26px;">发布问题</button>
+                        <button type="button" id="qaAskCancel" style="height:44px;padding:0 18px;border:1px solid #E9ECF3;border-radius:10px;background:#fff;color:#4B5163;cursor:pointer;">取消</button>
+                        <span id="qaAskMsg" style="font-size:13px;color:#E5484D;"></span>
+                    </div>
+         </div>
+                   </form>
+            </div>
+        <aside class="side qa-ask-side">
+            <div class="side-card">
+                <div class="side-title">提问指南</div>
+                <div class="guide-step"><span class="gs-no">1</span><div><div class="gs-t">标题写清问题</div><div class="gs-d">一句话说清对象与现象，避免"求助"这类空泛标题。</div></div></div>
+                <div class="guide-step"><span class="gs-no">2</span><div><div class="gs-t">补充环境与报错</div><div class="gs-d">写清系统/版本/完整报错，能显著提升回答质量。</div></div></div>
+                <div class="guide-step"><span class="gs-no">3</span><div><div class="gs-t">说明已尝试操作</div><div class="gs-d">列出已排查的步骤，避免重复建议。</div></div></div>
+                <div class="guide-step"><span class="gs-no">4</span><div><div class="gs-t">及时采纳答案</div><div class="gs-d">采纳后问题标记"已解决"，答主获得积分奖励。</div></div></div>
+            </div>
+            <div class="side-card">
+                <div class="side-title">社区规则</div>
+                <ul class="rule-list">
+                    <li>禁止发布广告、外链、辱骂内容</li>
+                    <li>提问前先搜索，重复问题可能被合并</li>
+                    <li>回答需针对问题本身，禁止灌水</li>
+                </ul>
+            </div>
+        </aside>
+
+        </main>
+
+    <!-- 底部导航 -->
+    <div class="bottom-nav" id="bottom-nav"></div>
+</div>
+
+<script type="module" src="assets/js/app.js?v=20261208.2"></script>
+<script type="module" src="assets/js/modules/qa-topnav.js?v=20261208.2"></script>
+<script type="module" src="assets/js/modules/qa-ask.js?v=20261208.2"></script>
+</body>
+</html>

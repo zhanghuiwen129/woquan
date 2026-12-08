@@ -149,7 +149,7 @@
                     </div>
                 </div>
 
-                <div id="setting-tab-post" class="hidden">
+                <div id="setting-tab-content-rules" class="hidden">
                     <div class="setting-section">
                         <div class="sec-head"><i data-icon="list"></i>字数限制与必填项</div>
                         <div class="sec-body">
@@ -173,7 +173,9 @@
                             </div>
                         </div>
                     </div>
+                </div>
 
+                <div id="setting-tab-interaction" class="hidden">
                     <div class="setting-section">
                         <div class="sec-head"><i data-icon="comment"></i> 互动与附加功能</div>
                         <div class="sec-body">
@@ -211,7 +213,9 @@
                             </div>
                         </div>
                     </div>
+                </div>
 
+                <div id="setting-tab-url-rules" class="hidden">
                     <div class="setting-section">
                         <div class="sec-head"><i data-icon="link"></i> URL 伪静态 <span class="sec-hint">改错会让整站 404，改前先确认服务器支持</span></div>
                         <div class="sec-body">
@@ -229,6 +233,46 @@
                             • <strong>Caddy：</strong>使用 <code>Caddyfile</code>，执行 <code>caddy run --config Caddyfile</code><br>
                             <br>
                             <strong>Nginx 宝塔面板快捷操作：</strong>网站 → 设置 → 伪静态 → 粘贴 <code>nginx.conf</code> 内容 → 保存</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-section">
+                        <div class="sec-head"><i data-icon="link"></i> 网址自定义 <span class="sec-hint">改错会导致链接异常，保存前请确认预览中的新地址与 301 指向正确</span></div>
+                        <div class="sec-body">
+                            <div class="form-group field-wide">
+                                <label><input type="checkbox" id="setting-url_rule_enabled"> 开启网址自定义</label>
+                                <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
+                                    默认关闭。开启后动态详情按下方模板生成新地址，旧 <code>/p/{id}</code> 自动 301 到新地址；关闭后新地址 301 回默认路径，模板配置保留不丢失。
+                                </div>
+                            </div>
+                            <div class="form-group field-wide">
+                                <label class="form-label" for="setting-url_rule_post">动态详情模板</label>
+                                <input type="text" class="form-input" id="setting-url_rule_post" placeholder="/p/{id}.html" value="/p/{id}" autocomplete="off">
+                                <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
+                                    相对站点根目录，以 <code>/</code> 开头，必须包含一次 <code>{id}</code>，且至少有一个静态片段。示例：<code>/p/{id}.html</code>、<code>/post-{id}.html</code>、<code>/article/{id}</code>。不要写 <code>$base</code> 或 <code>/index.php</code>。
+                                </div>
+                            </div>
+                            <div class="form-group field-wide">
+                                <label class="form-label" for="setting-url_rule_category">分类聚合模板（P1 开放，当前灰显）</label>
+                                <input type="text" class="form-input" id="setting-url_rule_category" value="/c/{id}" disabled autocomplete="off">
+                            </div>
+                            <div class="form-group field-wide">
+                                <label class="form-label" for="setting-url_rule_user">用户主页模板（P1 开放，当前灰显）</label>
+                                <input type="text" class="form-input" id="setting-url_rule_user" value="/u/{username}" disabled autocomplete="off">
+                            </div>
+                            <div id="url-rule-feedback" style="min-height:20px;margin:6px 0;font-size:13px;line-height:1.6;"></div>
+                            <div id="url-rule-preview" style="padding:12px;background:var(--notice-bg);border-left:3px solid var(--info);border-radius:4px;font-size:13px;color:var(--text);line-height:1.8;"></div>
+                            <div class="notice" style="margin-top:12px;">
+                                <span class="ico"><i data-icon="alert"></i></span>
+                                <div>
+                                    <strong>.html 后缀的服务器要求：</strong>nginx / Apache / Caddy 已原生支持「不存在的 .html 回退到 PHP」；IIS 需使用本项目 <code>web.config</code>（已内置 Front Html Fallback 规则）。<br>
+                                    共享主机无法改重写规则时：保持 URL 伪静态关闭（地址形如 <code>/index.php/p/4.html</code>），或改用无后缀模板（如 <code>/article/{id}</code>）。<br>
+                                    历史自定义路径的 301（多次改规则场景）将在 P1 支持；恢复默认后旧自定义地址不会 301。
+                                </div>
+                            </div>
+                            <div style="margin-top:12px;">
+                                <button type="button" class="btn" id="url-rule-reset" data-action="reset-url-rules"><i data-icon="refresh"></i> 恢复默认</button>
                             </div>
                         </div>
                     </div>

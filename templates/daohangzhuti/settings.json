@@ -26,10 +26,24 @@
       "group": "动态主页"
     },
     {
+      "key": "dyn_eyebrow_en",
+      "type": "text",
+      "label": "【英文】动态主页·眉标",
+      "default": "CURATED AI DIRECTORY",
+      "group": "动态主页"
+    },
+    {
       "key": "dyn_title1",
       "type": "text",
       "label": "动态主页·标题第一行",
       "default": "让 AI 为你",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_title1_en",
+      "type": "text",
+      "label": "【英文】动态主页·标题第一行",
+      "default": "Curated AI tools to",
       "group": "动态主页"
     },
     {
@@ -40,10 +54,24 @@
       "group": "动态主页"
     },
     {
+      "key": "dyn_title2_en",
+      "type": "text",
+      "label": "【英文】动态主页·标题第二行（渐变色）",
+      "default": "boost your workflow",
+      "group": "动态主页"
+    },
+    {
       "key": "dyn_desc",
       "type": "text",
       "label": "动态主页·副标题",
       "default": "精选收录 · 持续更新 · 一个入口找到好用的 AI 工具",
+      "group": "动态主页"
+    },
+    {
+      "key": "dyn_desc_en",
+      "type": "text",
+      "label": "【英文】动态主页·副标题",
+      "default": "Handpicked · Updated regularly · Find the right AI tool in one place",
       "group": "动态主页"
     },
     {
@@ -54,6 +82,13 @@
       "group": "动态主页"
     },
     {
+      "key": "dyn_btn1_en",
+      "type": "text",
+      "label": "【英文】动态主页·主按钮",
+      "default": "Start exploring",
+      "group": "动态主页"
+    },
+    {
       "key": "dyn_btn2",
       "type": "text",
       "label": "动态主页·次按钮",
@@ -61,10 +96,41 @@
       "group": "动态主页"
     },
     {
+      "key": "dyn_btn2_en",
+      "type": "text",
+      "label": "【英文】动态主页·次按钮",
+      "default": "Submit a site",
+      "group": "动态主页"
+    },
+    {
+      "key": "header_logo",
+      "type": "image",
+      "label": "页头 Logo（留空用默认图标）",
+      "desc": "上传或填写图片地址。建议正方形 PNG/SVG/JPG（如 64×64 以上），高度不超过 32px；留空则显示默认圆形图标。",
+      "default": "",
+      "cssRule": ".nav-brand__logo-default{display:none!important}.nav-brand__logo-img{display:block!important}",
+      "group": "基础信息"
+    },
+    {
       "key": "brand_name",
       "type": "text",
       "label": "站点名称",
       "default": "简洁导航",
+      "group": "基础信息"
+    },
+    {
+      "key": "seo_home_title",
+      "type": "text",
+      "label": "首页浏览器标签标题",
+      "desc": "只改浏览器标签页显示的标题，留空则使用默认「AI工具导航 - 精选AI工具与网站 | 站点名」。顶栏名称请在上方「站点名称」修改。",
+      "default": "",
+      "group": "基础信息"
+    },
+    {
+      "key": "brand_name_en",
+      "type": "text",
+      "label": "【英文】站点名称",
+      "default": "Clean Directory",
       "group": "基础信息"
     },
     {
@@ -75,10 +141,24 @@
       "group": "基础信息"
     },
     {
+      "key": "hero_title_en",
+      "type": "text",
+      "label": "【英文】首页大标题",
+      "default": "Discover great tools and websites",
+      "group": "基础信息"
+    },
+    {
       "key": "hero_subtitle",
       "type": "text",
       "label": "副标题（规模副标题留空时显示）",
       "default": "精选收录，持续更新",
+      "group": "基础信息"
+    },
+    {
+      "key": "hero_subtitle_en",
+      "type": "text",
+      "label": "【英文】副标题（规模副标题留空时显示）",
+      "default": "Handpicked, regularly updated",
       "group": "基础信息"
     },
     {
@@ -171,10 +251,24 @@
       "group": "登录注册文案"
     },
     {
+      "key": "login_user_ph_en",
+      "type": "text",
+      "label": "【英文】登录·用户名提示语",
+      "default": "Username or email",
+      "group": "登录注册文案"
+    },
+    {
       "key": "login_pwd_ph",
       "type": "text",
       "label": "登录·密码提示语",
       "default": "请输入密码",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "login_pwd_ph_en",
+      "type": "text",
+      "label": "【英文】登录·密码提示语",
+      "default": "Password",
       "group": "登录注册文案"
     },
     {
@@ -185,10 +279,24 @@
       "group": "登录注册文案"
     },
     {
+      "key": "reg_user_ph_en",
+      "type": "text",
+      "label": "【英文】注册·用户名提示语",
+      "default": "3-20 letters or digits",
+      "group": "登录注册文案"
+    },
+    {
       "key": "reg_email_ph",
       "type": "text",
       "label": "注册·邮箱提示语",
       "default": "请输入邮箱",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_email_ph_en",
+      "type": "text",
+      "label": "【英文】注册·邮箱提示语",
+      "default": "Email address",
       "group": "登录注册文案"
     },
     {
@@ -199,10 +307,24 @@
       "group": "登录注册文案"
     },
     {
+      "key": "reg_pwd_ph_en",
+      "type": "text",
+      "label": "【英文】注册·密码提示语",
+      "default": "At least 6 characters",
+      "group": "登录注册文案"
+    },
+    {
       "key": "reg_confirm_ph",
       "type": "text",
       "label": "注册·确认密码提示语",
       "default": "请再次输入密码",
+      "group": "登录注册文案"
+    },
+    {
+      "key": "reg_confirm_ph_en",
+      "type": "text",
+      "label": "【英文】注册·确认密码提示语",
+      "default": "Re-enter password",
       "group": "登录注册文案"
     },
     {

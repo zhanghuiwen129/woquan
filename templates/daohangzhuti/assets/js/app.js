@@ -6,9 +6,9 @@
  * 更新任意模块后，请同步递增所有导入路径中的版本号（建议使用日期戳 YYYYMMDD + 序号）。
  */
 import * as api from './modules/api.js?v=20261117.1';
-import * as auth from './modules/auth.js?v=20261207.1';
-import * as timeline from './modules/timeline.js?v=20261129.15';
-import * as interact from './modules/interact.js?v=20261117.1';
+import * as auth from './modules/auth.js?v=20261207.2';
+import * as timeline from './modules/timeline.js?v=20261208.1';
+import * as interact from './modules/interact.js?v=20261208.1';
 import * as publish from './modules/publish.js?v=20261129.15';
 import * as ui from './modules/ui.js?v=20261207.1';
 import * as events from './modules/events.js?v=20261117.1';

@@ -14,14 +14,16 @@ namespace Hublog\Core;
 final class FrontRouter
 {
     /**
-     * @param string $base    站点部署前缀（根目录为空串）
-     * @param string $path    当前请求路径
-     * @param string $themeDir 当前主题模板目录（含末尾斜杠）
+     * @param string $base        站点部署前缀（根目录为空串）
+     * @param string $path        当前请求路径
+     * @param string $themeDir    当前主题模板目录（含末尾斜杠）
+     * @param array  $siteSettings 站点设置（网址自定义规则来源；默认值兼容旧调用）
      */
     public function __construct(
         private string $base,
         private string $path,
-        private string $themeDir
+        private string $themeDir,
+        private array $siteSettings = []
     ) {
     }
 
@@ -40,7 +42,8 @@ final class FrontRouter
      *     isUnknownPath: ?bool,
      *     ssrVisWhere: string,
      *     ssrVisParams: array,
-     *     earlyExit: ?array{status: int, body: string}
+     *     canonicalPath: ?string,
+     *     earlyExit: ?array{status: int, body: string, location?: string}
      * }
      */
     public function resolve(): array
@@ -52,6 +55,8 @@ final class FrontRouter
         $searchQuery = null;
         $isUnknownPath = null;
         $earlyExit = null;
+        // 网址自定义：仅动态详情页产出干净路径，供 SeoInjector 单点覆盖 canonical/og/JSON-LD/面包屑
+        $canonicalPath = null;
         // 导航主题 TDK 元数据（2026-12-07）：仅 daohangzhuti 生成，其他主题恒 null。
         // 只携带"原始素材"（名称/描述/分类），模板拼装在 SeoInjector 完成，
         // 这样 FrontRouter 不必依赖 siteName/siteSettings，也不改 index.php 注入顺序。
@@ -60,27 +65,96 @@ final class FrontRouter
         // SSR 固定游客视角：首屏/Meta/JSON-LD 全部按游客口径渲染，不引入登录态。
         // 片段在主查询与下面的首屏辅助查询中共用。
         [$ssrVisWhere, $ssrVisParams] = VisibilityPolicy::where(0);
-        if (preg_match('#^' . preg_quote($this->base, '#') . '/p/(\d+)/?$#', $this->path, $matches)) {
+
+        // ===== 网址自定义分支：优先级高于固定路由链与主题扩展页自动发现（R12）=====
+        // 仅在「状态 + 模板正则命中」时接管；其余路径原样落到下面的固定路由链。
+        // 类内不写 header()/exit()，301 与 404 一样以 earlyExit 描述符交给入口执行。
+        $postRuleHandled = false;
+        if (array_key_exists('post', UrlRule::TYPES)) {
+            $cleanPath = $this->normalizeCleanPath($this->path);
+            if (UrlRule::isActive('post', $this->siteSettings)) {
+                $customParams = UrlRule::match('post', $cleanPath, $this->siteSettings);
+                if ($customParams !== null && isset($customParams['id'])) {
+                    // 自定义形状命中：与默认路径共用同一段详情查询/可见性/付费墙逻辑
+                    $templatePath = $this->themeDir . 'post.html';
+                    $detailOut = [
+                        'postDetail' => &$postDetail,
+                        'paywallHtml' => &$paywallHtml,
+                        'earlyExit' => &$earlyExit,
+                    ];
+                    if ($this->loadPostDetail((int)$customParams['id'], $ssrVisWhere, $ssrVisParams, $detailOut)) {
+                        $canonicalPath = UrlRule::postPath((int)$customParams['id'], $this->siteSettings);
+                        $postRuleHandled = true;
+                    } else {
+                        return [
+                            'templatePath' => $templatePath,
+                            'postDetail' => $postDetail,
+                            'categoryDetail' => $categoryDetail,
+                            'paywallHtml' => $paywallHtml,
+                            'searchQuery' => $searchQuery,
+                            'isUnknownPath' => $isUnknownPath,
+                            'ssrVisWhere' => $ssrVisWhere,
+                            'ssrVisParams' => $ssrVisParams,
+                            'canonicalPath' => $canonicalPath,
+                            'earlyExit' => $earlyExit,
+                        ];
+                    }
+                } else {
+                    // ACTIVE：旧默认路径 /p/4 → 301 到当前模板地址
+                    $customPath = UrlRule::legacyToCustom('post', $cleanPath, $this->siteSettings);
+                    if ($customPath !== null) {
+                        $location = PathResolver::pageUrl($customPath, $this->siteSettings, [], $this->base);
+                        if ($location !== '') {
+                            $earlyExit = ['status' => 301, 'location' => $location, 'body' => ''];
+                            return [
+                                'templatePath' => $templatePath,
+                                'postDetail' => $postDetail,
+                                'categoryDetail' => $categoryDetail,
+                                'paywallHtml' => $paywallHtml,
+                                'searchQuery' => $searchQuery,
+                                'isUnknownPath' => $isUnknownPath,
+                                'ssrVisWhere' => $ssrVisWhere,
+                                'ssrVisParams' => $ssrVisParams,
+                                'canonicalPath' => $canonicalPath,
+                                'earlyExit' => $earlyExit,
+                            ];
+                        }
+                    }
+                }
+            } else {
+                // REVERTING / NEUTRAL：已保存的自定义形状 → 301 回默认路径（NEUTRAL 下模板即默认，不会命中）
+                $legacyPath = UrlRule::customToLegacy('post', $cleanPath, $this->siteSettings);
+                if ($legacyPath !== null) {
+                    $location = PathResolver::pageUrl($legacyPath, $this->siteSettings, [], $this->base);
+                    if ($location !== '') {
+                        $earlyExit = ['status' => 301, 'location' => $location, 'body' => ''];
+                        return [
+                            'templatePath' => $templatePath,
+                            'postDetail' => $postDetail,
+                            'categoryDetail' => $categoryDetail,
+                            'paywallHtml' => $paywallHtml,
+                            'searchQuery' => $searchQuery,
+                            'isUnknownPath' => $isUnknownPath,
+                            'ssrVisWhere' => $ssrVisWhere,
+                            'ssrVisParams' => $ssrVisParams,
+                            'canonicalPath' => $canonicalPath,
+                            'earlyExit' => $earlyExit,
+                        ];
+                    }
+                }
+            }
+        }
+
+        if ($postRuleHandled) {
+            // 自定义模板已命中：模板与详情数据均已在上支路就绪，跳过固定路由链
+        } elseif (preg_match('#^' . preg_quote($this->base, '#') . '/p/(\d+)/?$#', $this->path, $matches)) {
             $templatePath = $this->themeDir . 'post.html';
-            try {
-                $stmt = Database::getInstance()->prepare(
-                    "SELECT p.id, p.title, p.content, p.images, p.created_at, p.updated_at, p.user_id, p.post_type,"
-                    . " p.visibility, p.circle_id,"
-                    . " u.nickname, u.username, u.avatar"
-                    . " FROM posts p LEFT JOIN users u ON u.id = p.user_id"
-                    . " WHERE p.id = ? AND p.status = 1 AND {$ssrVisWhere} LIMIT 1"
-                );
-                $stmt->execute(array_merge([(int)$matches[1]], $ssrVisParams));
-                $postDetail = $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
-            } catch (\Throwable $e) {
-                $postDetail = null;
-            }
-            // 二次内存判定：SQL 片段与权威策略同口径，防止未来 SELECT/WHERE 漂移造成绕过。
-            if ($postDetail && !VisibilityPolicy::canView($postDetail, 0)) {
-                $postDetail = null;
-            }
-            if (!$postDetail) {
-                $earlyExit = ['status' => 404, 'body' => '动态不存在'];
+            $detailOut = [
+                'postDetail' => &$postDetail,
+                'paywallHtml' => &$paywallHtml,
+                'earlyExit' => &$earlyExit,
+            ];
+            if (!$this->loadPostDetail((int)$matches[1], $ssrVisWhere, $ssrVisParams, $detailOut)) {
                 return [
                     'templatePath' => $templatePath,
                     'postDetail' => $postDetail,
@@ -90,42 +164,9 @@ final class FrontRouter
                     'isUnknownPath' => $isUnknownPath,
                     'ssrVisWhere' => $ssrVisWhere,
                     'ssrVisParams' => $ssrVisParams,
+                    'canonicalPath' => $canonicalPath,
                     'earlyExit' => $earlyExit,
                 ];
-            }
-            // V97：内容付费墙 —— 首屏是游客视角，付费内容只输出试读。
-            // 在源头截断 $postDetail['content']，下游 seo_paragraphs / og / JSON-LD / POST_CONTENT_TEXT
-            // 全部派生自它，一处裁剪全覆盖，杜绝付费全文从 SEO 元信息泄露。
-            $paywallInfo = ['locked' => false];
-            $paywallHtml = '';
-            try {
-                $paywallInfo = ContentPayService::paywallForSeo($postDetail);
-                if (!empty($paywallInfo['locked'])) {
-                    $postDetail['content'] = ContentPayService::preview(
-                        (string)$postDetail['content'],
-                        (int)($paywallInfo['preview_ratio'] ?? 30)
-                    );
-                    $postDetail['images'] = ''; // 首屏只输出试读，不暴露媒体原 URL
-                    $pLabel = ($paywallInfo['product_type'] ?? 'post') === 'column' ? '专栏' : '单篇';
-                    $pPrice = number_format((float)($paywallInfo['price'] ?? 0), 2);
-                    $postPathBase = $this->base === '' ? '' : $this->base;
-                    $pUrl = $postPathBase . '/p/' . (int)$postDetail['id'];
-                    $paywallHtml = '<div class="paywall-card" data-paywall="1"'
-                        . ' data-product-type="' . htmlspecialchars((string)($paywallInfo['product_type'] ?? 'post'), ENT_QUOTES, 'UTF-8') . '"'
-                        . ' data-target-id="' . (int)($paywallInfo['target_id'] ?? 0) . '"'
-                        . ' data-price="' . htmlspecialchars($pPrice, ENT_QUOTES, 'UTF-8') . '"'
-                        . ' data-post-id="' . (int)$postDetail['id'] . '"'
-                        . ' data-login-url="' . htmlspecialchars($postPathBase . '/login', ENT_QUOTES, 'UTF-8') . '"'
-                        . ' data-post-url="' . htmlspecialchars($pUrl, ENT_QUOTES, 'UTF-8') . '">'
-                        . '<p class="paywall-title">剩余内容需付费解锁</p>'
-                        . '<p class="paywall-price">¥' . htmlspecialchars($pPrice, ENT_QUOTES, 'UTF-8') . '</p>'
-                        . '<button type="button" class="paywall-unlock" data-action="content-unlock">解锁' . $pLabel . '全文</button>'
-                        . '</div>';
-                }
-            } catch (\Throwable $e) {
-                // 付费判定失败一律按「未锁」降级，绝不因付费链路让详情页 500
-                $paywallInfo = ['locked' => false];
-                $paywallHtml = '';
             }
         } elseif (preg_match('#^' . preg_quote($this->base, '#') . '/u/([a-zA-Z0-9_-]+)/followers/?$#', $this->path, $matches)) {
             // 用户粉丝列表页 /u/{username}/followers
@@ -230,8 +271,108 @@ final class FrontRouter
             'navMeta' => $navMeta,
             'ssrVisWhere' => $ssrVisWhere,
             'ssrVisParams' => $ssrVisParams,
+            'canonicalPath' => $canonicalPath,
             'earlyExit' => $earlyExit,
         ];
+    }
+
+    /**
+     * 动态详情统一加载：SQL + VisibilityPolicy 可见性 + 付费墙 SEO 截断。
+     *
+     * 默认路径 /p/{id} 与自定义模板路径共用本方法，确保两条分支页面内容
+     * （含付费墙与 SEO 元信息）逐字节一致；404 语义也保持原样。
+     *
+     * @param string $ssrVisWhere  VisibilityPolicy::where(0) 的 SQL 片段（字符串）
+     * @param array  $ssrVisParams 对应绑定参数
+     * @param array  $out          引用容器：postDetail / paywallHtml / earlyExit
+     * @return bool true=详情可用；false=已写入 404 earlyExit
+     */
+    private function loadPostDetail(
+        int $postId,
+        string $ssrVisWhere,
+        array $ssrVisParams,
+        array &$out
+    ): bool {
+        $out['postDetail'] = null;
+        $out['paywallHtml'] = null;
+        $out['earlyExit'] = null;
+        try {
+            $stmt = Database::getInstance()->prepare(
+                "SELECT p.id, p.title, p.content, p.images, p.created_at, p.updated_at, p.user_id, p.post_type,"
+                . " p.visibility, p.circle_id,"
+                . " u.nickname, u.username, u.avatar"
+                . " FROM posts p LEFT JOIN users u ON u.id = p.user_id"
+                . " WHERE p.id = ? AND p.status = 1 AND {$ssrVisWhere} LIMIT 1"
+            );
+            $stmt->execute(array_merge([$postId], $ssrVisParams));
+            $out['postDetail'] = $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+        } catch (\Throwable $e) {
+            $out['postDetail'] = null;
+        }
+        // 二次内存判定：SQL 片段与权威策略同口径，防止未来 SELECT/WHERE 漂移造成绕过。
+        if ($out['postDetail'] && !VisibilityPolicy::canView($out['postDetail'], 0)) {
+            $out['postDetail'] = null;
+        }
+        if (!$out['postDetail']) {
+            $out['earlyExit'] = ['status' => 404, 'body' => '动态不存在'];
+            return false;
+        }
+
+        $postDetail = &$out['postDetail'];
+        // V97：内容付费墙 —— 首屏是游客视角，付费内容只输出试读。
+        // 在源头截断 $postDetail['content']，下游 seo_paragraphs / og / JSON-LD / POST_CONTENT_TEXT
+        // 全部派生自它，一处裁剪全覆盖，杜绝付费全文从 SEO 元信息泄露。
+        $paywallInfo = ['locked' => false];
+        $out['paywallHtml'] = '';
+        try {
+            $paywallInfo = ContentPayService::paywallForSeo($postDetail);
+            if (!empty($paywallInfo['locked'])) {
+                $postDetail['content'] = ContentPayService::preview(
+                    (string)$postDetail['content'],
+                    (int)($paywallInfo['preview_ratio'] ?? 30)
+                );
+                $postDetail['images'] = ''; // 首屏只输出试读，不暴露媒体原 URL
+                $pLabel = ($paywallInfo['product_type'] ?? 'post') === 'column' ? '专栏' : '单篇';
+                $pPrice = number_format((float)($paywallInfo['price'] ?? 0), 2);
+                $postPathBase = $this->base === '' ? '' : $this->base;
+                $pUrl = $postPathBase . '/p/' . (int)$postDetail['id'];
+                $out['paywallHtml'] = '<div class="paywall-card" data-paywall="1"'
+                    . ' data-product-type="' . htmlspecialchars((string)($paywallInfo['product_type'] ?? 'post'), ENT_QUOTES, 'UTF-8') . '"'
+                    . ' data-target-id="' . (int)($paywallInfo['target_id'] ?? 0) . '"'
+                    . ' data-price="' . htmlspecialchars($pPrice, ENT_QUOTES, 'UTF-8') . '"'
+                    . ' data-post-id="' . (int)$postDetail['id'] . '"'
+                    . ' data-login-url="' . htmlspecialchars($postPathBase . '/login', ENT_QUOTES, 'UTF-8') . '"'
+                    . ' data-post-url="' . htmlspecialchars($pUrl, ENT_QUOTES, 'UTF-8') . '">'
+                    . '<p class="paywall-title">剩余内容需付费解锁</p>'
+                    . '<p class="paywall-price">¥' . htmlspecialchars($pPrice, ENT_QUOTES, 'UTF-8') . '</p>'
+                    . '<button type="button" class="paywall-unlock" data-action="content-unlock">解锁' . $pLabel . '全文</button>'
+                    . '</div>';
+            }
+        } catch (\Throwable $e) {
+            // 付费判定失败一律按「未锁」降级，绝不因付费链路让详情页 500
+            $paywallInfo = ['locked' => false];
+            $out['paywallHtml'] = '';
+        }
+        return true;
+    }
+
+    /**
+     * 把入口传来的请求路径归一化为干净路径：剥 base、剥 /index.php、保证单前导 /。
+     *
+     * 与 PathResolver::pageUrl() 的 $path 契约一致；返回路径不含 $base、不含 /index.php。
+     */
+    private function normalizeCleanPath(string $path): string
+    {
+        $clean = $path;
+        // 必须有路径边界：base=/blog 时 /blogger/p/4 不能被误剥成 ger/p/4
+        if ($this->base !== '' && ($clean === $this->base || str_starts_with($clean, $this->base . '/'))) {
+            $clean = substr($clean, strlen($this->base));
+        }
+        if (str_starts_with($clean, '/index.php')) {
+            $clean = substr($clean, strlen('/index.php'));
+        }
+        $clean = '/' . ltrim($clean, '/');
+        return $clean === '/' ? '/' : rtrim($clean, '/');
     }
 
     /**

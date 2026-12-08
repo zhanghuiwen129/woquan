@@ -35,6 +35,11 @@ final class Schema
         'source'          => "VARCHAR(20) NOT NULL DEFAULT 'user' COMMENT '数据来源：preset预设导入 / user用户提交'",
     ];
 
+    /** 分类表新增字段：英文名称（用于 /en/ 英文版直出，空则沿用中文名） */
+    private const CATEGORY_COLUMNS = [
+        'name_en' => "VARCHAR(50) DEFAULT NULL COMMENT '分类英文名称'",
+    ];
+
     private const APPLY_TABLE_SQL = "CREATE TABLE IF NOT EXISTS plugin_nav_applications (
         `id` INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
         `user_id` INT(10) UNSIGNED DEFAULT NULL COMMENT '提交用户，游客为 NULL',
@@ -82,7 +87,7 @@ final class Schema
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
     /** 当前结构版本；每次新增字段/表时 +1 */
-    private const TARGET_VERSION = 3;
+    private const TARGET_VERSION = 4;
 
     public static function ensure(): void
     {
@@ -92,6 +97,7 @@ final class Schema
             }
             self::ensureBaseTables();
             self::ensureSiteColumns();
+            self::ensureCategoryColumns();
             self::ensureApplicationTable();
             self::ensurePromotionTable();
             self::setVersion(self::TARGET_VERSION);
@@ -140,6 +146,7 @@ final class Schema
         Database::query("CREATE TABLE IF NOT EXISTS plugin_nav_categories (
             `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
             `name` varchar(50) NOT NULL,
+            `name_en` varchar(50) DEFAULT NULL COMMENT '分类英文名称',
             `description` text,
             `icon` varchar(100) DEFAULT NULL,
             `sort_order` int(11) NOT NULL DEFAULT '0',
@@ -186,6 +193,20 @@ final class Schema
             }
         }
         self::tryAddIndex('plugin_nav_sites', 'idx_nav_pin', ['is_pinned', 'sort_order']);
+    }
+
+    private static function ensureCategoryColumns(): void
+    {
+        foreach (self::CATEGORY_COLUMNS as $name => $definition) {
+            if (self::columnExists('plugin_nav_categories', $name)) {
+                continue;
+            }
+            try {
+                Database::query("ALTER TABLE plugin_nav_categories ADD COLUMN `{$name}` {$definition}");
+            } catch (\Throwable $e) {
+                Logger::error("[nav schema] 分类表加字段 {$name} 失败: " . $e->getMessage());
+            }
+        }
     }
 
     private static function ensureApplicationTable(): void

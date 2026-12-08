@@ -1,0 +1,17 @@
+{
+  "id": "wendazhuti",
+  "name": "问答社区",
+  "version": "1.0.0",
+  "author": "woquan",
+  "description": "问答社区主题：Hero 搜索 + 问题流筛选 + 多回答采纳 + 适老化，数据全部来自站点真实接口。",
+  "preview": "preview.svg",
+  "contract": "1.0",
+  "inherits_js": "wendazhuti",
+  "content_format": "markdown",
+  "inline_media": false,
+  "skin": {
+    "variables": ["--primary", "--primary-d", "--bg", "--card", "--t1", "--t2", "--line", "--orange", "--green", "--red"],
+    "dark_mode": false,
+    "custom_color": true
+  }
+}

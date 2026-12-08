@@ -2,6 +2,7 @@
  * woquan 时间线 & 帖子渲染
  */
 import { PAGE_BASE } from './config.js?v=20260803.5';
+import { buildPostUrl } from './url-rules.js?v=20261208.1';
 import { getTextLength, truncateText, renderMarkdown } from './utils.js?v=20261112.2';
 
 export async function loadTimeline(app, append = false) {
@@ -87,7 +88,7 @@ export function buildTypeBlockHtml(app, post, isDetail = false) {
     // 而卡片进详情只有「标题 / 置顶 / 查看全文」三处入口 ——
     // 三者全缺时整张卡片点不进详情页，这里补一个明确入口。
     if (!isDetail) {
-        html += `<a class="tp-more" href="${PAGE_BASE}/p/${post.id}">查看详情 ›</a>`;
+        html += `<a class="tp-more" href="${buildPostUrl(post.id)}">查看详情 ›</a>`;
     }
     return html;
 }
@@ -347,7 +348,7 @@ export function createPostElement(app, post, isDetail = false) {
             ? buildTitlePreviewHtml(app, post.content, post.id).html
             : buildCollapseHtml(app, post.content).html);
     const titleHtml = hasTitle
-        ? `<a class="moment-title" href="${PAGE_BASE}/p/${post.id}">${app.escapeHtml(post.title)}</a>`
+        ? `<a class="moment-title" href="${buildPostUrl(post.id)}">${app.escapeHtml(post.title)}</a>`
         : '';
     const categoryName = getCategoryName(app, post.category_id);
     const categoryHtml = categoryName
@@ -453,7 +454,7 @@ export function renderPinnedSection(app, pinnedPosts) {
                 ? app.escapeHtml(truncateText(post.content || '', 40))
                 : app.escapeHtml(post.content || '');
             return `
-                <a class="pinned-item${hasTitle ? ' has-title' : ''}" href="${PAGE_BASE}/p/${post.id}">
+                <a class="pinned-item${hasTitle ? ' has-title' : ''}" href="${buildPostUrl(post.id)}">
                     <div class="pinned-card-body">
                         ${titleHtml}
                         <div class="pinned-text">${previewText}</div>
@@ -538,7 +539,7 @@ export function buildTitlePreviewHtml(app, content, postId) {
     }
     const short = truncateText(content, limit);
     return {
-        html: `<span class="text-short">${renderMarkdown(short, PAGE_BASE)}...<a class="preview-more" href="${PAGE_BASE}/p/${postId}">查看全文</a></span>`,
+        html: `<span class="text-short">${renderMarkdown(short, PAGE_BASE)}...<a class="preview-more" href="${buildPostUrl(postId)}">查看全文</a></span>`,
         collapsed: true
     };
 }

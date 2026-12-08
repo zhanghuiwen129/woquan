@@ -2,6 +2,7 @@
  * woquan 交互功能（点赞、评论、社交）
  */
 import { BASE_URL } from './config.js?v=20260803.5';
+import { buildPostUrl } from './url-rules.js?v=20261208.1';
 import { formatText, renderMarkdown } from './utils.js?v=20261112.2';
 import { cleanupOrphanUploads } from './publish.js?v=20260908.1';
 
@@ -630,7 +631,7 @@ export function updatePostSocial(app, postId, postData) {
 export async function sharePost(app, postId) {
     try {
         const postEl = document.querySelector(`.moment-item[data-id="${postId}"]`);
-        const shareUrl = `${BASE_URL}/p/${postId}`;
+        const shareUrl = buildPostUrl(postId);
         let shareTitle = document.title || '';
         let shareDesc = '';
         if (postEl) {
