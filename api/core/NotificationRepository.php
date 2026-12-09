@@ -22,7 +22,7 @@ namespace Hublog\Core;
 class NotificationRepository
 {
     private const ALLOWED_TYPES = [
-        'comment', 'like', 'comment_like', 'follow', 'mention', 'system', 'message', 'category',
+        'comment', 'like', 'comment_like', 'follow', 'mention', 'system', 'message', 'category', 'badge',
     ];
 
     /** index() —— 列表 WHERE 助手（含 n. 别名与可选游标），与两种分页列表共用 */

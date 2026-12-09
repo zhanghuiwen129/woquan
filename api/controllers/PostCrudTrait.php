@@ -23,6 +23,7 @@ use Hublog\Core\Exception\HublogException;
 use Hublog\Core\SsePush;
 use Hublog\Core\ContentPayService;
 use Hublog\Core\VisibilityPolicy;
+use Hublog\Core\PointRepository;
 
 trait PostCrudTrait
 {
@@ -320,7 +321,11 @@ trait PostCrudTrait
             if ($qText === '') {
                 return Response::error('请填写你想问的问题', 400);
             }
-            $typeConfig = ['question' => $qText];
+            // 问答悬赏：5~5000 积分，0=不悬赏；发布时从余额扣除，采纳时结算给答主
+            $bountyPoints = $request->getInt('bounty_points', 0);
+            if ($bountyPoints < 5) $bountyPoints = 0;
+            if ($bountyPoints > 5000) $bountyPoints = 5000;
+            $typeConfig = ['question' => $qText, 'bounty_points' => $bountyPoints];
         } elseif ($postType === 'team') {
             $needCount = (int)$request->getInt('need_count', 0);
             if ($needCount < 0) $needCount = 0;
@@ -663,6 +668,19 @@ trait PostCrudTrait
             // V57：建投票（同一个事务里，建失败整条动态回滚）
             // V59：问答 / 组队 / 打卡 附加表（与投票同一事务，失败整条回滚）
             PostRepository::insertPostTypeExtras($postId, $postType, $typeConfig, $userId);
+
+            // 悬赏积分扣费与发帖同事务：余额不足抛异常，整条动态回滚
+            $bountyPoints = (int)($typeConfig['bounty_points'] ?? 0);
+            if ($postType === 'question' && $bountyPoints > 0) {
+                PointRepository::addPoints(
+                    $userId,
+                    -$bountyPoints,
+                    'spend',
+                    'bounty',
+                    $postId,
+                    '发布积分悬赏问题'
+                );
+            }
 
             if ($pollConfig) {
                 $this->createPollForPost($postId, $userId, $pollConfig);

@@ -36,7 +36,7 @@ class NotificationController extends BaseController
 
         // 分类筛选：App 通知页要分「评论/点赞/关注/系统」等 tab
         // 支持逗号分隔多类型（如 like,comment_like 合并进「点赞」tab），每个都过白名单
-        $allowedTypes = ['comment', 'like', 'comment_like', 'follow', 'mention', 'system', 'message', 'category'];
+        $allowedTypes = ['comment', 'like', 'comment_like', 'follow', 'mention', 'system', 'message', 'category', 'badge'];
         $types = [];
         foreach (explode(',', strtolower(trim((string)$request->getString('type')))) as $t) {
             $t = trim($t);

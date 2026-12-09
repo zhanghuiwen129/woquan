@@ -404,6 +404,7 @@ class PostRepository
             Database::insert('questions', [
                 'post_id' => $postId,
                 'question' => $typeConfig['question'],
+                'bounty_points' => max(0, min(5000, (int)($typeConfig['bounty_points'] ?? 0))),
                 'created_at' => Helper::now()
             ]);
         } elseif ($postType === 'team') {
@@ -849,6 +850,54 @@ class PostRepository
         );
     }
 
+    /** buildQuestionData() —— 悬赏字段单独取，避免改动 findQuestionByPostId 的既有 SQL 契约 */
+    public static function findQuestionBounty(int $postId): ?array
+    {
+        return Database::fetchOne(
+            "SELECT q.bounty_points, q.bounty_status, p.is_anonymous
+             FROM questions q INNER JOIN posts p ON p.id = q.post_id
+             WHERE q.post_id = ? LIMIT 1",
+            [$postId]
+        );
+    }
+
+    /**
+     * 采纳回答时结算悬赏：原子更新 bounty_status，防止并发重复发放。
+     * 返回实际发放的积分数；0 表示无悬赏或已结算。
+     */
+    public static function settleQuestionBounty(int $postId, int $answerUserId): int
+    {
+        return self::transaction(function () use ($postId, $answerUserId) {
+            $row = Database::fetchOne(
+                "SELECT bounty_points, bounty_status FROM questions WHERE post_id = ? LIMIT 1",
+                [$postId]
+            );
+            if (!$row || (int)($row['bounty_status'] ?? 0) !== 0) {
+                return 0;
+            }
+            $points = (int)($row['bounty_points'] ?? 0);
+            if ($points <= 0) {
+                return 0;
+            }
+            $changed = Database::query(
+                "UPDATE questions SET bounty_status = 1 WHERE post_id = ? AND bounty_status = 0",
+                [$postId]
+            )->rowCount();
+            if ($changed !== 1) {
+                return 0;
+            }
+            PointRepository::addPoints(
+                $answerUserId,
+                $points,
+                'reward',
+                'bounty',
+                $postId,
+                '问答悬赏采纳奖励'
+            );
+            return $points;
+        });
+    }
+
     /** buildQuestionData() —— 多回答列表（JOIN 用户，LIMIT 值走绑定） */
     public static function fetchQuestionAnswers(int $postId): array
     {
@@ -1107,6 +1156,12 @@ class PostRepository
             Database::rollBack();
             throw $e;
         }
+    }
+
+    /** like() —— 点赞/取消后读取 authoritative 冗余计数（与时间线展示口径一致） */
+    public static function fetchPostLikeCount(int $postId): int
+    {
+        return (int)Database::fetchColumn("SELECT like_count FROM posts WHERE id = ?", [$postId]);
     }
 
     /** like() —— 点赞用户简要清单（响应内使用） */
@@ -1516,6 +1571,18 @@ class PostRepository
         );
     }
 
+    /** 话题页 URL 去中文：按数字 id 反查话题（/topic/{id}） */
+    public static function findTopicById(int $id): ?array
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        return Database::fetchOne(
+            "SELECT id, name, slug, description, cover, post_count, status FROM topics WHERE id = ? AND status = 1 LIMIT 1",
+            [$id]
+        );
+    }
+
     /** category() —— 分类回显（字段清单与 findCategoryWithParentForFeed 不同，独立方法） */
     public static function findCategoryForFeed(int $categoryId): ?array
     {
@@ -1796,7 +1863,7 @@ class PostRepository
     public static function fetchTopics(int $limit): array
     {
         return Database::fetchAll(
-            "SELECT name, post_count FROM topics
+            "SELECT id, name, post_count FROM topics
                      WHERE status = 1
                      ORDER BY post_count DESC, id ASC LIMIT ?",
             [$limit]

@@ -99,7 +99,7 @@ class Migration
     // V106: 独立图库两表（gallery_albums 相册分组 + gallery_images 图片）
     // V107: 授权电子合同表 license_contracts（合同号/双状态/不可变快照/手写签名证据）
     // V108: 主题安装状态表 theme_states（与 plugin_states 对称，装/卸/删改造）
-    private static int $currentVersion = 108;
+    private static int $currentVersion = 110;
     private static bool $checked = false;
     /** 全新安装快速路径同请求只跑一次（install.php 只调用一次，这里防重放） */
     private static bool $freshChecked = false;

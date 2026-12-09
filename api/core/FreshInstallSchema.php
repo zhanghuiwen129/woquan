@@ -18,7 +18,7 @@ namespace Hublog\Core;
 final class FreshInstallSchema
 {
     /** 基线对应的 schema 版本，必须与 Migration::$currentVersion 一致 */
-    public const SCHEMA_VERSION = 108;
+    public const SCHEMA_VERSION = 110;
 
     /** @var array<string,string> 表名 => CREATE TABLE IF NOT EXISTS 语句 */
     public const STATEMENTS = array (
@@ -1063,14 +1063,16 @@ final class FreshInstallSchema
       `accepted_at` datetime DEFAULT NULL COMMENT \'采纳时间\',
       `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (`id`),
-      UNIQUE KEY `uk_qa_post_user` (`post_id`,`user_id`) COMMENT \'每人每帖只答一次\',
       KEY `idx_qa_post` (`post_id`),
-      KEY `idx_qa_user` (`user_id`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'问答帖回答（多回答，作者采纳其一）\'',
+      KEY `idx_qa_user` (`user_id`),
+      KEY `idx_qa_post_user` (`post_id`,`user_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'问答帖回答（一人可多答，作者采纳其一）\'',
       'questions' => 'CREATE TABLE IF NOT EXISTS `questions` (
       `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
       `post_id` int(11) unsigned NOT NULL,
       `question` varchar(255) NOT NULL COMMENT \'问题描述\',
+      `bounty_points` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'悬赏积分：0=无悬赏\',
+      `bounty_status` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'悬赏状态：0=待结算 1=已结算\',
       `status` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'0=待解决 1=已解决\',
       `answer` text,
       `answered_by` int(11) unsigned DEFAULT NULL,

@@ -68,9 +68,11 @@ trait PostCommentTrait
             $this->createNotification($postId, $user['id'], 'like');
         }
 
+        // like_count 用 posts 冗余列（与时间线/详情展示同源），避免与 likes 表实际行数口径不一致
+        // 导致前端点赞后数字突变（展示 7 → 点赞后 count(likes)=1）
         return Response::success([
             'liked' => $liked,
-            'like_count' => count($likes),
+            'like_count' => PostRepository::fetchPostLikeCount($postId),
             'likes' => $likes
         ]);
     }

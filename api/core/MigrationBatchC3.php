@@ -333,10 +333,10 @@ trait MigrationBatchC3
             `accepted_at` datetime DEFAULT NULL COMMENT '采纳时间',
             `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`),
-            UNIQUE KEY `uk_qa_post_user` (`post_id`,`user_id`) COMMENT '每人每帖只答一次',
             KEY `idx_qa_post` (`post_id`),
-            KEY `idx_qa_user` (`user_id`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问答帖回答（多回答，作者采纳其一）'";
+            KEY `idx_qa_user` (`user_id`),
+            KEY `idx_qa_post_user` (`post_id`,`user_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问答帖回答（一人可多答，作者采纳其一）'";
         try {
             Database::getInstance()->exec($sql);
         } catch (\Throwable $e) {

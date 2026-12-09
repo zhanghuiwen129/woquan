@@ -223,6 +223,7 @@ trait PostTypeTrait
         // 旧的单条 answer/answered_by 仅作兼容字段保留（migrate86 已把历史数据灌入新表）。
         $answerRows = PostRepository::fetchQuestionAnswers($postId) ?: [];
 
+        $bounty = PostRepository::findQuestionBounty($postId) ?: [];
         $answers = [];
         $accepted = null;
         $myAnswered = false;
@@ -243,6 +244,16 @@ trait PostTypeTrait
                     'vip_level' => (int)($a['vip_level'] ?? 0)
                 ]
             ];
+            // 匿名提问：回答者也统一脱敏，避免从回答列表反推出提问者身份
+            if (!empty($bounty['is_anonymous'])) {
+                $item['user'] = [
+                    'id' => 0,
+                    'nickname' => '匿名用户',
+                    'username' => 'anonymous',
+                    'avatar' => '',
+                    'vip_level' => 0
+                ];
+            }
             if ($item['is_accepted'] && $accepted === null) {
                 $accepted = $item;
             }
@@ -258,6 +269,8 @@ trait PostTypeTrait
 
         return [
             'question' => $row['question'],
+            'bounty_points' => (int)($bounty['bounty_points'] ?? 0),
+            'bounty_status' => (int)($bounty['bounty_status'] ?? 0),
             'status' => $status,
             'answer' => $legacyAnswer,
             'answer_count' => count($answers),
@@ -265,9 +278,9 @@ trait PostTypeTrait
             'accepted_answer_id' => $accepted ? $accepted['id'] : null,
             'answered_at' => $row['answered_at'] ?? null,
             'is_mine' => $myAnswered,
-            // V139：只要问题未解决且自己还没答过，任何人都可以回答
-            // （旧逻辑 answered_by === 0 导致全站只有第一个人能答，第二个人直接没入口）
-            'can_answer' => $status === 0 && !$myAnswered
+            // V141：只要问题未解决，任何人（含已答过的用户）都可以继续补充回答
+            // （V139 的 !$myAnswered 限制已放开：同一问题可补充多个角度的答案）
+            'can_answer' => $status === 0
         ];
     }
 
@@ -352,10 +365,9 @@ trait PostTypeTrait
         // 与是否作者无关。此前这条拦截会让作者本人一点「发布回答」就失败。
         // V139：多人可答 —— 写独立回答表，不再 UPDATE 覆盖 questions.answer
         // （旧实现会把上一个人的答案整个覆盖掉，第二个人等于抢答成功）
-        $dup = PostRepository::findQuestionAnswerByUser($postId, (int)$user['id']);
-        if ($dup) {
-            return Response::error('你已经回答过这个问题了', 400);
-        }
+        // V141：允许同一用户对同一问题多次回答（补充/更新答案）。
+        // 旧实现 findQuestionAnswerByUser 拦住重复回答，但问答社区里补充多条不同角度的答案是合理需求；
+        // 唯一键 uk_qa_post_user 已在 migrate109 删除，这里不再拦截。
         // 回答正文与发帖同口径：敏感词过滤后再 purify，禁止原始 content 直接落库
         $fAnswer = Moderation::filter($content, 'post', (int)$user['id'], $postId);
         if (!$fAnswer['ok']) {
@@ -416,6 +428,12 @@ trait PostTypeTrait
             Helper::now(),
             Helper::now()
         );
+        // 问答悬赏：采纳即结算给答主；结算失败不阻断采纳本身（余额异常等交给日志排查）
+        try {
+            PostRepository::settleQuestionBounty($postId, (int)$answer['user_id']);
+        } catch (\Throwable $e) {
+            error_log('[QA bounty settle] post=' . $postId . ' ' . $e->getMessage());
+        }
         return Response::success(
             $this->buildQuestionData($postId, (int)$user['id']),
             '已采纳该回答'

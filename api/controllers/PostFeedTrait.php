@@ -454,6 +454,15 @@ trait PostFeedTrait
         $currentUser = Auth::user($request);
         $userId = $currentUser['id'] ?? 0;
         $topic = trim($request->getString('name'));
+        // URL 去中文：话题页改用 /topic/{id}，前端传 id 而非 name。
+        // 按 id 反查出真实话题名，后续查询逻辑保持按 name（post_tags 存的是 name）。
+        $topicId = $request->getInt('id');
+        if ($topic === '' && $topicId > 0) {
+            $byId = PostRepository::findTopicById($topicId);
+            if ($byId) {
+                $topic = (string)($byId['name'] ?? '');
+            }
+        }
         // V95：提前解析话题元信息（头图 / 简介 / 讨论数），供各返回分支统一带上。
         $topicMeta = $this->resolveTopicMeta($topic);
 
@@ -803,7 +812,15 @@ trait PostFeedTrait
             if ($name === '' || mb_strlen($name, 'UTF-8') < 2) {
                 continue;
             }
+            // URL 去中文：返回话题 id 供前端拼 /topic/{id}。
+            // fetchHotTopicTags() 是 post_tags 聚合无 id，按 name 反查 topics 表补齐。
+            $topicId = (int)($row['id'] ?? 0);
+            if ($topicId <= 0) {
+                $meta = $this->resolveTopicMeta($name);
+                $topicId = (int)($meta['id'] ?? 0);
+            }
             $items[] = [
+                'id' => $topicId,
                 'name' => $name,
                 'post_count' => (int)($row['post_count'] ?? 0)
             ];

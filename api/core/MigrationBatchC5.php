@@ -1308,4 +1308,89 @@ trait MigrationBatchC5
 
         self::log('V108 完成');
     }
+
+    // ==================== V109：问答帖允许同一用户多次回答 ====================
+
+    /**
+     * V109 —— 删除 question_answers 的 uk_qa_post_user(post_id,user_id) 唯一键。
+     *
+     * V139 设计成「一人一帖一条回答」，但问答社区里对同一问题补充多个角度的答案是合理需求：
+     * 用户可能先答一部分、之后再补充，或被采纳后仍想加一条更新。保留 post_id/user_id
+     * 普通索引满足按帖/按人查询，去掉唯一键后由业务层控制频率即可。
+     * 用 information_schema 判存在再 DROP INDEX，重复执行幂等。
+     */
+    private static function migrate109(): void
+    {
+        self::log('开始 V109：问答回答允许一人多答（删除 uk_qa_post_user 唯一键）');
+        $ddl = "ALTER TABLE `question_answers` DROP INDEX `uk_qa_post_user`";
+        try {
+            $exists = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'question_answers'
+                   AND INDEX_NAME = 'uk_qa_post_user'"
+            );
+            if ($exists > 0) {
+                Database::getInstance()->exec($ddl);
+                self::log('V109：uk_qa_post_user 已删除');
+            } else {
+                self::log('V109：uk_qa_post_user 不存在，跳过');
+            }
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V109] ' . $e->getMessage());
+            throw $e;
+        }
+        // 自检：唯一键必须真的没了，否则不推进版本号
+        $left = (int)Database::fetchColumn(
+            "SELECT COUNT(*) FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'question_answers'
+               AND INDEX_NAME = 'uk_qa_post_user'"
+        );
+        if ($left > 0) {
+            throw new \RuntimeException('V109 自检失败：uk_qa_post_user 仍然存在');
+        }
+        self::log('V109 完成');
+    }
+
+    /**
+     * V110 —— 问答积分悬赏：questions 表新增 bounty_points / bounty_status。
+     *
+     * bounty_points：发布问题时预付的悬赏积分（0=无悬赏，5~5000）。
+     * bounty_status：0=待采纳结算 / 1=已采纳结算；采纳时原子更新，避免重复发放。
+     * 两列都带 information_schema 判存在，重复执行幂等。
+     */
+    private static function migrate110(): void
+    {
+        self::log('开始 V110：问答积分悬赏字段');
+        $columns = [
+            'bounty_points' => "ALTER TABLE `questions` ADD COLUMN `bounty_points` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '悬赏积分：0=无悬赏' AFTER `question`",
+            'bounty_status' => "ALTER TABLE `questions` ADD COLUMN `bounty_status` tinyint(1) NOT NULL DEFAULT '0' COMMENT '悬赏状态：0=待结算 1=已结算' AFTER `bounty_points`",
+        ];
+        try {
+            foreach ($columns as $name => $ddl) {
+                $exists = (int)Database::fetchColumn(
+                    "SELECT COUNT(*) FROM information_schema.COLUMNS
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'questions' AND COLUMN_NAME = ?",
+                    [$name]
+                );
+                if ($exists === 0) {
+                    Database::getInstance()->exec($ddl);
+                    self::log('V110：questions.' . $name . ' 已添加');
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('[Hublog Migration V110] ' . $e->getMessage());
+            throw $e;
+        }
+        foreach (array_keys($columns) as $name) {
+            $left = (int)Database::fetchColumn(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'questions' AND COLUMN_NAME = ?",
+                [$name]
+            );
+            if ($left === 0) {
+                throw new \RuntimeException('V110 自检失败：questions.' . $name . ' 不存在');
+            }
+        }
+        self::log('V110 完成');
+    }
 }
