@@ -316,15 +316,15 @@ class Migration
      * 每个 migrateNN 都要先探测 information_schema（133 次），在数据字典大的服务器上
      * 实测占安装耗时 90%（18 秒里 16.6 秒）。
      *
-     * 新流程：
-     *   ① 一次性执行终态 DDL 基线（90 张表，CREATE TABLE IF NOT EXISTS，无数据）；
-     *   ② 补基础种子（V1~V35 默认 settings + ai_assistant），与老路径共用 seedFreshBase()；
-     *   ③ 开启元数据快照后补跑 migrate36~108 —— 这一步只为写种子数据（V36+ 的
-     *      settings / 徽章 / 插件协议等散落在各 migrateNN 里，保持代码单一数据源），
-     *      所有「对象已存在就跳过 DDL」的判断都被快照在内存里回答；
-     *   ④ 终态契约自检（表 / 列 / 幂等唯一键）+ 写入版本号。
+     * 新流程（一次收拢，零迁移循环）：
+     *   ① 一次性执行终态 DDL 基线（100 张表，CREATE TABLE IF NOT EXISTS，无数据）；
+     *   ② 一次性写入集中种子 FreshInstallSeed（settings / badges / 等级 / 经验规则 /
+     *      抽奖 / 系统用户 / 内置插件状态），代替旧实现循环跑 migrate36~118 拿种子；
+     *   ③ 终态契约自检（表 / 列 / 幂等唯一键）+ 写入版本号。
      *
+     * 历史迁移文件（MigrationHistory / BatchA / BatchB / BatchC1~C13）一行不动，
      * 老库升级完全不走这里，仍用 run() 的按版本增量迁移，行为零变化。
+     * 种子变更后需在参考库重跑 scripts/build_fresh_seed.php 重新生成 FreshInstallSeed。
      * 计时打点沿用 enableBench()，完成页耗时明细不受影响。
      */
     public static function runFreshInstall(): void
@@ -340,6 +340,12 @@ class Migration
                 . ' 与迁移版本 ' . self::$currentVersion . ' 不一致，请在终态库重跑 scripts/build_fresh_schema.php'
             );
         }
+        if (FreshInstallSeed::SCHEMA_VERSION !== self::$currentVersion) {
+            throw new \RuntimeException(
+                '集中种子版本 ' . FreshInstallSeed::SCHEMA_VERSION
+                . ' 与迁移版本 ' . self::$currentVersion . ' 不一致，请在参考库重跑 scripts/build_fresh_seed.php'
+            );
+        }
 
         // ① 终态 DDL：19 张表带外键，先关外键检查；finally 保证恢复
         $pdo = Database::getInstance();
@@ -353,25 +359,22 @@ class Migration
         }
         self::benchMark('schema_built');
 
-        // ② 基础种子（settings 默认值 + ai_assistant）
-        self::seedFreshBase();
-        self::benchMark('base_seeded');
+        // ② 集中种子：一次性写入全部默认数据（settings / badges / 等级 / 经验规则 / 抽奖 / 系统用户 / 内置插件状态）。
+        //    旧实现这里要循环跑 migrate36~118 只为拿散落在各迁移里的种子 INSERT（实测占安装 3.9 秒），
+        //    现在种子统一由 FreshInstallSeed 从纯净参考库导出，零迁移循环。
+        //    历史迁移文件一行不动，仍供老库按版本号升级使用。
+        FreshInstallSeed::apply();
+        self::benchMark('seeded');
 
-        // ③ 补跑增量迁移拿 V36+ 种子（当前到 migrate108）。快照在终态 DDL 之后拍，
-        //    迁移里「表/列/索引已存在」的探测几乎全部内存命中，只剩真实种子 INSERT。
-        Database::enableSchemaSnapshot();
+        // 种子变更后清配置缓存，保证 site_name 等立即生效
         try {
-            for ($v = 36; $v <= self::$currentVersion; $v++) {
-                self::applyMigration($v);
-            }
-        } finally {
-            self::$benchTimes['snap_version'] = Database::SNAP_VERSION;
-            self::$benchTimes['snap_stats'] = json_encode(Database::snapshotStats());
-            Database::disableSchemaSnapshot();
+            Cache::delete('site_settings');
+            Cache::delete('ai_comment_settings');
+        } catch (\Throwable $e) {
+            // 忽略：全新安装时缓存目录可能尚未就绪
         }
-        self::benchMark('migrations_done');
 
-        // ④ 终态自检：DDL 被吞 / 基线过期都会在这里暴露，绝不把半残库标成成功
+        // ③ 终态自检：DDL 被吞 / 基线过期都会在这里暴露，绝不把半残库标成成功
         $diff = self::schemaDiff();
         self::benchMark('schema_checked');
         if (!MigrationContract::isComplete($diff)) {
@@ -1504,7 +1507,7 @@ class Migration
                         "INSERT INTO `users` (`id`, `username`, `password`, `email`, `nickname`, `avatar`, `bio`, `role`, `status`, `token_version`, `created_at`, `updated_at`) VALUES (2, 'ai_assistant', "
                         . Database::getInstance()->quote(password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT, ['cost' => 4]))
                         . ", 'ai_assistant@hublog.local', 'AI评论家', '/templates/moments/assets/images/default-avatar.svg', "
-                        . Database::getInstance()->quote('我是 Hublog 内置的 AI 评论家，会自动对动态发表评论～')
+                        . Database::getInstance()->quote('我是{site_name}内置的 AI 评论家，会自动对动态发表评论～')
                         . ", 'user', 1, 1, '" . self::now() . "', '" . self::now() . "')"
                     );
                 } else {
@@ -1516,7 +1519,7 @@ class Migration
                         'email' => 'ai_assistant@hublog.local',
                         'nickname' => 'AI评论家',
                         'avatar' => '/templates/moments/assets/images/default-avatar.svg',
-                        'bio' => '我是 Hublog 内置的 AI 评论家，会自动对动态发表评论～',
+                        'bio' => '我是{site_name}内置的 AI 评论家，会自动对动态发表评论～',
                         'role' => 'user',
                         'status' => 1,
                         'token_version' => 1,

@@ -382,9 +382,9 @@ final class FrontRouter
      */
     private function buildNavMeta(string $templatePath): ?array
     {
-        // 主题守卫：只有导航主题生成；用 themeDir 末段判定，零额外查库。
+        // 主题守卫：只有导航系主题生成；用 themeDir 末段判定，零额外查库。
         $theme = basename(rtrim($this->themeDir, '/\\'));
-        if ($theme !== 'daohangzhuti') {
+        if (!in_array($theme, ['daohangzhuti', 'navqa'], true)) {
             return null;
         }
         $baseName = basename($templatePath, '.html');

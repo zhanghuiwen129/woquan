@@ -875,7 +875,7 @@ SQL;
                         "INSERT INTO `users` (`id`, `username`, `password`, `email`, `nickname`, `avatar`, `bio`, `role`, `status`, `token_version`, `created_at`, `updated_at`) VALUES (2, 'ai_assistant', "
                         . Database::getInstance()->quote(Auth::hashPassword(bin2hex(random_bytes(16))))
                         . ", 'ai_assistant@hublog.local', 'AI评论家', 'assets/images/default-avatar.svg', "
-                        . Database::getInstance()->quote('我是 Hublog 内置的 AI 评论家，会自动对动态发表评论～')
+                        . Database::getInstance()->quote('我是{site_name}内置的 AI 评论家，会自动对动态发表评论～')
                         . ", 'user', 1, 1, '" . self::now() . "', '" . self::now() . "')"
                     );
                 } else {
@@ -886,7 +886,7 @@ SQL;
                         'email' => 'ai_assistant@hublog.local',
                         'nickname' => 'AI评论家',
                         'avatar' => 'assets/images/default-avatar.svg',
-                        'bio' => '我是 Hublog 内置的 AI 评论家，会自动对动态发表评论～',
+                        'bio' => '我是{site_name}内置的 AI 评论家，会自动对动态发表评论～',
                         'role' => 'user',
                         'status' => 1,
                         'token_version' => 1,

@@ -158,6 +158,14 @@ class Response
             }
         }
 
+        // ④ 站点名占位符：系统文案（如 AI 评论家 bio）存 {site_name}，输出时替换为
+        //    当前站点名。后台改 site_name 后所有展示位自动跟随，无需迁移、无需写死品牌名。
+        //    SettingsRepository 自带 site_settings 缓存且后台保存时会 delete，天然随配置变化。
+        if (str_contains($value, '{site_name}')) {
+            $siteName = (string)(SettingsRepository::get('site_name', '我圈') ?? '我圈');
+            $value = str_replace('{site_name}', $siteName, $value);
+        }
+
         return $value;
     }
 

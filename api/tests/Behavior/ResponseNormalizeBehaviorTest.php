@@ -16,6 +16,7 @@ namespace Hublog\Tests\Behavior;
 
 use Hublog\Core\MediaHelper;
 use Hublog\Core\Response;
+use Hublog\Core\Cache;
 
 final class ResponseNormalizeBehaviorTest extends BehaviorTestCase
 {
@@ -255,5 +256,63 @@ final class ResponseNormalizeBehaviorTest extends BehaviorTestCase
     public function testGetCodeReturnsHttpStatus(): void
     {
         $this->assertSame(404, (new Response(404, '未找到'))->getCode());
+    }
+
+    // ── {site_name} 占位符替换：签名等系统文案跟随后台站点名 ──────────────
+
+    /**
+     * 核心行为：bio 里存 {site_name} 占位符，输出时替换为当前站点名。
+     * 后台改了 site_name（清缓存后）再输出，签名自动跟着变，零迁移、零写死品牌名。
+     */
+    public function testSiteNamePlaceholderResolvedToConfiguredName(): void
+    {
+        $this->seed('settings', ['key' => 'site_name', 'value' => '张三的社区']);
+        Cache::delete('site_settings');
+
+        $out = $this->newPipeline([
+            'bio' => '我是{site_name}内置的 AI 评论家，会自动对动态发表评论～',
+        ]);
+        $this->assertSame(
+            '我是张三的社区内置的 AI 评论家，会自动对动态发表评论～',
+            $out['bio']
+        );
+
+        // 改站点名 → 再输出，签名自动跟随（证明不是写死）
+        $this->pdo()->exec("UPDATE settings SET value = '李四博客' WHERE `key` = 'site_name'");
+        Cache::delete('site_settings');
+        $out2 = $this->newPipeline(['bio' => '我是{site_name}内置的 AI 评论家']);
+        $this->assertSame('我是李四博客内置的 AI 评论家', $out2['bio']);
+    }
+
+    /**
+     * 占位符可在嵌套结构 / 多个字段 / 同一字符串多次出现处全部替换。
+     */
+    public function testSiteNamePlaceholderReplacesAllOccurrencesAndNested(): void
+    {
+        $this->seed('settings', ['key' => 'site_name', 'value' => '我圈']);
+        Cache::delete('site_settings');
+
+        $out = $this->newPipeline([
+            'user' => ['bio' => '来自{site_name}，由{site_name}提供'],
+            'share_title' => '{site_name} 动态',
+        ]);
+        $this->assertSame('来自我圈，由我圈提供', $out['user']['bio']);
+        $this->assertSame('我圈 动态', $out['share_title']);
+    }
+
+    /**
+     * 未配置 site_name 时回落默认「我圈」；正文里不含占位符的普通文本不被改动。
+     */
+    public function testSiteNamePlaceholderFallbackAndNoTouchPlainText(): void
+    {
+        $this->pdo()->exec("DELETE FROM settings WHERE `key` = 'site_name'");
+        Cache::delete('site_settings');
+
+        $out = $this->newPipeline([
+            'bio' => '我是{site_name}内置的 AI 评论家',
+            'content' => '这是一段普通正文，含 {code} 但不是站点名占位符',
+        ]);
+        $this->assertSame('我是我圈内置的 AI 评论家', $out['bio']);
+        $this->assertSame('这是一段普通正文，含 {code} 但不是站点名占位符', $out['content']);
     }
 }

@@ -157,7 +157,7 @@ SQL;
         try {
             Database::update('users', [
                 'nickname' => 'AI评论家',
-                'bio' => '我是 Hublog 内置的 AI 评论家，会自动对动态发表评论～',
+                'bio' => '我是{site_name}内置的 AI 评论家，会自动对动态发表评论～',
                 'updated_at' => self::now()
             ], "username = 'ai_assistant'");
         } catch (\Throwable $e) {
