@@ -430,6 +430,16 @@ class PointRepository
             );
         }
 
+        // V111：写时刷新成长等级（方案 3.2 双保险；正确性仍以读时现算为准）。
+        // 积分变动后等级门槛可能跨越，这里同步回写 users.level；失败不影响积分业务。
+        try {
+            if (class_exists(\Hublog\Core\ExpHooks::class)) {
+                \Hublog\Core\ExpHooks::onPointsChanged($userId);
+            }
+        } catch (\Throwable $e) {
+            // 等级刷新是激励层的附加动作，绝不影响积分入账
+        }
+
         return $after;
     }
 
@@ -476,6 +486,14 @@ class PointRepository
             'balance_after' => number_format($after, 2, '.', ''),
             'remark' => $remark,
         ]);
+        // V111：余额变动写时刷新等级（读时现算为准）
+        try {
+            if (class_exists(ExpHooks::class)) {
+                ExpHooks::onBalanceChanged($userId);
+            }
+        } catch (\Throwable $e) {
+            // 忽略
+        }
     }
 
     /** wheel() —— VIP 奖励：不降档延长到期时间，返回写库后的到期时间字符串 */

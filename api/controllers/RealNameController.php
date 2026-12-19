@@ -102,6 +102,12 @@ class RealNameController extends BaseController
             return Response::error('该身份证号已被其他账号使用', 409);
         }
 
+        // 合规留痕：提交实名即视为同意《实名认证服务协议》（IP/UA/协议版本证据链）
+        \Hublog\Core\AgreementConsentService::record(
+            (int)$user['id'], 'register', \Hublog\Core\AgreementConsentService::TYPE_REALNAME,
+            $request->getIp(), (string)$request->getHeader('user-agent')
+        );
+
         $provider = RealName::config()['provider'];
         $now      = date('Y-m-d H:i:s');
         $record = [

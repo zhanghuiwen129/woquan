@@ -34,6 +34,14 @@ final class MigrationContractScanner
         'api/core/MigrationBatchC3.php',
         'api/core/MigrationBatchC4.php',
         'api/core/MigrationBatchC5.php',
+        'api/core/MigrationBatchC6.php',
+        'api/core/MigrationBatchC7.php',
+        'api/core/MigrationBatchC8.php',
+        'api/core/MigrationBatchC9.php',
+        'api/core/MigrationBatchC10.php',
+        'api/core/MigrationBatchC11.php',
+        'api/core/MigrationBatchC12.php',
+        'api/core/MigrationBatchC13.php',
     ];
 
     /** @return list<string> */

@@ -2,7 +2,7 @@
 // settings.js — 系统设置：开关、导航排序、站点封面
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast, alertModal, confirmModal } from './core.js';
+import { bindSensitiveField, escapeHtml, registerActions, request, sensitiveSubmitValue, showToast, alertModal, confirmModal } from './core.js';
 import { refreshCronTip } from './cron.js';
 import { switchSmsProvider } from './realname.js';
 import { renderWatermarkImage, toggleWatermarkFields } from './watermark.js';
@@ -15,6 +15,8 @@ import './mail.js';
 // P2-1 片段懒加载：settings 页片段首次挂载后的一次性初始化
 // （原 main.js DOMContentLoaded 里的 switchSettingTab('site') 与封面拖拽绑定整体迁入）
 let settingsPageInitDone = false;
+// 后端 GET /admin/settings 下发的敏感键清单，前端据此统一处理掩码保留与显式清空。
+let settingsSensitiveKeys = [];
 export function initSettingsPage() {
     if (settingsPageInitDone) return;
     settingsPageInitDone = true;
@@ -63,22 +65,23 @@ export function initSettingsPage() {
  * 这样合并不需要搬动任何 HTML 结构，也就不会碰坏字段 id 和保存逻辑。
  */
 export const SETTING_TAB_PANELS = {
-    site:     ['site', 'cover'],          // 站点信息 + 首页封面
-    content:  ['permission', 'content-rules', 'interaction', 'url-rules'], // 基础权限 + 内容规则 + 互动功能 + 链接规则
+    site:     ['site', 'cover', 'url-rules'], // 站点信息 + 首页封面 + URL 伪静态/网址规则（站点技术配置，归站点与界面）
+    member:   ['member'],                 // 货币命名（V111 独立成 tab）
+    content:  ['permission', 'content-rules', 'interaction'], // 基础权限 + 内容规则 + 互动功能
     storage:  ['upload', 'cloud'],        // 上传设置 + 云存储直传
-    security: ['security'],               // 安全限流
-    service:  ['ai', 'mail', 'sms'],       // AI 智能 + 邮件设置 + 短信服务
+    security: ['security'],               // 安全限流（含系统维护高危闸门）
+    service:  ['ai', 'map', 'i18n', 'mail', 'sms'], // AI 智能 + 地图服务 + 英文翻译 + 邮件设置 + 短信服务
     feature:  ['feature']                 // 功能开关（V69-B：底部导航栏并入此面板，和帖子类型/工具栏开关放一起）
 };
 
 // V174（自 yigengan 移植）：双层标签——主标签 → 子标签（一子页一面板）。
 // 映射按本站（www2）实际面板结构适配：只有多面板的主标签才出子标签条。
 const SETTING_SUBTABS = {
-    site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }],
-    content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'content-rules', label: '内容规则' }, { sub: 'interaction', label: '互动功能' }, { sub: 'url-rules', label: '链接规则' }],
+    site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }, { sub: 'url-rules', label: '链接规则' }],
+    content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'content-rules', label: '内容规则' }, { sub: 'interaction', label: '互动功能' }],
     storage:  [{ sub: 'upload', label: '上传设置' }, { sub: 'cloud', label: '云存储' }],
-    security: [{ sub: 'security', label: '接口限流' }],
-    service:  [{ sub: 'ai', label: 'AI 服务' }, { sub: 'mail', label: '邮件设置' }, { sub: 'sms', label: '短信服务' }],
+    security: [{ sub: 'security', label: '安全限流' }],
+    service:  [{ sub: 'ai', label: 'AI 服务' }, { sub: 'map', label: '地图服务' }, { sub: 'i18n', label: '英文翻译' }, { sub: 'mail', label: '邮件设置' }, { sub: 'sms', label: '短信服务' }],
     feature:  [{ sub: 'feature', label: '功能开关' }]
 };
 
@@ -224,7 +227,7 @@ export function renderSiteMode(data) {
     syncSiteCheckboxes();
 
     const guard = document.getElementById('site-mode-guard');
-    if (guard) guard.value = data.feature_guard_mode || 'off';
+    if (guard) guard.value = data.feature_guard_mode || 'log';
     syncSitePresetActive();
 }
 
@@ -384,7 +387,7 @@ async function doSaveSiteMode() {
         body: {
             site_mode: selectedMode || currentPresetMatch(),
             module_flags: JSON.stringify(siteFlags),
-            feature_guard_mode: guardEl ? guardEl.value : 'off',
+            feature_guard_mode: guardEl ? guardEl.value : 'log',
             post_types: ['normal'].concat(typeKeys).join(','),
             post_tools: toolKeys.join(','),
             nav_publish_enabled: navVals.publish,
@@ -392,6 +395,7 @@ async function doSaveSiteMode() {
             nav_messages_enabled: navVals.messages,
             nav_favorites_enabled: navVals.favorites,
             nav_profile_enabled: navVals.profile,
+            nav_items_order: (document.getElementById('setting-nav_items_order') || {}).value || 'home,search,messages,favorites,profile',
         }
     });
     showToast('站点模式已保存');
@@ -670,6 +674,7 @@ function initUrlRules() {
 export async function loadSettings() {
     try {
         const data = await request('/admin/settings');
+        settingsSensitiveKeys = Array.isArray(data._sensitive_keys) ? data._sensitive_keys : [];
         loadFeatureSwitches(data);
         renderSiteMode(data);
         document.getElementById('setting-site_name').value = data.site_name || '';
@@ -682,17 +687,33 @@ export async function loadSettings() {
             document.getElementById('setting-seo_robots_txt').value = data.seo_robots_txt || '';
         }
         document.getElementById('setting-site_icp').value = data.site_icp || '';
+        if (document.getElementById('setting-site_police_beian')) document.getElementById('setting-site_police_beian').value = data.site_police_beian || '';
         // V176：会员定价 / 在线充值 / 支付参数已迁至「财务与会员」页（finance.js loadPayConfig 回填），
         // 本页不再读写这些字段。
         document.getElementById('setting-cron_secret').value = data.cron_secret || '';
         refreshCronTip();
+        // P1：自动备份设置
+        const backupEnabledEl = document.getElementById('setting-backup_auto_enabled');
+        if (backupEnabledEl) backupEnabledEl.checked = (data.backup_auto_enabled == '1');
+        const backupKeepEl = document.getElementById('setting-backup_auto_keep');
+        if (backupKeepEl) backupKeepEl.value = data.backup_auto_keep || '7';
+        const backupSecretEl = document.getElementById('setting-backup_cron_secret');
+        if (backupSecretEl) backupSecretEl.value = data.backup_cron_secret || '';
+
+        // 货币命名（术语覆盖层）：留空=沿用默认，placeholder 已显示默认值
+        ['currency_balance_name', 'currency_balance_unit', 'currency_balance_symbol', 'currency_balance_format', 'currency_balance_decimals',
+         'currency_points_name', 'currency_points_unit', 'currency_points_symbol', 'currency_points_format', 'currency_points_decimals', 'currency_i18n'].forEach(function (k) {
+            const el = document.getElementById('setting-' + k);
+            if (el) el.value = data[k] || '';
+        });
 
         // 短信服务
         const smsProvider = data.sms_provider || 'aliyun';
         const spEl = document.getElementById('setting-sms_provider');
         if (spEl) spEl.value = smsProvider;
         switchSmsProvider(smsProvider);
-        const smsFill = (k, v) => { const el = document.getElementById('setting-' + k); if (el && v && !String(v).startsWith('******')) el.value = v; };
+        // 掩码占位串必须回填到输入框：否则保存时会提交空串，后端会把真实密钥写空。
+        const smsFill = (k, v) => { const el = document.getElementById('setting-' + k); if (el && v) el.value = String(v); };
         smsFill('sms_aliyun_access_key_id', data.sms_aliyun_access_key_id);
         smsFill('sms_aliyun_access_key_secret', data.sms_aliyun_access_key_secret);
         smsFill('sms_aliyun_sign_name', data.sms_aliyun_sign_name);
@@ -729,7 +750,7 @@ export async function loadSettings() {
         const amapKeyInput = document.getElementById('setting-amap_web_key');
         if (amapKeyInput) {
             const amapKey = data.amap_web_key || '';
-            amapKeyInput.value = String(amapKey).startsWith('******HUBLOG_SENSITIVE_MASKED:') ? '' : amapKey;
+            amapKeyInput.value = String(amapKey);
         }
         document.getElementById('setting-allow_anonymous_post').checked = (data.allow_anonymous_post == '1' || data.allow_anonymous_post === true || data.allow_anonymous_post === undefined);
         document.getElementById('setting-url_rewrite').checked = (data.url_rewrite == '1');
@@ -775,6 +796,8 @@ export async function loadSettings() {
         document.getElementById('setting-upload_max_avatar_size').value = data.upload_max_avatar_size || '5';
         document.getElementById('setting-rate_limit_requests').value = data.rate_limit_requests || '300';
         document.getElementById('setting-rate_limit_window').value = data.rate_limit_window || '60';
+        if (document.getElementById('setting-log_retention_days')) document.getElementById('setting-log_retention_days').value = data.log_retention_days || '180';
+        if (document.getElementById('setting-personalized_recommend_enabled')) document.getElementById('setting-personalized_recommend_enabled').value = data.personalized_recommend_enabled === '0' ? '0' : '1';
         document.getElementById('setting-forbidden_nicknames').value = data.forbidden_nicknames || '';
         document.getElementById('setting-allowed_email_domains').value = data.allowed_email_domains || '';
         document.getElementById('setting-nav_publish_enabled').checked = (data.nav_publish_enabled == '1' || data.nav_publish_enabled === true || typeof data.nav_publish_enabled === 'undefined');
@@ -784,6 +807,12 @@ export async function loadSettings() {
         document.getElementById('setting-nav_profile_enabled').checked = (data.nav_profile_enabled == '1' || data.nav_profile_enabled === true);
         // 底部导航排序
         renderNavSortList(data.nav_items_order || 'home,search,messages,favorites,profile');
+        // 积分商城与大转盘
+        document.getElementById('setting-mall_switch').checked = (data.mall_switch == '1' || data.mall_switch === true || typeof data.mall_switch === 'undefined');
+        document.getElementById('setting-shop_user_post').checked = (data.shop_user_post == '1' || data.shop_user_post === true || typeof data.shop_user_post === 'undefined');
+        document.getElementById('setting-shop_notice').value = data.shop_notice || '';
+        document.getElementById('setting-wheel_cost').value = data.wheel_cost || '20';
+        document.getElementById('setting-wheel_free_daily').value = data.wheel_free_daily || '1';
         // AI 配置
         document.getElementById('setting-ai_auto_install').checked = (data.ai_auto_install == '1' || data.ai_auto_install === true);
         document.getElementById('setting-ai_comment_enabled').checked = (data.ai_comment_enabled == '1' || data.ai_comment_enabled === true);
@@ -794,6 +823,18 @@ export async function loadSettings() {
         document.getElementById('setting-ai_comment_prompt').value = data.ai_comment_prompt || '';
         document.getElementById('setting-ai_comment_max_length').value = data.ai_comment_max_length || '200';
         document.getElementById('setting-ai_comment_timeout').value = data.ai_comment_timeout || '30';
+        // AI 内容审核
+        document.getElementById('setting-ai_audit_enabled').checked = (data.ai_audit_enabled == '1' || data.ai_audit_enabled === true);
+        if (data.ai_audit_provider) document.getElementById('setting-ai_audit_provider').value = data.ai_audit_provider;
+        document.getElementById('setting-ai_audit_api_url').value = data.ai_audit_api_url || '';
+        document.getElementById('setting-ai_audit_api_key').value = data.ai_audit_api_key || '';
+        document.getElementById('setting-ai_audit_model').value = data.ai_audit_model || '';
+        document.getElementById('setting-ai_audit_custom_words').value = data.ai_audit_custom_words || '';
+        // 英文版翻译
+        document.getElementById('setting-i18n_translate_enabled').checked = (data.i18n_translate_enabled == '1' || data.i18n_translate_enabled === true);
+        document.getElementById('setting-i18n_translate_api_url').value = data.i18n_translate_api_url || '';
+        document.getElementById('setting-i18n_translate_api_key').value = data.i18n_translate_api_key || '';
+        document.getElementById('setting-i18n_translate_model').value = data.i18n_translate_model || '';
         // 邮件设置
         document.getElementById('setting-mail_enabled').checked = (data.mail_enabled == '1' || data.mail_enabled === true);
         document.getElementById('setting-mail_host').value = data.mail_host || '';
@@ -845,6 +886,11 @@ export async function loadSettings() {
         document.getElementById('setting-upload_qiniu_cdn_domain').value = data.upload_qiniu_cdn_domain || '';
         document.getElementById('setting-upload_qiniu_region').value = data.upload_qiniu_region || '';
         document.getElementById('setting-upload_qiniu_ssl').checked = (data.upload_qiniu_ssl == '1' || data.upload_qiniu_ssl === true || typeof data.upload_qiniu_ssl === 'undefined');
+        // 敏感字段统一绑定：回填掩码时显示「清空」按钮，用户改动后按钮复位。
+        settingsSensitiveKeys.forEach(k => {
+            const el = document.getElementById('setting-' + k);
+            if (el) bindSensitiveField(el, k);
+        });
         try { cloudDriverChange(); } catch(e) {}
     } catch(e) { showToast(e.message); }
 }
@@ -944,10 +990,26 @@ export async function saveSettings() {
             site_stats_code: document.getElementById('setting-site_stats_code').value,
             seo_robots_txt: (document.getElementById('setting-seo_robots_txt')?.value || '').trim(),
             site_icp: document.getElementById('setting-site_icp').value,
+            site_police_beian: (document.getElementById('setting-site_police_beian')?.value || '').trim(),
             // V176：会员定价 / 在线充值 / 支付参数已迁至「财务与会员」页，
             // 由 finance.js 的 savePayConfig 单独提交（本页元素不存在，读取会 TypeError
             // 导致整个保存失效——修复前的回归点）。
             cron_secret: (document.getElementById('setting-cron_secret')?.value || '').trim(),
+            backup_auto_enabled: document.getElementById('setting-backup_auto_enabled')?.checked ? '1' : '0',
+            backup_auto_keep: (document.getElementById('setting-backup_auto_keep')?.value || '7').trim(),
+            backup_cron_secret: (document.getElementById('setting-backup_cron_secret')?.value || '').trim(),
+            // 货币命名（术语覆盖层）：只改显示文案
+            currency_balance_name: (document.getElementById('setting-currency_balance_name')?.value || '').trim(),
+            currency_balance_unit: (document.getElementById('setting-currency_balance_unit')?.value || '').trim(),
+            currency_balance_symbol: (document.getElementById('setting-currency_balance_symbol')?.value || '').trim(),
+            currency_balance_format: (document.getElementById('setting-currency_balance_format')?.value || '').trim(),
+            currency_balance_decimals: (document.getElementById('setting-currency_balance_decimals')?.value || '').trim(),
+            currency_points_name: (document.getElementById('setting-currency_points_name')?.value || '').trim(),
+            currency_points_unit: (document.getElementById('setting-currency_points_unit')?.value || '').trim(),
+            currency_points_symbol: (document.getElementById('setting-currency_points_symbol')?.value || '').trim(),
+            currency_points_format: (document.getElementById('setting-currency_points_format')?.value || '').trim(),
+            currency_points_decimals: (document.getElementById('setting-currency_points_decimals')?.value || '').trim(),
+            currency_i18n: (document.getElementById('setting-currency_i18n')?.value || '').trim(),
             // 短信服务
             sms_provider: (document.getElementById('setting-sms_provider')?.value || 'aliyun').trim(),
             sms_aliyun_access_key_id: (document.getElementById('setting-sms_aliyun_access_key_id')?.value || '').trim(),
@@ -1019,6 +1081,13 @@ export async function saveSettings() {
             upload_max_avatar_size: document.getElementById('setting-upload_max_avatar_size').value,
             rate_limit_requests: document.getElementById('setting-rate_limit_requests').value,
             rate_limit_window: document.getElementById('setting-rate_limit_window').value,
+            log_retention_days: (() => {
+                const el = document.getElementById('setting-log_retention_days');
+                if (!el) return undefined;
+                const n = parseInt(el.value, 10);
+                return String(Math.min(3650, Math.max(180, isNaN(n) ? 180 : n)));
+            })(),
+            personalized_recommend_enabled: document.getElementById('setting-personalized_recommend_enabled')?.value || '1',
             forbidden_nicknames: document.getElementById('setting-forbidden_nicknames').value,
             allowed_email_domains: document.getElementById('setting-allowed_email_domains').value,
             nav_publish_enabled: document.getElementById('setting-nav_publish_enabled').checked ? '1' : '0',
@@ -1026,6 +1095,13 @@ export async function saveSettings() {
             nav_messages_enabled: document.getElementById('setting-nav_messages_enabled').checked ? '1' : '0',
             nav_favorites_enabled: document.getElementById('setting-nav_favorites_enabled').checked ? '1' : '0',
             nav_profile_enabled: document.getElementById('setting-nav_profile_enabled').checked ? '1' : '0',
+            nav_items_order: document.getElementById('setting-nav_items_order').value,
+            // 积分商城与大转盘
+            mall_switch: document.getElementById('setting-mall_switch').checked ? '1' : '0',
+            shop_user_post: document.getElementById('setting-shop_user_post').checked ? '1' : '0',
+            shop_notice: document.getElementById('setting-shop_notice').value,
+            wheel_cost: document.getElementById('setting-wheel_cost').value,
+            wheel_free_daily: document.getElementById('setting-wheel_free_daily').value,
             // AI 配置
             ai_auto_install: document.getElementById('setting-ai_auto_install').checked ? '1' : '0',
             ai_comment_enabled: document.getElementById('setting-ai_comment_enabled').checked ? '1' : '0',
@@ -1036,6 +1112,18 @@ export async function saveSettings() {
             ai_comment_prompt: document.getElementById('setting-ai_comment_prompt').value,
             ai_comment_max_length: document.getElementById('setting-ai_comment_max_length').value,
             ai_comment_timeout: document.getElementById('setting-ai_comment_timeout').value,
+            // AI 内容审核
+            ai_audit_enabled: document.getElementById('setting-ai_audit_enabled').checked ? '1' : '0',
+            ai_audit_provider: document.getElementById('setting-ai_audit_provider').value,
+            ai_audit_api_url: document.getElementById('setting-ai_audit_api_url').value,
+            ai_audit_api_key: document.getElementById('setting-ai_audit_api_key').value,
+            ai_audit_model: document.getElementById('setting-ai_audit_model').value,
+            ai_audit_custom_words: document.getElementById('setting-ai_audit_custom_words').value,
+            // 英文版翻译
+            i18n_translate_enabled: document.getElementById('setting-i18n_translate_enabled').checked ? '1' : '0',
+            i18n_translate_api_url: document.getElementById('setting-i18n_translate_api_url').value,
+            i18n_translate_api_key: document.getElementById('setting-i18n_translate_api_key').value,
+            i18n_translate_model: document.getElementById('setting-i18n_translate_model').value,
             // 邮件设置
             mail_enabled: document.getElementById('setting-mail_enabled').checked ? '1' : '0',
             mail_host: document.getElementById('setting-mail_host').value,
@@ -1078,8 +1166,19 @@ export async function saveSettings() {
             upload_qiniu_region: document.getElementById('setting-upload_qiniu_region').value,
             upload_qiniu_ssl: document.getElementById('setting-upload_qiniu_ssl').checked ? '1' : '0'
         };
-        // 掩码占位串绝不回写：后端也做同样跳过，双保险避免清空真实密钥
-        if (String(body.amap_web_key || '').startsWith('******HUBLOG_SENSITIVE_MASKED:')) delete body.amap_web_key;
+        // 敏感键三态：掩码占位串 / 空串一律不提交（防误清），显式清空串原样提交。
+        // 后端对同一集合再做一次权威跳过，双保险。
+        const sensitiveKeys = settingsSensitiveKeys.length
+            ? settingsSensitiveKeys
+            : Object.keys(body).filter(k => String(body[k] || '').startsWith('******HUBLOG_SENSITIVE_MASKED:'));
+        sensitiveKeys.forEach(k => {
+            if (!(k in body)) return;
+            const el = document.getElementById('setting-' + k);
+            if (!el) { delete body[k]; return; }
+            const safe = sensitiveSubmitValue(el, k);
+            if (safe === undefined) delete body[k];
+            else body[k] = safe;
+        });
         await request('/admin/settings', { method:'PUT', body });
         showToast('保存成功');
     } catch(e) { showToast(e.message); }

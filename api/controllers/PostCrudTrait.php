@@ -14,6 +14,7 @@ use Hublog\Core\VideoCompress;
 use Hublog\Core\Cache;
 use Hublog\Core\Helper;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExpHooks;
 use Hublog\Core\Hook;
 use Hublog\Core\PostRepository;
 use Hublog\Core\PostFormatter;
@@ -189,8 +190,13 @@ trait PostCrudTrait
             $out['title'],
             $out['postType'],
             $out['typeConfig'],
-            $out['pollConfig']
+            $out['pollConfig'],
+            $out['pricing']
         );
+
+        // 已开通付费标志是请求内缓存，发帖后必须失效，避免首帖返回时误判为未上锁。
+        \Hublog\Core\ContentPayService::clearCache();
+        \Hublog\Core\Cache::bumpNsVersion('contentpay');
 
         $this->afterPostCreated($postId, (int)$user['id'], $out['circleId']);
 
@@ -509,6 +515,18 @@ trait PostCrudTrait
         // 保留「原创作者」徽章按原创帖数统计的链路（前端已不再单独传 is_original）
         $declaration = $this->sanitizeDeclaration((string)$request->getString('declaration'));
 
+        // 一期：发布端自主定价。服务端权威校验（价格区间 / 试读比例白名单），
+        // 客户端 JS 不可绕过；参数只有在 is_paid 明确开启时才生效。
+        $pricing = \Hublog\Core\ContentPayService::normalizePublishPricing(
+            $request->get('is_paid'),
+            $request->get('price'),
+            $request->get('preview_ratio'),
+            $postType
+        );
+        if (!$pricing['ok']) {
+            return Response::error($pricing['error'], 400);
+        }
+
         $out = [
             'categoryId' => $categoryId,
             'circleId' => $circleId,
@@ -533,6 +551,7 @@ trait PostCrudTrait
             'isScheduled' => $isScheduled,
             'declaration' => $declaration,
             'scheduledAt' => $scheduledAt,
+            'pricing' => $pricing['config'],
         ];
         return null;
     }
@@ -641,14 +660,15 @@ trait PostCrudTrait
         ?string $title,
         string $postType,
         ?array $typeConfig,
-        ?array $pollConfig
+        ?array $pollConfig,
+        ?array $pricing = null
     ): int {
         // 事务边界下沉到 PostRepository；跨 trait 的编排（uploads / @提及 / 话题 / 投票）
         // 以回调形式传入，保证仍在同一事务内执行，异常由 Repository rollBack 后原样重抛。
         return PostRepository::transaction(function () use (
             $userId, $postData, $images, $videos, $attachments,
             $allowMention, $mentions, $contentText, $title,
-            $postType, $typeConfig, $pollConfig
+            $postType, $typeConfig, $pollConfig, $pricing
         ) {
             $postId = PostRepository::insertPost($postData);
 
@@ -686,6 +706,12 @@ trait PostCrudTrait
                 $this->createPollForPost($postId, $userId, $pollConfig);
             }
 
+            // 一期：单篇定价与发帖同事务——建商品失败整条动态回滚，
+            // 杜绝「正文已公开但没上锁」的竞态。取消付费走软删，保住历史订单外键。
+            if ($pricing !== null) {
+                \Hublog\Core\ContentPayRepository::applyPublishPricing($postId, $pricing);
+            }
+
             return $postId;
         });
     }
@@ -707,6 +733,9 @@ trait PostCrudTrait
         // V83：发帖后重算统计类徽章（有效帖/图文帖/视频帖/原创/话题帖数量等）。
         //      发帖是低频操作不节流；徽章失败只记日志，不影响发布结果。
         BadgeService::evaluateOnAction($userId, 0);
+
+        // V111：发帖经验埋点（幂等 biz_id=帖子ID；失败不影响发布）
+        ExpHooks::onPostCreated($userId, (int)$postId);
     }
 
     /**

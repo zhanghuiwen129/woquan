@@ -201,7 +201,7 @@ class Auth
             $user = Database::fetchOne(
                 "SELECT id, username, nickname, avatar, email, bio, role, status, token_version, created_at,
                         realname_verified, realname_verified_at, vip_level, vip_expire_at, balance, points, avatar_frame,
-                        muted_until
+                        muted_until, personalized_recommend
                  FROM users WHERE id = ? AND status = 1 LIMIT 1",
                 [$userId]
             );

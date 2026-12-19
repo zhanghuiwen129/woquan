@@ -84,6 +84,7 @@ class AsyncTask
             'content_audit' => [\Hublog\Plugin\ContentAudit\Plugin::class, 'runFromPayload'],
             'smart_summary' => [\Hublog\Plugin\SmartSummary\Plugin::class, 'runFromPayload'],
             'smart_search'  => [\Hublog\Plugin\SmartSearch\Plugin::class, 'runFromPayload'],
+            'seo_push'      => [\Hublog\Plugin\SeoPush\Plugin::class, 'runFromPayload'],
             // V96：付费圈子订阅生命周期（核心服务，非插件；由 AutoLoader 自动加载）
             'circle_subscription_lifecycle' => [\Hublog\Core\CircleSubscriptionService::class, 'runFromPayload'],
         ];

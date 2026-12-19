@@ -3,7 +3,7 @@
 // V175：主题卡片自 settings.js 迁入；V108：改走 /admin/extensions 统一状态口径。
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast, confirmModal, promptModal, alertModal } from './core.js';
+import { API_BASE, token, escapeHtml, registerActions, request, showToast, confirmModal, promptModal, alertModal, showModal, closeModal } from './core.js';
 
 // ===== 前台主题卡片（P1 主题系统，V175 自 settings.js 迁入） =====
 let _themeList = [];       // 最近一次 GET /admin/extensions?type=theme 的主题清单
@@ -289,6 +289,35 @@ function renderThemeField(f) {
     return `<div class="form-group" style="margin-bottom:14px;"><label>${label}</label>${control}${desc}</div>`;
 }
 
+/**
+ * grid4 紧凑字段（主题 settings.json 用 "layout":"grid4" 声明）：
+ * 保留 data-opt-key / data-action / data-opt-target，保存与上传逻辑完全复用；
+ * 只把「开关 / 图片 / 链接 / 角标」压成一行 4 列，desc 收进 title 提示省空间。
+ * f.rowLabel（该组首字段声明）作为跨整行标题，让管理员分清每行是哪处广告位。
+ */
+function renderCompactThemeField(f) {
+    const val = _themeOptionValues[f.key];
+    const key = escapeHtml(f.key);
+    const parts = String(f.label || f.key).split(/\s+/);
+    const short = escapeHtml(parts.length > 1 ? parts.slice(1).join(' ') : (f.label || f.key));
+    const tip = f.desc ? ` title="${escapeHtml(f.desc)}"` : '';
+
+    if (f.type === 'switch') {
+        const on = val === true || val === '1' || val === 1;
+        return `<label class="tg4-switch"${tip}><input type="checkbox" data-opt-key="${key}" ${on ? 'checked' : ''}><span>${short}</span></label>`;
+    }
+    if (f.type === 'image') {
+        return `<div class="tg4-field"><label class="tg4-label"${tip}>${short}</label>
+            <div class="tg4-input-row">
+                <input type="text" class="form-input" data-opt-key="${key}" value="${escapeHtml(val == null ? '' : String(val))}" placeholder="图片地址">
+                <button class="btn btn-tiny" type="button" data-action="upload-theme-image" data-opt-target="${key}">上传</button>
+            </div></div>`;
+    }
+    const type = f.type === 'number' ? 'number' : 'text';
+    return `<div class="tg4-field"><label class="tg4-label"${tip}>${short}</label>
+        <input type="${type}" class="form-input" data-opt-key="${key}" value="${escapeHtml(val == null ? '' : String(val))}"></div>`;
+}
+
 /** 按字段 group 渲染为标签页；无 group 的老主题全部归入「外观」单页，行为不变 */
 function renderThemeOptions() {
     const body = document.getElementById('theme-options-body');
@@ -315,9 +344,28 @@ function renderThemeOptions() {
         const on = g === active;
         return `<button type="button" class="theme-opt-tab${on ? ' active' : ''}" data-opt-tab="${escapeHtml(g)}" style="border:1px solid var(--border);background:${on ? 'var(--brand-soft,rgba(45,212,191,.12))' : 'transparent'};color:${on ? 'var(--brand,#2dd4bf)' : 'var(--text-secondary)'};padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap;">${escapeHtml(g)}</button>`;
     }).join('');
-    const panels = groups.map((g) =>
-        `<div data-opt-panel="${escapeHtml(g)}" style="${g === active ? '' : 'display:none;'}padding-top:14px;">${byName[g].map(renderThemeField).join('')}</div>`
-    ).join('');
+    const panels = groups.map((g) => {
+        const fields = byName[g];
+        // 主题可用 "layout":"grid4" 声明分组紧凑排布（每 4 个字段一行），
+        // 仅影响该分组，其它主题/分组仍走原来的单列渲染。
+        let inner;
+        if (fields.length && fields.every(f => f.layout === 'grid4')) {
+            // 每 4 个字段一组：组标题（rowLabel）跨整行 + 该组 4 列字段
+            const rows = [];
+            for (let i = 0; i < fields.length; i += 4) {
+                const groupFields = fields.slice(i, i + 4);
+                const title = groupFields.find(f => f.rowLabel)?.rowLabel || '';
+                rows.push(
+                    (title ? `<div class="tg4-row-label">${escapeHtml(title)}</div>` : '')
+                    + groupFields.map(renderCompactThemeField).join('')
+                );
+            }
+            inner = `<div class="theme-opt-grid4">${rows.join('')}</div>`;
+        } else {
+            inner = fields.map(renderThemeField).join('');
+        }
+        return `<div data-opt-panel="${escapeHtml(g)}" style="${g === active ? '' : 'display:none;'}padding-top:14px;">${inner}</div>`;
+    }).join('');
     body.innerHTML = `<div class="theme-opt-tabs" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:12px;">${tabs}</div>${panels}`;
     body.querySelectorAll('[data-opt-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -474,6 +522,10 @@ export async function loadInstalledPlugins(force = false) {
             if (installed) {
                 op += '<button class="btn" type="button" data-action="toggle-extension" data-slug="' + safeSlug + '" data-enabled="' + (item.enabled ? '1' : '0') + '">' + (item.enabled ? '停用' : '启用') + '</button> ';
             }
+            // 仅「已安装 + 声明了 admin_settings」的插件显示设置入口（无声明的插件不显示）
+            if (installed && item.has_settings) {
+                op += '<button class="btn" type="button" data-action="open-plugin-settings" data-slug="' + safeSlug + '" data-enabled="' + (item.enabled ? '1' : '0') + '">设置</button> ';
+            }
             return '<tr>'
                 + '<td>' + name + '</td>'
                 + '<td>' + type + '</td>'
@@ -542,6 +594,79 @@ function reloadExtensions(type) {
     else loadInstalledPlugins(true);
 }
 
+// ===== 插件设置弹窗：从插件列表就地打开该插件的 settings.html，不跳页 =====
+let _settingsModalPlugin = '';   // 当前弹窗所属的插件名
+let _settingsModalEl = null;     // 当前弹窗节点（关闭时清空）
+
+/** 读取目标插件的 settings.html 到弹窗，并逐键回填已有配置值 */
+async function loadSettingsIntoModal(pluginName, modal) {
+    const body = modal.querySelector('.admin-modal-body');
+    if (!body) return;
+    body.textContent = '正在载入设置页…';
+    body.classList.add('plugin-settings-modal-body'); // 两列紧凑排版（样式见 admin.css）
+    try {
+        const headers = {};
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+        const url = API_BASE + '/admin/plugin-settings-page?plugin_name=' + encodeURIComponent(pluginName);
+        const res = await fetch(url, { headers, credentials: 'include' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        body.innerHTML = await res.text();
+        // 与 plugin-settings.js 一致：带 data-config-key 的控件逐键回填
+        body.querySelectorAll('[data-config-key]').forEach(async (el) => {
+            const key = el.dataset.configKey;
+            if (!key) return;
+            try {
+                const cfg = await request('/admin/plugin-config?plugin_name=' + encodeURIComponent(pluginName)
+                    + '&key=' + encodeURIComponent(key));
+                el.value = cfg && cfg.value != null ? String(cfg.value) : '';
+            } catch (e) { /* 单键读取失败不阻塞：保留插件自带默认值 */ }
+        });
+    } catch (e) {
+        body.textContent = '设置页加载失败：' + (e.message || '未知错误');
+    }
+}
+
+/** 打开插件设置弹窗（已安装且有设置声明即可；接口只校验文件存在与路径安全） */
+function openPluginSettings(slug) {
+    if (!slug) return;
+    _settingsModalPlugin = slug;
+    _settingsModalEl = showModal({
+        title: '插件设置 · ' + escapeHtml(slug),
+        wide: true,
+        content: '<div class="plugin-settings-modal">正在载入设置页…</div>',
+        footer: '<button class="btn btn-default" type="button" data-modal-close>取消</button>'
+            + '<button class="btn btn-primary" type="button" data-action="save-plugin-settings-modal">保存配置</button>',
+    });
+    loadSettingsIntoModal(slug, _settingsModalEl);
+}
+
+/** 保存弹窗内所有 data-config-key 控件的值（逐键幂等 upsert，与设置页口径一致） */
+async function savePluginSettingsModal() {
+    const plugin = _settingsModalPlugin;
+    const modal = _settingsModalEl;
+    const body = modal && modal.querySelector('.admin-modal-body');
+    if (!plugin || !body) return;
+    const fields = Array.from(body.querySelectorAll('[data-config-key]'));
+    if (!fields.length) {
+        showToast('该设置页没有可保存的配置项');
+        return;
+    }
+    try {
+        for (const el of fields) {
+            await request('/admin/plugin-config', {
+                method: 'POST',
+                body: { plugin_name: plugin, key: el.dataset.configKey, value: String(el.value || '') },
+            });
+        }
+        showToast('插件配置已保存（' + fields.length + ' 项），60 秒内生效');
+        closeModal(modal);
+        _settingsModalEl = null;
+        _settingsModalPlugin = '';
+    } catch (e) {
+        showToast(e.message || '插件配置保存失败', 'error');
+    }
+}
+
 /** 切换「主题 / 插件」两个 tab，插件 tab 首次进入时按需加载清单 */
 function switchPluginTab(tab) {
     const isPlugins = tab === 'tab-plugins';
@@ -570,4 +695,6 @@ registerActions({
     'delete-extension': (d) => deleteExtension(d.extType, d.slug),
     'toggle-extension': (d) => toggleExtension(d.slug, d.enabled),
     'reload-extensions': (d) => reloadExtensions(d.extType),
+    'open-plugin-settings': (d) => openPluginSettings(d.slug, d.enabled),
+    'save-plugin-settings-modal': () => savePluginSettingsModal(),
 });

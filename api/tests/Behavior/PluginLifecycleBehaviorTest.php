@@ -87,6 +87,21 @@ SQL);
                 'path' => 'ContentAudit/Plugin.php',
             ],
             [
+                'name' => 'SeoPush',
+                'title' => '搜索引擎推送',
+                'description' => '新动态发布后异步推送到百度、Bing/IndexNow、搜狗与360站长（360 默认关闭）',
+                'version' => '1.0.0',
+                'author' => 'woquan',
+                'link' => 'https://woquan.com.cn',
+                'enabled' => true,
+                'path' => 'SeoPush/Plugin.php',
+                'core_version' => '>=2.16.0',
+                'install_status' => 'not_installed',
+                'installed_version' => '',
+                'admin_menu' => [],
+                'has_settings' => true,
+            ],
+            [
                 'name' => 'SmartRecommend',
                 'title' => '个性化推荐（规则）',
                 'description' => '基于用户行为协同过滤 + 标签内容 + 时间衰减热度，返回个性化推荐动态（纯规则，无 AI）',
@@ -130,10 +145,26 @@ SQL);
                 'install_status' => 'not_installed',
                 'installed_version' => '',
                 'admin_menu' => [],
+                'has_settings' => true,
+            ],
+            [
+                'name' => 'wendazhuti',
+                'title' => '问答主题双语',
+                'description' => '为 wendazhuti 主题提供 /en/ 英文路径、hreflang 与中英切换',
+                'version' => '1.0.0',
+                'author' => 'woquan',
+                'link' => 'https://woquan.com.cn',
+                'enabled' => true,
+                'path' => 'wendazhuti/Plugin.php',
+                'core_version' => '>=2.16.0',
+                'install_status' => 'not_installed',
+                'installed_version' => '',
+                'admin_menu' => [],
+                'has_settings' => false,
             ],
         ];
-        // 兼容红线：6 个内置插件（含 daohangzhuti）的 scanAll 输出逐字不变。
-        $this->assertSame($expected, Plugin::scanAll(), '6 个内置插件的 scanAll 输出必须零差异');
+        // 兼容红线：8 个内置插件（含 SeoPush/wendazhuti/daohangzhuti）的 scanAll 输出逐字不变。
+        $this->assertSame($expected, Plugin::scanAll(), '8 个内置插件的 scanAll 输出必须零差异');
     }
 
     /** setEnabled 写 DB + 清缓存后仍从 DB 重建 */

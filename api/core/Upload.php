@@ -233,6 +233,11 @@ class Upload
             throw new HublogException('不支持的附件格式', 400);
         }
 
+        // 176号令第七条第（六）项：附件内容魔数校验，防止改后缀上传木马
+        if (!\Hublog\Core\MagicBytesGuard::verify($file['tmp_name'] ?? '', $ext)) {
+            throw new HublogException('文件内容与扩展名不符，已拒绝上传', 400);
+        }
+
         // P2-11 修复：服务端重算 sha256，不信任客户端 $fileHash 参数
         // （防止伪造别人文件 hash 秒传返回他人 URL 的越权访问）
         $hash = @hash_file('sha256', $file['tmp_name']) ?: '';
@@ -302,6 +307,12 @@ class Upload
             || in_array($ext, self::FORBIDDEN_EXTS, true)
             || !in_array($ext, $allowedExts, true)) {
             throw new HublogException('不支持的文件格式', 400);
+        }
+
+        // 176号令第七条第（六）项：文件内容魔数校验，防止改后缀上传木马/webshell。
+        // 必须在秒传之前校验，否则伪装文件可能命中既有 hash 绕过内容检查。
+        if (!\Hublog\Core\MagicBytesGuard::verify($file['tmp_name'] ?? '', $ext)) {
+            throw new HublogException('文件内容与扩展名不符，已拒绝上传', 400);
         }
 
         // P2-11 修复：服务端重算 sha256，不信任客户端 $fileHash 参数

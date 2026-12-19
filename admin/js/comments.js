@@ -90,14 +90,15 @@ export async function loadComments(page = 1) {
             const richHtml = renderRichText(c.content);
             const postHtml = renderPostCell(c.post_content);
             return `
-            <tr><td data-label="ID">${c.id}</td><td data-label="用户">${escapeHtml(c.nickname)}</td>
+            <tr><td data-label="选择"><input type="checkbox" class="comment-row-check" value="${c.id}" data-change="comments-count-selected"></td><td data-label="ID">${c.id}</td><td data-label="用户">${escapeHtml(c.nickname)}</td>
             <td data-label="内容" data-full><div class="comment-rich">${richHtml}${thumbs ? `<div class="comment-thumbs">${thumbs}</div>` : ''}</div></td>
             <td data-label="所属动态" data-full>${postHtml}</td>
             <td data-label="时间">${c.created_at}</td>
             <td data-label="操作" data-actions><button class="btn btn-danger" data-action="delete-comment" data-id="${c.id}">删除</button></td></tr>
         `;
-        }).join('') || '<tr><td colspan="6" style="text-align:center;padding:40px;">暂无数据</td></tr>';
+        }).join('') || '<tr><td colspan="7" style="text-align:center;padding:40px;">暂无数据</td></tr>';
         renderPagination('comments-pagination', data.pagination, loadComments);
+        updateCommentsSelectedCount();
     } catch (e) { showToast(e.message); }
 }
 
@@ -106,7 +107,35 @@ export async function deleteComment(id) {
     try { await request('/admin/comments?id=' + id, { method: 'DELETE' }); loadComments(currentPage.comments); showToast('删除成功'); } catch (e) { showToast(e.message); }
 }
 
+function selectedCommentIds() {
+    return Array.from(document.querySelectorAll('.comment-row-check:checked')).map(el => Number(el.value)).filter(Boolean);
+}
+
+function updateCommentsSelectedCount() {
+    const el = document.getElementById('comments-selected-count');
+    if (el) el.textContent = '已选 ' + selectedCommentIds().length + ' 项';
+}
+
+export function commentsToggleAll(checked) {
+    document.querySelectorAll('.comment-row-check').forEach(el => { el.checked = !!checked; });
+    updateCommentsSelectedCount();
+}
+
+export async function commentsBatchDelete() {
+    const ids = selectedCommentIds();
+    if (!ids.length) { showToast('请先勾选要删除的评论'); return; }
+    if (!await confirmModal(`确定要批量删除选中的 ${ids.length} 条评论吗？此操作不可恢复。`)) return;
+    try {
+        const r = await request('/admin/comments/batch', { method: 'POST', body: { ids, action: 'delete' } });
+        showToast(`批量删除完成，影响 ${r?.affected ?? ids.length} 条评论`);
+        loadComments(currentPage.comments);
+    } catch (e) { showToast(e.message); }
+}
+
 registerActions({
     'delete-comment': (d) => deleteComment(+d.id),
     'preview-comment-image': (d) => previewCommentImage(d.url, d.name),
+    'comments-batch-delete': () => commentsBatchDelete(),
+    'comments-toggle-all': (d, el) => commentsToggleAll(!!el.checked),
+    'comments-count-selected': () => updateCommentsSelectedCount(),
 });

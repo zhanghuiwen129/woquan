@@ -209,8 +209,36 @@ SQL);
             $this->assertSame($type, $data['type']);
             $this->assertSame($expectedTitles[$type], $data['title']);
             $this->assertSame($expectedUpdatedAt[$type], $data['updated_at']);
-            $this->assertStringStartsWith($expectedPrefix[$type], $data['content'], "{$type} 缺省正文被改动");
+            // 协议缺省正文以 CRLF 入库（Windows/CRLF 工作区），LF 环境则为 LF；
+            // 比较前归一换行，只锁定文案内容本身，避免跨平台误报。
+            $normalized = str_replace(["\r\n", "\r"], "\n", (string)$data['content']);
+            $this->assertStringStartsWith($expectedPrefix[$type], $normalized, "{$type} 缺省正文被改动");
         }
+    }
+
+    /** 货币改名边界：协议正文出参同步改名，四字段结构不变，未改名缺省正文仍逐字保留 */
+    public function testAgreementAppliesCurrencyRenameWithoutChangingResponseShape(): void
+    {
+        $this->pdo()->exec(<<<'SQL'
+INSERT INTO `settings` (`key`, `value`) VALUES
+    ('currency_balance_name', '元宝'),
+    ('currency_points_name', '成长值'),
+    ('agreement_user_text', '积分中心、钱包余额、我的积分、账户余额、积分任务、¥9.90')
+SQL);
+        $_GET = ['type' => 'user'];
+        $res = (new AppController())->agreements(new Request());
+        $this->assertSame(200, $res->getCode());
+
+        $data = json_decode($res->toJson(), true)['data'];
+        $this->assertSame(['type', 'title', 'content', 'updated_at'], array_keys($data));
+        $this->assertStringContainsString('成长值中心', $data['content']);
+        $this->assertStringContainsString('成长值任务', $data['content']);
+        $this->assertStringContainsString('我的成长值', $data['content']);
+        $this->assertStringContainsString('、元宝、', $data['content']);
+        $this->assertStringContainsString('账户元宝', $data['content']);
+        $this->assertStringContainsString('¥9.90', $data['content']);
+        $this->assertStringNotContainsString('积分中心', $data['content']);
+        $this->assertStringNotContainsString('钱包余额', $data['content']);
     }
 
     /** 后台发布/删除语义 */

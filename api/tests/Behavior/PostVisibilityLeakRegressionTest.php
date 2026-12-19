@@ -571,7 +571,8 @@ SQL);
         // P1-5 拆分后：主查询与游客可见性判定在 FrontRouter，首屏辅助查询在 SsrRenderer。
         $frontRouter = file_get_contents(dirname(__DIR__, 3) . '/api/core/FrontRouter.php');
         $this->assertStringContainsString('VisibilityPolicy::where(0)', $frontRouter);
-        $this->assertStringContainsString('$postDetail && !VisibilityPolicy::canView($postDetail, 0)', $frontRouter);
+        // P1-5 拆分后判定对象改为返回数组 $out['postDetail']（语义等价）
+        $this->assertStringContainsString('$out[\'postDetail\'] && !VisibilityPolicy::canView($out[\'postDetail\'], 0)', $frontRouter);
         $this->assertStringContainsString('WHERE p.id = ? AND p.status = 1 AND {$ssrVisWhere} LIMIT 1', $frontRouter);
 
         $ssr = file_get_contents(dirname(__DIR__, 3) . '/api/core/SsrRenderer.php');

@@ -166,6 +166,48 @@ final class AdminSettingsSensitiveMaskBehaviorTest extends BehaviorTestCase
         }
     }
 
+    public function testEmptyStringDoesNotOverwriteSecret(): void
+    {
+        foreach (['wxpay_private_key', 'alipay_private_key', 'amap_web_key', 'sms_aliyun_access_key_secret'] as $key) {
+            $this->seed('settings', ['key' => $key, 'value' => 'ORIGINAL_' . $key]);
+        }
+
+        // 前端清空掩码输入框 / 直接提交空串：一律视为「不修改」，这是 P0 的根因防护。
+        $this->callSettings('PUT', [
+            'wxpay_private_key'            => '',
+            'alipay_private_key'           => '   ',
+            'amap_web_key'                 => '',
+            'sms_aliyun_access_key_secret' => '',
+        ]);
+
+        foreach (['wxpay_private_key', 'alipay_private_key', 'amap_web_key', 'sms_aliyun_access_key_secret'] as $key) {
+            $this->assertSame('ORIGINAL_' . $key, $this->storedValue($key), "空串不得清空 {$key}");
+        }
+    }
+
+    public function testExplicitClearPrefixOnlyClearsTargetedSecret(): void
+    {
+        $this->seed('settings', ['key' => 'wxpay_private_key', 'value' => 'ORIGINAL_WX']);
+        $this->seed('settings', ['key' => 'alipay_private_key', 'value' => 'ORIGINAL_ALI']);
+
+        $this->callSettings('PUT', [
+            'wxpay_private_key' => AdminSettingsController::clearValue('wxpay_private_key'),
+        ]);
+
+        $this->assertSame('', $this->storedValue('wxpay_private_key'), '显式清空串必须真正写空');
+        $this->assertSame('ORIGINAL_ALI', $this->storedValue('alipay_private_key'), '未提交的密钥不得被连带清空');
+    }
+
+    public function testGetExposesSensitiveKeyNamesForFrontendBinding(): void
+    {
+        $this->seed('settings', ['key' => 'wxpay_private_key', 'value' => 'CANARY_DO_NOT_LEAK']);
+        $data = $this->callSettings('GET');
+
+        $this->assertIsArray($data['_sensitive_keys'] ?? null, 'GET 需下发敏感键名清单供前端统一绑定');
+        $this->assertContains('wxpay_private_key', $data['_sensitive_keys']);
+        $this->assertStringNotContainsString('CANARY_DO_NOT_LEAK', json_encode($data), '键名清单不得夹带明文值');
+    }
+
     public function testNonSensitiveKeyStillRoundTrips(): void
     {
         $this->seed('settings', ['key' => 'site_name', 'value' => '我圈']);

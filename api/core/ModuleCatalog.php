@@ -17,7 +17,15 @@ namespace Hublog\Core;
 
 final class ModuleCatalog
 {
-    /** 可关模块：key => [中文名, 说明, 后台页面 id, 依赖, 关联开关(仅提示), API 前缀] */
+    /**
+     * 可关模块：key => [中文名, 说明, 后台页面 id, 依赖, 关联开关(仅提示), API 前缀,
+     *                    对应授权模块(可选), 专属表清单(可选包化用)]
+     *
+     * tables 只登记「该模块专属表」，与 users/posts/settings 等常驻共享表严格分离；
+     * 同一张表不得归属两个模块（ModulePackageRegistryTest 护栏校验）。
+     * 目前为声明层：全新安装仍由 FreshInstallSchema 全量建表，装表按需切分在
+     * 后续拆包阶段消费本清单，宪法是「停用绝不 drop 存量表」。
+     */
     public const MODULES = [
         'comments' => [
             'label'   => '评论管理',
@@ -26,6 +34,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => 'allow_comment',
             'routes'  => ['/api/site/comments', '/api/user/comments', '/api/comments'],
+            'license_module' => null,
+            'tables'  => ['comments', 'comment_likes', 'comment_marks'],
         ],
         'topics' => [
             'label'   => '话题管理',
@@ -34,6 +44,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => '',
             'routes'  => ['/api/topics', '/api/posts/topic'],
+            'license_module' => null,
+            'tables'  => ['topics'],
         ],
         'featured' => [
             'label'   => '精华管理',
@@ -42,6 +54,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => '',
             'routes'  => ['/api/site/featured'],
+            'license_module' => null,
+            'tables'  => ['featured_posts'],
         ],
         'friend_links' => [
             'label'   => '友情链接',
@@ -50,6 +64,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => '',
             'routes'  => ['/api/site/friend-links'],
+            'license_module' => null,
+            'tables'  => ['friend_links'],
         ],
         'circles' => [
             'label'   => '圈子管理',
@@ -58,6 +74,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => 'allow_circle',
             'routes'  => ['/api/circles', '/api/circle/'],
+            'license_module' => 'circles',
+            'tables'  => ['circles', 'circle_members', 'circle_join_requests', 'circle_subscribes'],
         ],
         'chat' => [
             'label'   => '私信管理',
@@ -66,6 +84,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => 'nav_messages_enabled',
             'routes'  => ['/api/chat', '/api/messages', '/api/call'],
+            'license_module' => null,
+            'tables'  => ['conversations', 'conversation_members', 'messages', 'message_deletions', 'call_records'],
         ],
         'activities' => [
             'label'   => '活动管理',
@@ -74,6 +94,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => '',
             'routes'  => ['/api/activities'],
+            'license_module' => 'activities',
+            'tables'  => ['activities', 'activity_registrations'],
         ],
         'badges' => [
             'label'   => '徽章管理',
@@ -82,6 +104,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => '',
             'routes'  => ['/api/badges', '/api/user/badges'],
+            'license_module' => null,
+            'tables'  => ['badges', 'badge_logs', 'user_badges'],
         ],
         'realname' => [
             'label'   => '实名认证',
@@ -90,6 +114,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => 'realname_enabled',
             'routes'  => ['/api/realname'],
+            'license_module' => 'realname',
+            'tables'  => ['realname_records'],
         ],
         'reports' => [
             'label'   => '举报管理',
@@ -98,6 +124,8 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => '',
             'routes'  => ['/api/reports', '/api/report'],
+            'license_module' => null,
+            'tables'  => ['reports'],
         ],
         'appeals' => [
             'label'   => '申诉管理',
@@ -106,6 +134,8 @@ final class ModuleCatalog
             'depends' => ['reports'],
             'l2'      => '',
             'routes'  => ['/api/user/appeal', '/api/user/appeals'],
+            'license_module' => null,
+            'tables'  => ['appeals'],
         ],
         'shop' => [
             'label'   => '商城管理',
@@ -114,6 +144,8 @@ final class ModuleCatalog
             'depends' => ['finance'],
             'l2'      => 'mall_switch',
             'routes'  => ['/api/shop', '/api/points/wheel'],
+            'license_module' => 'shop',
+            'tables'  => ['shop_products', 'shop_orders', 'wheel_prizes', 'wheel_records', 'user_coupons'],
         ],
         'finance' => [
             'label'   => '财务会员',
@@ -122,6 +154,13 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => 'pay_enabled',
             'routes'  => ['/api/pay/', '/api/points/'],
+            'license_module' => 'finance',
+            'tables'  => [
+                'recharge_orders', 'wallet_logs', 'withdrawals', 'vip_subscriptions',
+                'points_logs', 'point_tasks', 'user_signins', 'user_task_logs',
+                'exp_logs', 'exp_quotas', 'exp_rules', 'level_logs', 'user_levels',
+                'checkin_logs', 'checkin_posts', 'member_change_logs',
+            ],
         ],
         'contentpay' => [
             'label'   => '内容付费',
@@ -130,6 +169,12 @@ final class ModuleCatalog
             'depends' => ['finance'],
             'l2'      => '',
             'routes'  => ['/api/content-pay/', '/api/admin/content-pay/'],
+            'license_module' => 'finance', // V97：内容付费挂财务授权门禁
+            'tables'  => [
+                'content_products', 'content_columns', 'content_column_items',
+                'content_orders', 'content_entitlements', 'author_settlements',
+                'refunds', 'content_pay_notices',
+            ],
         ],
         'safety_filter' => [
             'label'   => '敏感词与命中记录',
@@ -138,8 +183,13 @@ final class ModuleCatalog
             'depends' => [],
             'l2'      => 'ai_audit_enabled',
             'routes'  => [],
+            'license_module' => null,
+            'tables'  => ['sensitive_words', 'content_filter_logs'],
         ],
     ];
+
+    /** 只在 License 授权体系中存在、不属站点模式可关模块的授权模块 */
+    public const LICENSE_ONLY_MODULES = ['ai', 'scheduled', 'dataops'];
 
     /** 常驻骨架 13 页：任何模式下都保留 */
     public const ALWAYS_ON_PAGES = [
@@ -381,18 +431,49 @@ final class ModuleCatalog
         return 'core';
     }
 
+    /** 表名 => 归属模块 key（供安装期选装与一致性护栏消费） */
+    public static function tableOwners(): array
+    {
+        $owners = [];
+        foreach (self::MODULES as $key => $def) {
+            foreach ($def['tables'] as $table) {
+                $owners[$table] = $key;
+            }
+        }
+        return $owners;
+    }
+
+    /** 包化装配清单：单一真源导出，供后续安装器按模块选装与拆包消费 */
+    public static function packagePlan(): array
+    {
+        $plan = [];
+        foreach (self::MODULES as $key => $def) {
+            $plan[$key] = [
+                'label'          => $def['label'],
+                'depends'        => $def['depends'],
+                'license_module' => $def['license_module'],
+                'routes'         => $def['routes'],
+                'pages'          => $def['pages'],
+                'tables'         => $def['tables'],
+            ];
+        }
+        return $plan;
+    }
+
     /** 下发给后台设置页的元数据（前端零硬编码） */
     public static function catalog(): array
     {
         $modules = [];
         foreach (self::MODULES as $key => $def) {
             $modules[] = [
-                'key'     => $key,
-                'label'   => $def['label'],
-                'desc'    => $def['desc'],
-                'pages'   => $def['pages'],
-                'depends' => $def['depends'],
-                'l2'      => $def['l2'],
+                'key'            => $key,
+                'label'          => $def['label'],
+                'desc'           => $def['desc'],
+                'pages'          => $def['pages'],
+                'depends'        => $def['depends'],
+                'l2'             => $def['l2'],
+                'license_module' => $def['license_module'],
+                'tables'         => $def['tables'],
             ];
         }
         $modes = [];
@@ -400,12 +481,13 @@ final class ModuleCatalog
             $modes[] = array_merge(['key' => $mode], self::MODE_INFO[$mode]);
         }
         return [
-            'modules'      => $modules,
-            'presets'      => self::PRESETS,
-            'frontend'     => self::FRONTEND_PRESETS,
-            'modes'        => $modes,
-            'always_on'    => self::ALWAYS_ON_PAGES,
-            'guard_modes'  => self::GUARD_MODES,
+            'modules'              => $modules,
+            'presets'              => self::PRESETS,
+            'frontend'             => self::FRONTEND_PRESETS,
+            'modes'                => $modes,
+            'always_on'            => self::ALWAYS_ON_PAGES,
+            'guard_modes'          => self::GUARD_MODES,
+            'license_only_modules' => self::LICENSE_ONLY_MODULES,
         ];
     }
 }

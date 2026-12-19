@@ -1,0 +1,229 @@
+        <div id="page-finance-config" class="hidden">
+            <div class="notice"><i data-icon="info"></i><div>这里是<strong>低频高风险配置</strong>：支付凭证、定价、提现策略与人工资金调整。与高频流水查询分离，操作前请仔细核对。</div></div>
+            <div class="card">
+                <div class="tab-bar">
+                    <button class="finance-tab active" data-action="fconfig-tab" data-value="pay"><i data-icon="credit-card"></i>支付配置</button>
+                    <button class="finance-tab" data-action="fconfig-tab" data-value="ops"><i data-icon="wrench"></i>人工调整</button>
+                </div>
+                <div id="panel-fconfig-pay">
+                    <h3 style="font-size:16px;margin:0 0 6px;">会员定价</h3>
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">会员档位价格（元）。不填则用默认 20 / 50 / 180。改完点底部「保存支付配置」才会写入。</p>
+                    <div class="form-group">
+                        <label style="font-weight:600;">会员定价（元）</label>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                            <label style="flex:1;min-width:150px;">Lv1 月度（30 天）
+                                <input type="number" class="form-input" id="setting-vip_price_1" min="0" step="1" placeholder="20">
+                            </label>
+                            <label style="flex:1;min-width:150px;">Lv2 季度（90 天）
+                                <input type="number" class="form-input" id="setting-vip_price_2" min="0" step="1" placeholder="50">
+                            </label>
+                            <label style="flex:1;min-width:150px;">Lv3 年度（365 天）
+                                <input type="number" class="form-input" id="setting-vip_price_3" min="0" step="1" placeholder="180">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border);margin:20px 0;"></div>
+                    <h3 style="font-size:16px;margin:0 0 6px;">付费圈子订阅周期</h3>
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">全局默认值（1-3650 天）；单个圈子可在「圈子管理」里单独设置，填 0 表示跟随这里。到期提醒 0 = 关闭。</p>
+                    <div class="form-group">
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                            <label style="flex:1;min-width:180px;">订阅天数（默认 365）
+                                <input type="number" class="form-input" id="setting-circle_subscribe_days" min="1" max="3650" step="1" placeholder="365">
+                            </label>
+                            <label style="flex:1;min-width:180px;">到期前提醒（天，0=关闭）
+                                <input type="number" class="form-input" id="setting-circle_expire_remind_days" min="0" max="365" step="1" placeholder="7">
+                            </label>
+                        </div>
+                        <label style="display:block;margin-top:10px;"><input type="checkbox" id="setting-circle_sub_auto_cleanup"> 到期后自动移出圈子（仅普通成员，不影响圈主/圈管）</label>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border);margin:20px 0;"></div>
+                    <h3 style="font-size:16px;margin:0 0 6px;">积分汇率</h3>
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">积分是站内主要流通货币，这个值决定积分值多少钱。默认 10 积分 = ¥1；单笔消费最多用积分抵扣订单金额的 50%。改小汇率＝积分更值钱。</p>
+                    <div class="form-group">
+                        <label style="font-weight:600;">每多少积分抵 1 元</label>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                            <label style="flex:1;min-width:200px;">积分汇率
+                                <input type="number" class="form-input" id="setting-point_rate" min="1" step="1" placeholder="10">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border);margin:20px 0;"></div>
+                    <h3 style="font-size:16px;margin:0 0 6px;">在线充值配置（微信 / 支付宝官方支付）</h3>
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">私钥属敏感信息，仅在此后台读写，不会下发到 App / 网站前端。这里配置一次，<b style="color:var(--text,#333);">网页版（扫码支付）和 App 版（微信/支付宝支付）通用</b>，无需分别配置。带 <span style="color:#d4380d;">*</span> 的字段用于支付回调验签/解密，缺一项会导致用户付款后余额不到账。</p>
+                    <div class="form-group">
+                        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;">
+                            <label><input type="checkbox" id="setting-pay_enabled"> 开启在线充值</label>
+                            <label><input type="checkbox" id="setting-pay_wxpay_enabled"> 微信支付</label>
+                            <label><input type="checkbox" id="setting-pay_alipay_enabled"> 支付宝</label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="padding-top:16px;border-top:1px solid var(--border);">
+                        <label style="font-weight:600;">内容付费直接支付（复用上方微信 / 支付宝凭证）</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);line-height:1.7;margin:6px 0 10px;">
+                            开启后读者无需先充值，可直接扫码购买付费内容；回调地址沿用上方渠道配置，无需向支付平台重新登记。
+                            iOS App 的数字内容必须走 IAP，需另配 App Store 共享密钥。
+                        </p>
+                        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                            <label><input type="checkbox" id="cp-direct-contentpay_direct_enabled"> 内容付费支持微信/支付宝直接支付</label>
+                            <label><input type="checkbox" id="cp-direct-contentpay_iap_enabled"> 开启 iOS 内购（IAP）</label>
+                            <label><input type="checkbox" id="cp-direct-contentpay_iap_sandbox"> IAP 沙箱校验</label>
+                        </div>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+                            <label style="flex:1;min-width:180px;">未支付订单保留（分钟，1~1440）
+                                <input type="number" class="form-input" id="cp-direct-contentpay_order_timeout_min" min="1" max="1440" value="30">
+                            </label>
+                            <label style="flex:1;min-width:200px;">App Store 共享密钥
+                                <input type="password" class="form-input" id="cp-direct-contentpay_iap_shared_secret" placeholder="用于服务端复核内购凭证">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="padding-top:16px;border-top:1px solid var(--border);">
+                        <label style="font-weight:600;">微信支付</label>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                            <label style="flex:1;min-width:200px;">微信 AppID（开放平台移动应用）
+                                <input type="text" class="form-input" id="setting-wxpay_appid" placeholder="wx 开头">
+                            </label>
+                            <label style="flex:1;min-width:200px;">微信商户号
+                                <input type="text" class="form-input" id="setting-wxpay_mchid" placeholder="商户号">
+                            </label>
+                        </div>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+                            <label style="flex:1;min-width:200px;">商户 API 证书序列号
+                                <input type="text" class="form-input" id="setting-wxpay_serial_no">
+                            </label>
+                            <label style="flex:1;min-width:200px;">APIv3 密钥 <span style="color:#d4380d;">*</span>（32 位，解密回调用）
+                                <input type="text" class="form-input" id="setting-wxpay_api_v3_key">
+                            </label>
+                        </div>
+                        <label style="display:block;margin-top:8px;">商户 API 私钥（apiclient_key.pem 全文）
+                            <textarea class="form-input" id="setting-wxpay_private_key" rows="4" placeholder="-----BEGIN PRIVATE KEY-----  ...  -----END PRIVATE KEY-----"></textarea>
+                        </label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin-top:6px;">微信走「主动查单」确认到账（不用下载平台证书）。</p>
+                    </div>
+                    <div class="form-group" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+                        <label style="font-weight:600;">支付宝</label>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                            <label style="flex:1;min-width:200px;">支付宝 AppID
+                                <input type="text" class="form-input" id="setting-alipay_appid">
+                            </label>
+                        </div>
+                        <label style="display:block;margin-top:8px;">支付宝应用私钥（PKCS8）
+                            <textarea class="form-input" id="setting-alipay_private_key" rows="4" placeholder="-----BEGIN PRIVATE KEY-----  ..."></textarea>
+                        </label>
+                        <label style="display:block;margin-top:8px;">支付宝公钥 <span style="color:#d4380d;">*</span>（验回调用）
+                            <textarea class="form-input" id="setting-alipay_public_key" rows="4" placeholder="-----BEGIN PUBLIC KEY-----  ..."></textarea>
+                        </label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin-top:6px;line-height:1.7;">
+                            回调地址固定为 <code>/api/pay/notify/wxpay</code> 与 <code>/api/pay/notify/alipay</code>，需分别配到微信商户平台与支付宝开放平台。</br>
+                            密钥填全并开启后：App 端走官方 App 支付、网页版走 Native 扫码 / 当面付，<b>同一套密钥两端通用</b>。任一项缺失，该渠道在网页端与 App 端都不会出现，避免付款后不到账。
+                        </p>
+                    </div>
+                    <div class="form-group" style="padding-top:16px;border-top:1px solid var(--border);margin-top:18px;">
+                        <label style="font-weight:600;">财务导出权限</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 10px;line-height:1.7;">
+                            默认所有报表只导出脱敏字段。开启后管理员可在「财务导出」标签申请完整实名/手机号/收货信息用于申报；每次导出仍写审计。是否合规使用由部署者负责。
+                        </p>
+                        <label><input type="checkbox" id="setting-finance_export_allow_full"> 允许导出完整敏感字段（高权限）</label>
+                    </div>
+                    <div class="form-group" style="padding-top:16px;border-top:1px solid var(--border);margin-top:18px;">
+                        <label style="font-weight:600;">作者提现策略</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 12px;line-height:1.7;">
+                            合规门槛（实名/限额/凭证）与手续费率由部署者按当地法规自定，源码只给安全默认值。打款通道凭证由部署者在通道侧配置，本站登记打款结果。
+                        </p>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                            <label style="flex:1;min-width:140px;">提现手续费率（%，0=不收）
+                                <input type="number" class="form-input" id="wd-contentpay_withdraw_fee_rate" min="0" max="50" step="0.01" value="0">
+                            </label>
+                            <label style="flex:1;min-width:140px;">最低提现额（元）
+                                <input type="number" class="form-input" id="wd-contentpay_withdraw_min_cents" min="0" step="0.01" value="10">
+                            </label>
+                            <label style="flex:1;min-width:140px;">单日提现限额（元）
+                                <input type="number" class="form-input" id="wd-contentpay_withdraw_daily_limit_cents" min="0" step="0.01" value="5000">
+                            </label>
+                            <label style="flex:1;min-width:140px;">默认打款通道
+                                <select class="form-input" id="wd-contentpay_withdraw_channel">
+                                    <option value="manual">手动打款（默认）</option>
+                                    <option value="wxpay">微信转账</option>
+                                    <option value="alipay">支付宝转账</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;">
+                            <label><input type="checkbox" id="wd-contentpay_withdraw_realname_required"> 强制实名后才能提现</label>
+                            <label><input type="checkbox" id="wd-contentpay_withdraw_tax_voucher_required"> 提现需税务凭证</label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="padding-top:16px;border-top:1px solid var(--border);margin-top:18px;">
+                        <label style="font-weight:600;">打款通道（复用上方收款凭证）</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 12px;line-height:1.7;">
+                            微信/支付宝转账与收款<b>共用同一套商户凭证</b>，无需重复填写密钥。开启后仍需凭证齐全、微信填好转账场景ID，
+                            通道才会对作者开放；缺任一项则自动回落到手动打款。真实出款由站长在通道侧完成，本站只登记流水与状态。
+                        </p>
+                        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                            <label><input type="checkbox" id="wd-contentpay_withdraw_wxpay_enabled"> 启用微信转账到零钱</label>
+                            <label><input type="checkbox" id="wd-contentpay_withdraw_alipay_enabled"> 启用支付宝转账到账户</label>
+                        </div>
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;">
+                            <label style="flex:1;min-width:200px;">微信转账场景ID
+                                <input type="text" class="form-input" id="wd-contentpay_withdraw_wxpay_scene_id" placeholder="商户平台申请的转账场景ID">
+                            </label>
+                            <label style="flex:1;min-width:200px;">支付宝收款人身份类型
+                                <select class="form-input" id="wd-contentpay_withdraw_alipay_identity_type">
+                                    <option value="ALIPAY_LOGON_ID">支付宝登录号</option>
+                                    <option value="USER_ID">支付宝用户ID</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="withdraw-channel-status" style="margin-top:10px;font-size:12px;color:var(--text-muted,#888);line-height:1.8;"></div>
+                    </div>
+                    <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" data-action="save-pay-settings">保存支付配置</button>
+                        <button class="btn btn-default" data-action="load-pay-config">重新读取</button>
+                        <span style="font-size:12px;color:var(--text-muted,#888);">支付配置独立保存，不影响「系统设置」页的内容。</span>
+                    </div>
+                </div>
+                <div id="panel-fconfig-ops" class="hidden">
+                    <h3 style="font-size:16px;margin:0 0 14px;">手动调整余额（充值 / 扣款 / 补偿）</h3>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+                        <div class="form-group" style="margin:0;">
+                            <label>用户 ID</label>
+                            <input type="number" class="form-input" id="wallet-user-id" placeholder="例如 2" style="width:150px;">
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label>金额（正=充值 负=扣款）</label>
+                            <input type="number" class="form-input" id="wallet-amount" step="0.01" value="0" style="width:150px;">
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label>备注</label>
+                            <input type="text" class="form-input" id="wallet-remark" placeholder="微信充值 100" style="width:220px;">
+                        </div>
+                        <button class="btn btn-primary" data-action="do-wallet-adjust">确认调整</button>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border);margin:20px 0;"></div>
+                    <h3 style="font-size:16px;margin:0 0 14px;">后台开通会员（人工 / 补偿）</h3>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+                        <div class="form-group" style="margin:0;">
+                            <label>用户 ID</label>
+                            <input type="number" class="form-input" id="grant-user-id" placeholder="例如 2" style="width:150px;">
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label>等级</label>
+                            <select class="form-input" id="grant-level" style="width:160px;">
+                                <option value="1">Lv1 月度</option>
+                                <option value="2">Lv2 季度</option>
+                                <option value="3">Lv3 年度</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label>天数</label>
+                            <input type="number" class="form-input" id="grant-days" value="30" style="width:120px;">
+                        </div>
+                        <button class="btn btn-primary" data-action="do-grant-vip">开通</button>
+                    </div>
+                </div>
+            </div>
+        </div>

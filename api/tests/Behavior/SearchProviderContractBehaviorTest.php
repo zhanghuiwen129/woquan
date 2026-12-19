@@ -16,6 +16,23 @@ use Hublog\Core\ThemeSearchRegistry;
 
 final class SearchProviderContractBehaviorTest extends BehaviorTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // PostSearchProvider::search('') 走逐字等价的查询路径（空 q 不过滤关键词，
+        // 仍查 posts 表），测试底座需提供最小 posts 表才能拿到空结果。
+        $this->pdo()->exec(<<<'SQL'
+CREATE TABLE `posts` (
+    `id` INTEGER PRIMARY KEY AUTOINCREMENT,
+    `user_id` INTEGER NOT NULL DEFAULT 0,
+    `post_type` TEXT DEFAULT 'normal',
+    `status` INTEGER NOT NULL DEFAULT 1,
+    `visibility` TEXT DEFAULT 'public',
+    `created_at` TEXT DEFAULT NULL
+);
+SQL);
+    }
+
     public function testEmptyScopeAlwaysReturnsPostProvider(): void
     {
         // 即使当前主题是导航主题，空 scope 也必须返回 posts provider（防串味）

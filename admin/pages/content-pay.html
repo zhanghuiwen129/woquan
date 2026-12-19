@@ -1,15 +1,61 @@
         <div id="page-content-pay" class="hidden">
-            <div class="notice"><i data-icon="info"></i><div>内容付费：单篇买断永久解锁，专栏订阅限时解锁。站内钱包余额 + 积分抵扣结算，不新增资金通道。价格只在这里配置，接口不接受前端传价。</div></div>
+            <div class="notice"><i data-icon="info"></i><div>内容付费：单篇买断永久解锁，专栏订阅限时解锁。仅支持余额支付（禁用积分抵扣），读者付款后作者记「待结算」，过可退期才转可提现。价格只在这里配置，接口不接受前端传价。</div></div>
             <div class="card">
                 <div class="tab-bar">
                     <button class="content-pay-tab active" data-action="content-pay-tab" data-value="product"><i data-icon="file-text"></i>内容定价</button>
                     <button class="content-pay-tab" data-action="content-pay-tab" data-value="column"><i data-icon="list"></i>专栏管理</button>
                     <button class="content-pay-tab" data-action="content-pay-tab" data-value="orders"><i data-icon="clipboard"></i>订单查询</button>
+                    <button class="content-pay-tab" data-action="content-pay-tab" data-value="refunds"><i data-icon="refresh"></i>退款审核</button>
+                    <button class="content-pay-tab" data-action="content-pay-tab" data-value="grant"><i data-icon="users"></i>权益赠送</button>
+                    <button class="content-pay-tab" data-action="content-pay-tab" data-value="notices"><i data-icon="clipboard"></i>回调对账</button>
                     <button class="btn btn-primary" data-action="load-content-pay" data-refresh="1" style="margin-left:auto;flex-shrink:0;"><i data-icon="refresh"></i>刷新</button>
                 </div>
 
                 <!-- 内容定价 -->
                 <div id="panel-content-pay-product">
+                    <!-- V112：收益规则（策略归部署者，源码只给默认值） -->
+                    <div style="border:1px solid var(--border,#e5e7eb);border-radius:8px;padding:12px 14px;margin-bottom:14px;background:var(--card-subtle,#f9fafb);">
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+                            <strong style="font-size:14px;">收益规则</strong>
+                            <span style="font-size:12px;color:var(--text-muted,#888);">作者收入先进待结算；以下比例由部署者自定，修改后新订单立即生效。</span>
+                            <button class="btn btn-primary" data-action="cp-save-settings" style="margin-left:auto;flex-shrink:0;">保存规则</button>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+                            <label style="font-size:13px;">平台抽成比例（%）
+                                <input type="number" class="form-input" id="cp-commission" min="0" max="50" step="0.01" value="0" style="margin-top:4px;">
+                            </label>
+                            <label style="font-size:13px;">可退期（天）
+                                <input type="number" class="form-input" id="cp-refund-days" min="0" max="365" step="1" value="7" style="margin-top:4px;">
+                            </label>
+                            <label style="font-size:13px;">结算留存比例（%）
+                                <input type="number" class="form-input" id="cp-reserve-rate" min="0" max="90" step="0.01" value="0" style="margin-top:4px;">
+                            </label>
+                            <!-- V113 退款规则：数字商品无理由退款例外，开关与条款确认由部署者决定 -->
+                            <label style="font-size:13px;">允许无理由自助退款
+                                <select class="form-input" id="cp-allow-no-reason" style="margin-top:4px;">
+                                    <option value="0">关闭（默认，仅人工有理由退款）</option>
+                                    <option value="1">开启（可退期内自动通过）</option>
+                                </select>
+                            </label>
+                            <label style="font-size:13px;">强制「知悉退款规则」勾选
+                                <select class="form-input" id="cp-notice-required" style="margin-top:4px;">
+                                    <option value="0">不强制</option>
+                                    <option value="1">强制（购买页独立勾选并留痕）</option>
+                                </select>
+                            </label>
+                            <label style="font-size:13px;">退款手续费率（%）
+                                <input type="number" class="form-input" id="cp-refund-fee-rate" min="0" max="100" step="0.01" value="0" style="margin-top:4px;">
+                            </label>
+                            <label style="font-size:13px;">手续费承担方
+                                <select class="form-input" id="cp-refund-fee-bearer" style="margin-top:4px;">
+                                    <option value="reader">读者（少退）</option>
+                                    <option value="author">作者（少追回）</option>
+                                    <option value="platform">平台（自担）</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p id="cp-settings-note" style="font-size:12px;color:var(--text-muted,#888);margin:8px 0 0;"></p>
+                    </div>
                     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
                         <p style="font-size:13px;color:var(--text-muted,#888);margin:0;">给单篇帖子或专栏商品定价。试读比例 0=不试读，30=只显示前 30% 正文。状态关闭后付费墙自动放行。</p>
                         <button class="btn btn-primary" data-action="cp-open-product" style="margin-left:auto;flex-shrink:0;">新增定价</button>
@@ -49,6 +95,75 @@
                         <tbody id="cp-orders-table"></tbody>
                     </table>
                     <div id="cp-orders-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+
+                <!-- 退款审核（V113） -->
+                <div id="panel-content-pay-refunds" class="hidden">
+                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+                        <select class="form-input" id="cp-refund-status" style="width:auto;" data-change="load-content-pay" data-refresh="1">
+                            <option value="">全部状态</option>
+                            <option value="apply">待审核</option>
+                            <option value="approved">已同意</option>
+                            <option value="rejected">已驳回</option>
+                            <option value="refunded">已退款</option>
+                            <option value="failed">失败转人工</option>
+                        </select>
+                        <button class="btn btn-primary" data-action="load-content-pay" data-refresh="1">查询</button>
+                        <button class="btn btn-default" data-action="cp-open-refund-manual" style="margin-left:auto;">人工退款</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>ID</th><th>退款单号</th><th>订单号</th><th>读者</th><th>类型</th><th>金额</th><th>原因</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+                        <tbody id="cp-refunds-table"></tbody>
+                    </table>
+                    <div id="cp-refunds-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+
+                <!-- 权益赠送 -->
+                <div id="panel-content-pay-grant" class="hidden">
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.7;">
+                        给指定用户补发付费权益（不产生订单、不走资金流）。赠送会写权益表并刷新内容付费缓存；days 填 0 表示单篇永久 / 专栏按商品自身有效期。
+                    </p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;max-width:900px;">
+                        <label style="font-size:13px;">用户 ID<input type="number" class="form-input" id="cp-grant-uid" placeholder="必填" style="margin-top:4px;"></label>
+                        <label style="font-size:13px;">权益类型
+                            <select class="form-input" id="cp-grant-type" style="margin-top:4px;">
+                                <option value="post">单篇帖子</option>
+                                <option value="column">专栏</option>
+                            </select>
+                        </label>
+                        <label style="font-size:13px;">目标 ID<input type="number" class="form-input" id="cp-grant-target" placeholder="帖子 / 专栏 ID" style="margin-top:4px;"></label>
+                        <label style="font-size:13px;">帖型（单篇时有效）<input type="text" class="form-input" id="cp-grant-post-type" value="normal" style="margin-top:4px;"></label>
+                        <label style="font-size:13px;">有效期（天，0=跟随默认）<input type="number" class="form-input" id="cp-grant-days" value="0" style="margin-top:4px;"></label>
+                    </div>
+                    <div style="margin-top:14px;"><button class="btn btn-primary" data-action="cp-grant">确认赠送</button></div>
+                </div>
+
+                <!-- 回调对账 -->
+                <div id="panel-content-pay-notices" class="hidden">
+                    <p style="font-size:13px;color:var(--text-muted,#888);margin:0 0 12px;">按内容付费订单号（CT 开头）查询支付回调记录，用于排查「付款成功但权益未解锁」。</p>
+                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+                        <input type="text" class="form-input" id="cp-notice-order" placeholder="CT 订单号" style="width:240px;" data-keydown="cp-notice-enter">
+                        <button class="btn btn-primary" data-action="cp-load-notices">查询回调</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>渠道</th><th>商户单号</th><th>金额</th><th>结果</th><th>载荷哈希</th><th>时间</th></tr></thead>
+                        <tbody id="cp-notices-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 人工退款弹窗（V113） -->
+            <div id="cp-refund-manual-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="cp-refund-manual-title">
+                <div class="admin-modal-backdrop" data-modal-close></div>
+                <div class="admin-modal-dialog">
+                    <div class="admin-modal-head"><h3 id="cp-refund-manual-title">人工退款（有理由，不受可退期限制）</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                    <div class="admin-modal-body">
+                        <div style="display:grid;gap:12px;">
+                            <label style="font-size:13px;">内容订单号<input type="text" class="form-input" id="cp-refund-order" placeholder="CT..." style="margin-top:4px;"></label>
+                            <label style="font-size:13px;">退款理由（必填，留痕）<textarea class="form-input" id="cp-refund-reason" rows="3" style="margin-top:4px;"></textarea></label>
+                        </div>
+                    </div>
+                    <div class="admin-modal-foot"><button class="btn btn-primary" data-action="cp-refund-manual">确认退款</button><button class="btn btn-default" data-modal-close>取消</button></div>
                 </div>
             </div>
 

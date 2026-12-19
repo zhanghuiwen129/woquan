@@ -217,6 +217,14 @@ class ShopRepository
                     'balance_after' => $balanceAfter,
                     'remark' => '商城购买：' . $product['title'],
                 ]);
+                // V111：余额变动写时刷新等级（读时现算为准）
+                try {
+                    if (class_exists(\Hublog\Core\ExpHooks::class)) {
+                        \Hublog\Core\ExpHooks::onBalanceChanged($userId);
+                    }
+                } catch (\Throwable $e) {
+                    // 忽略
+                }
             } else {
                 Database::insert('points_logs', [
                     'user_id' => $userId,

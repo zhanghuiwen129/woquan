@@ -16,7 +16,9 @@
 
 declare(strict_types=1);
 
-$case = getenv('HUBLOG_CASE') ?: '';
+// 优先从 CLI 参数取 case（宝塔 PHP variables_order=GPCS 时 proc_open 的 env 进不了 getenv），
+// 兼容原环境变量方式。
+$case = $argv[1] ?? (getenv('HUBLOG_CASE') ?: '');
 $isDebug = $case === 'fatal_json_debug';
 
 define('APP_DEBUG', $isDebug);

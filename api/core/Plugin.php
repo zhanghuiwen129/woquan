@@ -290,6 +290,8 @@ class Plugin
                 $item['install_status'] = (string)($state['install_status'] ?? 'not_installed');
                 $item['installed_version'] = (string)($state['installed_version'] ?? '');
                 $item['admin_menu'] = $manifest->adminMenu();
+                // 是否声明了后台设置页：供「主题插件」列表按插件显示设置入口（无声明则不显示）
+                $item['has_settings'] = $manifest->adminSettings() !== null;
             }
             $plugins[] = $item;
         }

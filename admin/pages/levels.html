@@ -1,0 +1,131 @@
+        <div id="page-levels" class="hidden">
+            <div class="card">
+                <div class="card-head">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" data-action="lv-tab" data-value="levels">等级配置</button>
+                        <button class="btn btn-default" data-action="lv-tab" data-value="rules">经验规则</button>
+                        <button class="btn btn-default" data-action="lv-tab" data-value="users">用户等级</button>
+                        <button class="btn btn-default" data-action="lv-tab" data-value="logs">经验流水</button>
+                        <button class="btn btn-default" data-action="lv-tab" data-value="ops">体验与运营</button>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-default" data-action="lv-rebuild"><i data-icon="refresh"></i> 全量重算</button>
+                    </div>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.7;">
+                    成长等级按「经验 + 积分 + 余额」门槛实时判定：升级不扣资源，资源持续不足经保护期/缓冲期后掉级。
+                    所有数值为策略配置，改阈值后请点「全量重算」。等级与 VIP 会员是两条独立轴，分别展示。
+                    源码内置六级默认模板（见习 → 元老），可在「默认模板」查看并照抄；恢复默认会覆盖 Lv1~Lv6 的自定义配置。
+                </div>
+
+                <!-- ① 等级配置 -->
+                <div id="lv-panel-levels">
+                    <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" data-action="lv-level-edit" data-id="0"><i data-icon="plus"></i> 新增等级</button>
+                        <button class="btn btn-default" data-action="lv-defaults-view"><i data-icon="info"></i> 默认模板</button>
+                        <button class="btn btn-default" data-action="lv-defaults-restore"><i data-icon="refresh"></i> 恢复默认六级</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>等级</th><th>名称</th><th>经验门槛</th><th>积分门槛</th><th>余额门槛</th>
+                                    <th>徽章</th><th>保护期</th><th>缓冲期</th><th>不降级线</th><th>状态</th><th>来源</th><th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lv-levels-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ② 经验规则 -->
+                <div id="lv-panel-rules" style="display:none;">
+                    <div style="margin-bottom:12px;">
+                        <button class="btn btn-primary" data-action="lv-rule-edit" data-id="0"><i data-icon="plus"></i> 新增规则</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>行为标识</th><th>名称</th><th>单次经验</th><th>每日上限</th><th>总量上限</th><th>排序</th><th>状态</th><th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lv-rules-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ③ 用户等级 -->
+                <div id="lv-panel-users" style="display:none;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+                        <input id="lv-user-keyword" class="form-input" style="width:200px;" placeholder="用户名 / 昵称（回车搜索）" data-keydown="lv-user-enter" />
+                        <button class="btn btn-default" data-action="lv-users-load">搜索</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>用户</th><th>等级</th><th>经验</th><th>积分</th><th>余额</th><th>VIP</th><th>锁定</th><th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lv-users-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="lv-users-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+
+                <!-- ④ 经验流水 -->
+                <div id="lv-panel-logs" style="display:none;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+                        <input id="lv-log-event" class="form-input" style="width:160px;" placeholder="行为标识" data-keydown="lv-log-enter" />
+                        <input id="lv-log-user" class="form-input" style="width:120px;" placeholder="用户 ID" data-keydown="lv-log-enter" />
+                        <button class="btn btn-default" data-action="lv-logs-load">搜索</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>用户</th><th>行为</th><th>变动</th><th>业务ID</th><th>变动后经验</th><th>备注</th><th>时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lv-logs-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="lv-logs-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+
+                <!-- ⑤ 体验与运营（V111 补齐） -->
+                <div id="lv-panel-ops" style="display:none;">
+                    <div class="setting-section">
+                        <div class="sec-head"><i data-icon="bell"></i> 提示与申诉</div>
+                        <div class="sec-body">
+                            <div class="form-group">
+                                <label><input type="checkbox" id="lv-opt-gain-toast"> 行为获得经验时前台轻提示（前端按此开关渲染）</label>
+                            </div>
+                            <div class="form-group">
+                                <label><input type="checkbox" id="lv-opt-appeal"> 允许用户对降级结果申诉</label>
+                            </div>
+                            <div class="form-group">
+                                <label>申诉联系方式（邮箱 / 客服链接，开启申诉时展示）</label>
+                                <input type="text" class="form-input" id="lv-opt-appeal-contact" placeholder="support@example.com">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="setting-section">
+                        <div class="sec-head"><i data-icon="shield"></i> 异常增速告警</div>
+                        <div class="sec-body">
+                            <div class="form-group">
+                                <label><input type="checkbox" id="lv-opt-alert"> 开启异常经验增速告警（写服务端日志，便于运营看板接入）</label>
+                            </div>
+                            <div class="form-group">
+                                <label>单次经验告警阈值（超过即记日志，0=关闭）</label>
+                                <input type="number" class="form-input" id="lv-opt-alert-threshold" min="0" placeholder="1000">
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <button class="btn btn-primary" data-action="lv-ops-save">保存运营配置</button>
+                    </div>
+                </div>
+            </div>
+        </div>

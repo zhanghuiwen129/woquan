@@ -20,6 +20,7 @@ use Hublog\Core\Watermark;
 use Hublog\Core\Moderation;
 use Hublog\Core\Exception\HublogException;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExpHooks;
 use Hublog\Core\MediaHelper;
 use Hublog\Core\PostFormatter;
 use Hublog\Core\IntegrationStatus;
@@ -267,6 +268,9 @@ class AdminController extends BaseController
             error_log('[Hublog featuredToggle] ' . $e->getMessage()); // @allow-error-log
             return Response::error('推荐失败，请重试', 500);
         }
+
+        // V111：内容被设精华 → 给帖作者加经验（biz_id=postId 幂等）
+        ExpHooks::onPostFeatured((int)($post['user_id'] ?? 0), $postId);
 
         // P0-11：timeline 命名空间升版（原 clearCache('timeline_v2_') 是废弃前缀，清了等于没清）
         Cache::bumpNsVersion('timeline');

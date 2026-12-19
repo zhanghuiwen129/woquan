@@ -14,6 +14,7 @@ use Hublog\Core\VideoCompress;
 use Hublog\Core\Cache;
 use Hublog\Core\Helper;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExpHooks;
 use Hublog\Core\Hook;
 use Hublog\Core\PostRepository;
 use Hublog\Core\PostFormatter;
@@ -434,6 +435,8 @@ trait PostTypeTrait
         } catch (\Throwable $e) {
             error_log('[QA bounty settle] post=' . $postId . ' ' . $e->getMessage());
         }
+        // V111：回答被采纳 → 给答主加经验（biz_id=回答ID，重复采纳同一回答不重复计）
+        ExpHooks::onAnswerAdopted((int)$answer['user_id'], $answerId);
         return Response::success(
             $this->buildQuestionData($postId, (int)$user['id']),
             '已采纳该回答'

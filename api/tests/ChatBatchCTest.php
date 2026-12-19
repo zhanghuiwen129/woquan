@@ -162,7 +162,9 @@ class ChatBatchCTest extends \PHPUnit\Framework\TestCase
     public function testV99MigrationVersionAndHardGuard(): void
     {
         $migration = (string)file_get_contents(dirname(__DIR__) . '/core/Migration.php');
-        $this->assertStringContainsString('private static int $currentVersion = 108;', $migration);
+        // V99 落地要求 currentVersion >= 99；版本只增不减，不硬编码精确值
+        preg_match('/private static int \$currentVersion = (\d+);/', $migration, $mv);
+        $this->assertTrue((int)($mv[1] ?? 0) >= 99, 'currentVersion 必须 >= 99');
 
         $m99 = self::migrate99Source();
         $this->assertTrue(strlen($m99) > 1000, 'migrate99() 必须存在');

@@ -2,12 +2,14 @@
 // content-pay.js — 内容付费管理（定价 / 专栏 / 订单），V97
 // 三个表单统一复用 core.js 的通用弹窗；商品列表读 /admin/content-pay/products。
 // ============================================================
-import { closeModal, escapeHtml, openModal, registerActions, request, showToast } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, promptModal } from './core.js';
 
-const PANELS = ['product', 'column', 'orders'];
+const PANELS = ['product', 'column', 'orders', 'refunds', 'grant', 'notices'];
 let currentTab = 'product';
 let orderStatus = '';
 let orderPage = 1;
+let refundStatus = '';
+let refundPage = 1;
 let productsCache = [];
 let columnsCache = [];
 
@@ -24,6 +26,7 @@ export function contentPayTab(kind) {
     document.querySelectorAll('[data-action="content-pay-tab"]').forEach(el => {
         el.classList.toggle('active', el.dataset.value === kind);
     });
+    if (kind === 'notices') loadNotices();
 }
 
 /** 页面加载入口（由 nav-ui 的 pageLoaders 调用） */
@@ -33,13 +36,36 @@ export function loadContentPay() {
 }
 
 export async function loadContentPayData(refresh = false) {
-    if (refresh) orderPage = 1;
+    if (refresh) { orderPage = 1; refundPage = 1; }
     const statusSel = document.getElementById('cp-order-status');
     if (statusSel) orderStatus = statusSel.value || '';
+    const refundSel = document.getElementById('cp-refund-status');
+    if (refundSel) refundStatus = refundSel.value || '';
     try {
-        await Promise.all([loadProductList(), loadColumns(), loadOrders()]);
+        await Promise.all([loadProductList(), loadColumns(), loadOrders(), loadRefunds(), loadCpSettings()]);
     } catch (e) {
         showToast(e.message || '加载失败');
+    }
+}
+
+/** V112：收益规则（抽成 / 可退期 / 结算留存） */
+async function loadCpSettings() {
+    try {
+        const cfg = await request('/admin/content-pay/settings');
+        if (!cfg) return;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        set('cp-commission', cfg.commission_rate);
+        set('cp-refund-days', cfg.refund_window_days);
+        set('cp-reserve-rate', cfg.reserve_rate);
+        const rf = cfg.refund || {};
+        set('cp-allow-no-reason', rf.allow_no_reason ? '1' : '0');
+        set('cp-notice-required', rf.notice_required ? '1' : '0');
+        set('cp-refund-fee-rate', rf.fee_rate || 0);
+        set('cp-refund-fee-bearer', rf.fee_bearer || 'reader');
+        const note = document.getElementById('cp-settings-note');
+        if (note) note.textContent = cfg.notice || '';
+    } catch (e) {
+        // 规则读取失败不阻断定价/订单列表
     }
 }
 
@@ -160,10 +186,123 @@ function renderCpPagination(data) {
         + '<button class="btn" data-action="cp-order-page" data-page="' + Math.min(pages, orderPage + 1) + '"' + (orderPage >= pages ? ' disabled' : '') + '>下一页</button></span>';
 }
 
+/** V113：退款审核列表 */
+async function loadRefunds() {
+    const tbody = document.getElementById('cp-refunds-table');
+    if (!tbody) return;
+    const qs = 'status=' + encodeURIComponent(refundStatus) + '&page=' + refundPage + '&limit=20';
+    const data = await request('/admin/content-pay/refunds?' + qs);
+    const list = (data && data.list) || [];
+    const label = { apply: '待审核', approved: '已同意', rejected: '已驳回', refunded: '已退款', failed: '失败转人工' };
+    tbody.innerHTML = list.length ? list.map(r =>
+        '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.refund_no) + '</td><td>' + esc(r.order_no)
+        + '</td><td>' + esc(r.user_id) + '</td><td>' + esc(r.type === 'manual' ? '人工有理由' : '无理由')
+        + '</td><td>¥' + esc(r.amount) + '</td><td>' + esc(r.reason || r.audit_reason || '-')
+        + '</td><td>' + esc(label[r.status] || r.status) + '</td><td>' + esc(r.created_at || '')
+        + '</td><td data-actions>' + (r.status === 'apply'
+            ? '<button class="btn btn-primary" data-action="cp-refund-audit" data-id="' + esc(r.id) + '" data-do="approve">同意退款</button> '
+              + '<button class="btn btn-default" data-action="cp-refund-audit" data-id="' + esc(r.id) + '" data-do="reject">驳回</button>'
+            : '—') + '</td></tr>'
+    ).join('') : '<tr><td colspan="10" style="color:var(--text-muted,#888);">暂无退款单</td></tr>';
+    renderRefundPagination(data);
+}
+
+function renderRefundPagination(data) {
+    const host = document.getElementById('cp-refunds-pagination');
+    if (!host) return;
+    const total = (data && data.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / 20));
+    host.innerHTML = '<span>共 ' + total + ' 条 · 第 ' + refundPage + '/' + pages + ' 页</span>'
+        + '<span><button class="btn" data-action="cp-refund-page" data-page="' + Math.max(1, refundPage - 1) + '"' + (refundPage <= 1 ? ' disabled' : '') + '>上一页</button> '
+        + '<button class="btn" data-action="cp-refund-page" data-page="' + Math.min(pages, refundPage + 1) + '"' + (refundPage >= pages ? ' disabled' : '') + '>下一页</button></span>';
+}
+
+/** P1：支付回调对账（按订单号查 content_pay_notices） */
+export async function loadNotices() {
+    const host = document.getElementById('cp-notices-table');
+    if (!host) return;
+    const orderNo = (document.getElementById('cp-notice-order')?.value || '').trim();
+    if (!orderNo) { host.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted,#888);">请输入订单号后查询。</td></tr>'; return; }
+    try {
+        const data = await request('/admin/content-pay/notices?order_no=' + encodeURIComponent(orderNo) + '&limit=100');
+        const list = (data && data.list) || [];
+        host.innerHTML = list.map(n => {
+            const amount = (Number(n.amount_fen || 0) / 100).toFixed(2);
+            const ok = String(n.result || '').toLowerCase() === 'success';
+            return '<tr><td>' + esc(n.channel || '-') + '</td><td>' + esc(n.trade_no || '-') + '</td><td>¥' + amount
+                + '</td><td style="color:' + (ok ? 'var(--success,#2e7d32)' : 'var(--danger,#c62828)') + ';">' + esc(n.result || '-')
+                + '</td><td style="font-family:monospace;font-size:12px;">' + esc(n.payload_hash || '-') + '</td><td>' + esc(n.created_at || '') + '</td></tr>';
+        }).join('') || '<tr><td colspan="6" style="color:var(--text-muted,#888);">该订单暂无回调记录。</td></tr>';
+    } catch (e) {
+        host.innerHTML = '<tr><td colspan="6" style="color:var(--danger,#c62828);">查询失败：' + esc(e.message) + '</td></tr>';
+    }
+}
+
 registerActions({
     'content-pay-tab': (d) => contentPayTab(d.value),
     'load-content-pay': (d) => loadContentPayData(d && d.refresh === '1'),
+    // P1：权益赠送（不产生订单、不走资金流）
+    'cp-grant': async () => {
+        const body = {
+            user_id: parseInt(val('cp-grant-uid'), 10) || 0,
+            product_type: val('cp-grant-type'),
+            target_id: parseInt(val('cp-grant-target'), 10) || 0,
+            post_type: val('cp-grant-post-type') || 'normal',
+            days: parseInt(val('cp-grant-days'), 10) || 0,
+        };
+        if (!body.user_id || !body.target_id) { showToast('请填写用户 ID 与目标 ID'); return; }
+        try {
+            await request('/admin/content-pay/grant', { method: 'POST', body });
+            showToast('权益已赠送');
+        } catch (e) { showToast(e.message || '赠送失败'); }
+    },
+    'cp-load-notices': () => loadNotices(),
+    'cp-notice-enter': (d, el, e) => { if (e.key === 'Enter') loadNotices(); },
+    'cp-save-settings': async () => {
+        const body = {
+            commission_rate: parseFloat(val('cp-commission')) || 0,
+            refund_window_days: parseInt(val('cp-refund-days'), 10) || 0,
+            reserve_rate: parseFloat(val('cp-reserve-rate')) || 0,
+            allow_no_reason_refund: val('cp-allow-no-reason'),
+            refund_notice_required: val('cp-notice-required'),
+            refund_fee_rate: parseFloat(val('cp-refund-fee-rate')) || 0,
+            refund_fee_bearer: val('cp-refund-fee-bearer'),
+        };
+        try {
+            await request('/admin/content-pay/settings', { method: 'POST', body });
+            showToast('收益规则已保存');
+            await loadCpSettings();
+        } catch (e) { showToast(e.message || '保存失败'); }
+    },
     'cp-order-page': (d) => { orderPage = parseInt(d.page, 10) || 1; loadOrders(); },
+    'cp-refund-page': (d) => { refundPage = parseInt(d.page, 10) || 1; loadRefunds(); },
+    'cp-open-refund-manual': () => openModal(document.getElementById('cp-refund-manual-modal')),
+    'cp-refund-manual': async () => {
+        const modal = document.getElementById('cp-refund-manual-modal');
+        const orderNo = val('cp-refund-order').trim();
+        const reason = val('cp-refund-reason').trim();
+        if (!orderNo || !reason) { showToast('请填写订单号与退款理由'); return; }
+        try {
+            await request('/admin/content-pay/refund-manual', { method: 'POST', body: { order_no: orderNo, reason } });
+            closeModal(modal);
+            showToast('退款成功');
+            await Promise.all([loadRefunds(), loadOrders()]);
+        } catch (e) { showToast(e.message || '退款失败'); }
+    },
+    'cp-refund-audit': async (d) => {
+        const action = d.do;
+        const reason = action === 'reject'
+            ? ((await promptModal('请填写驳回理由（留痕，必填）：', '', { title: '驳回退款', okText: '确认驳回' })) || '').trim()
+            : ((await promptModal('审核意见（可选）：', '同意退款', { title: '通过退款', okText: '确认通过' })) || '同意退款');
+        if (action === 'reject' && !reason.trim()) { showToast('驳回必须填写理由'); return; }
+        try {
+            await request('/admin/content-pay/refund-audit', {
+                method: 'POST', body: { id: parseInt(d.id, 10) || 0, action, reason },
+            });
+            showToast(action === 'approve' ? '退款已完成' : '已驳回');
+            await Promise.all([loadRefunds(), loadOrders()]);
+        } catch (e) { showToast(e.message || '操作失败'); }
+    },
     'cp-open-product': () => openProductModal(null),
     'cp-edit-product': (d) => {
         const p = productsCache.find(x => String(x.id) === String(d.id));

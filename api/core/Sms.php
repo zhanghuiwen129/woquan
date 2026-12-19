@@ -73,6 +73,36 @@ class Sms
         ];
     }
 
+    /**
+     * 短信边界改名入口：只覆盖本站生成的本地文案，不写库、不动厂商模板。
+     *
+     * 阿里云 / 腾讯云 / 百度的模板正文由部署者在服务商平台配置，源码只传模板 CODE + 变量；
+     * 因此这里覆盖的是本站回显、日志提示与后续本地模板文案。读取失败时原样返回，绝不阻断发码。
+     */
+    public static function localizeText(string $text): string
+    {
+        if ($text === '') {
+            return $text;
+        }
+        try {
+            $settings = Cache::remember('site_settings', function () {
+                $rows = Database::fetchAll("SELECT `key`, `value` FROM settings");
+                $out = [];
+                foreach ($rows as $row) {
+                    $out[$row['key']] = $row['value'];
+                }
+                return $out;
+            }, 3600);
+        } catch (\Throwable $e) {
+            return $text;
+        }
+
+        return CurrencyNames::applyToText(
+            $text,
+            CurrencyNames::resolve($settings, (string)($settings['site_language'] ?? 'zh-CN'))
+        );
+    }
+
     /** 后台下拉用：返回全部已登记厂商 [{key,label}] */
     public static function providers(): array
     {

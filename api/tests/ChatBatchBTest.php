@@ -47,7 +47,10 @@ class ChatBatchBTest extends \PHPUnit\Framework\TestCase
     public function testMigrationV98AddsIdempotencyColumnAndIndex(): void
     {
         $migration = self::src('api/core/Migration.php');
-        $this->assertStringContainsString('private static int $currentVersion = 108;', $migration);
+        // 版本只增不减：V98 落地要求 currentVersion >= 108，不再硬编码精确值，
+        // 避免每次新增迁移（V109/V110/V111…）都误报失败。
+        preg_match('/private static int \$currentVersion = (\d+);/', $migration, $mv);
+        $this->assertTrue((int)($mv[1] ?? 0) >= 108, 'currentVersion 必须 >= 108');
 
         $batch = '';
         foreach (['1', '2', '3', '4', '5'] as $batchNo) {

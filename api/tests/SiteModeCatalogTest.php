@@ -118,7 +118,8 @@ final class SiteModeCatalogTest extends TestCase
         $this->assertStringContainsString('Response::error(\'该功能未开启\', 4230)', $guard);
         $this->assertStringNotContainsString('throw new HublogException', $guard);
         $this->assertStringContainsString('/api/pay/notify/', $guard);
-        $this->assertStringContainsString('/api/admin/', $guard);
+        $this->assertStringContainsString('/api/admin/settings', $guard);
+        $this->assertStringNotContainsString("'/api/admin/'", $guard);
 
         $router = self::src('api/core/Router.php');
         $this->assertStringContainsString('$shortCircuit instanceof Response', $router);

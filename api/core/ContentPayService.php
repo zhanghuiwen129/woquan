@@ -235,4 +235,72 @@ final class ContentPayService
     {
         return self::resolve($post, 0);
     }
+
+    /* ==================== 一期：发布端自主定价 ==================== */
+
+    /** 发布定价合法试读比例白名单（0=全文锁；10..90 为免费试读百分比） */
+    public const PREVIEW_RATIOS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+
+    /** 定价上下限（分）：0.01 元 ~ 999 元 */
+    public const PRICE_MIN_CENTS = 1;
+    public const PRICE_MAX_CENTS = 99900;
+
+    /**
+     * 发布端付费参数的服务端权威归一化。
+     *
+     * 只接受 is_paid 明确开启的支付意图；价格与试读比例一律服务端白名单校验，
+     * 客户端 JS 不可绕过。返回 ['ok'=>bool,'error'=>string,'config'=>array|null]：
+     * config = ['is_paid'=>bool,'price'=>float,'preview_ratio'=>int,'valid_days'=>int]
+     * 未开启付费时 config 仍返回（全 0/free），由控制器决定软删或跳过。
+     *
+     * @param mixed $isPaid      发布端 is_paid 值（布尔/1/0/'1'/on）
+     * @param mixed $price       价格（元，字符串或数字）
+     * @param mixed $previewRatio 试读比例
+     * @param mixed $postType    帖型（写入商品冗余字段）
+     */
+    public static function normalizePublishPricing($isPaid, $price, $previewRatio, $postType = 'normal'): array
+    {
+        $on = filter_var($isPaid, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        $enabled = $on === true || $isPaid === 1 || $isPaid === '1' || (is_string($isPaid) && strtolower($isPaid) === 'on');
+        if (!$enabled) {
+            return [
+                'ok' => true, 'error' => '',
+                'config' => ['is_paid' => false, 'price' => 0.0, 'preview_ratio' => 0,
+                    'valid_days' => 0, 'post_type' => self::safePostType($postType)],
+            ];
+        }
+
+        // 价格：元字符串 → 分整数，区间白名单，杜绝精度漂移
+        $raw = is_string($price) ? trim($price) : $price;
+        if (!is_numeric($raw)) {
+            return ['ok' => false, 'error' => '请填写有效的价格', 'config' => null];
+        }
+        $cents = (int)round(((float)$raw) * 100);
+        if ($cents < self::PRICE_MIN_CENTS || $cents > self::PRICE_MAX_CENTS) {
+            return ['ok' => false, 'error' => '价格需在 0.01 至 999 元之间', 'config' => null];
+        }
+
+        $ratio = (int)$previewRatio;
+        if (!in_array($ratio, self::PREVIEW_RATIOS, true)) {
+            return ['ok' => false, 'error' => '试读比例只能是 0、10、20…90', 'config' => null];
+        }
+
+        return [
+            'ok' => true, 'error' => '',
+            'config' => [
+                'is_paid' => true,
+                'price' => $cents / 100,
+                'preview_ratio' => $ratio,
+                'valid_days' => 0, // 单篇买断永久有效
+                'post_type' => self::safePostType($postType),
+            ],
+        ];
+    }
+
+    /** 帖型写入商品冗余字段前收窄白名单 */
+    private static function safePostType($postType): string
+    {
+        $t = strtolower(trim((string)$postType));
+        return in_array($t, ['normal', 'poll', 'question', 'team', 'checkin'], true) ? $t : 'normal';
+    }
 }

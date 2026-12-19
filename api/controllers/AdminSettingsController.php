@@ -23,6 +23,7 @@ use Hublog\Core\Upload;
 use Hublog\Core\Upgrade;
 use Hublog\Core\Watermark;
 use Hublog\Core\Moderation;
+use Hublog\Core\Logger;
 use Hublog\Core\Exception\HublogException;
 use Hublog\Core\BadgeService;
 use Hublog\Core\ExtensionInstallService;
@@ -31,11 +32,14 @@ use Hublog\Core\Theme;
 use Hublog\Core\ModuleCatalog;
 use Hublog\Core\FeatureFlags;
 use Hublog\Core\UrlRule;
+use Hublog\Core\CurrencyNames;
 
 class AdminSettingsController extends AdminController
 {
     /** 掩码占位串前缀：后端与前端共用同一约定，避免自动回填把占位串写回库 */
     private const MASKED_PREFIX = '******HUBLOG_SENSITIVE_MASKED:';
+    /** 显式清空前缀：普通保存传空串一律视为「不修改」，只有该前缀才真正清空密钥 */
+    private const CLEAR_PREFIX = '******HUBLOG_SENSITIVE_CLEAR:';
 
     /**
      * 敏感配置键权威清单。
@@ -51,7 +55,7 @@ class AdminSettingsController extends AdminController
         'sms_aliyun_access_key_id', 'sms_aliyun_access_key_secret',
         'sms_tencent_secret_id', 'sms_tencent_secret_key',
         'sms_baidu_ak', 'sms_baidu_sk',
-        'ai_comment_api_key', 'ai_audit_api_key',
+        'ai_comment_api_key', 'ai_audit_api_key', 'i18n_translate_api_key',
         'upload_oss_access_key_id', 'upload_oss_access_key_secret',
         'upload_cos_secret_id', 'upload_cos_secret_key',
         'upload_qiniu_access_key', 'upload_qiniu_secret_key',
@@ -73,9 +77,14 @@ class AdminSettingsController extends AdminController
         return self::MASKED_PREFIX . $key;
     }
 
+    public static function clearValue(string $key): string
+    {
+        return self::CLEAR_PREFIX . $key;
+    }
+
     public function settings(Request $request): Response
     {
-        $this->requireAdmin($request);
+        $admin = $this->requireAdmin($request);
 
         if ($request->getMethod() === 'GET') {
             $settings = SettingsRepository::fetchKeyValueRows();
@@ -90,19 +99,24 @@ class AdminSettingsController extends AdminController
             }
             // 站点模式元数据：注册表单一真值源，后台设置页据此渲染，前端零硬编码
             $result['module_catalog'] = ModuleCatalog::catalog();
+            // 敏感键清单下发给后台，前端统一绑定「保留掩码 / 显式清空」交互。
+            // 只含键名，不含任何值；后端仍是权威清单。
+            $result['_sensitive_keys'] = self::SENSITIVE_KEYS;
             return Response::success($result);
         }
 
         $data = $request->all();
         // seo_robots_txt 由 /robots.txt 读取，此前漏在白名单外导致框架读得到、后台改不了。
         // 内容是纯文本，Security::purify 只做清理与 trim，不会吃掉换行。
-        $allowed = ['site_name', 'site_url', 'site_desc', 'site_icp', 'site_keywords', 'site_description', 'site_stats_code', 'seo_robots_txt', 'homepage_cover', 'active_theme', 'allow_register', 'allow_post', 'allow_like', 'allow_comment', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'allow_circle', 'mention_max_count', 'upload_max_images', 'upload_max_videos', 'upload_max_size', 'upload_max_video_size', 'upload_compress', 'upload_max_width', 'upload_max_attachments', 'upload_max_attachment_size', 'upload_attachment_exts', 'upload_max_avatar_size', 'post_max_length', 'post_collapse_length', 'post_title_preview_length', 'category_required', 'title_required', 'url_rewrite', 'rate_limit_requests', 'rate_limit_window', 'forbidden_nicknames', 'allowed_email_domains', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled',
+        $allowed = ['site_name', 'site_url', 'site_desc', 'site_icp', 'site_police_beian', 'site_keywords', 'site_description', 'site_stats_code', 'seo_robots_txt', 'homepage_cover', 'active_theme', 'allow_register', 'allow_post', 'allow_like', 'allow_comment', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'allow_circle', 'mention_max_count', 'upload_max_images', 'upload_max_videos', 'upload_max_size', 'upload_max_video_size', 'upload_compress', 'upload_max_width', 'upload_max_attachments', 'upload_max_attachment_size', 'upload_attachment_exts', 'upload_max_avatar_size', 'post_max_length', 'post_collapse_length', 'post_title_preview_length', 'category_required', 'title_required', 'url_rewrite', 'rate_limit_requests', 'rate_limit_window', 'log_retention_days', 'personalized_recommend_enabled', 'forbidden_nicknames', 'allowed_email_domains', 'nav_publish_enabled', 'nav_items_order', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled',
             // 网址自定义：总开关 + 三类模板（category/user 为 P1 灰显位，引擎已支持）
             'url_rule_enabled', 'url_rule_post', 'url_rule_category', 'url_rule_user',
             // V43：图片水印
             'watermark_enabled', 'watermark_type', 'watermark_text', 'watermark_font_size', 'watermark_color',
             'watermark_opacity', 'watermark_position', 'watermark_margin', 'watermark_rotate', 'watermark_shadow',
             'watermark_image', 'watermark_image_scale', 'watermark_min_size', 'watermark_apply_avatar', 'watermark_font_path', 'ai_comment_enabled', 'ai_comment_provider', 'ai_comment_api_url', 'ai_comment_api_key', 'ai_comment_model', 'ai_comment_prompt', 'ai_comment_max_length', 'ai_comment_timeout', 'ai_audit_enabled', 'ai_audit_provider', 'ai_audit_api_url', 'ai_audit_api_key', 'ai_audit_model', 'ai_audit_custom_words',
+            // 英文版 UGC 机器翻译：留空自动沿用 AI 自动评论的 API 配置
+            'i18n_translate_enabled', 'i18n_translate_api_url', 'i18n_translate_api_key', 'i18n_translate_model',
             // P0-3：后台远程自动安装总开关，默认关闭；仅 admin 可改，写入 admin_audit_logs。
             'ai_auto_install',
             // 云存储直传（settings 同名配置覆盖 config.php 常量）
@@ -133,14 +147,22 @@ class AdminSettingsController extends AdminController
             'post_types', 'post_tools',
             // V65：定时发布调度 token（供外部 cron 打 /api/cron/scheduled）
             'cron_secret',
+            // P1：自动备份开关 / 保留份数（密钥 backup_cron_secret 已在 SENSITIVE_KEYS）
+            'backup_auto_enabled', 'backup_auto_keep',
             // V67：会员定价
             'vip_price_1', 'vip_price_2', 'vip_price_3',
             // V68：积分汇率（每多少积分抵 1 元，默认 10）
             'point_rate',
+            // 货币命名（术语覆盖层）：只改显示文案，不动 balance/points 字段与金额计算
+            'currency_balance_name', 'currency_balance_unit', 'currency_balance_symbol', 'currency_balance_decimals', 'currency_balance_format',
+            'currency_points_name', 'currency_points_unit', 'currency_points_symbol', 'currency_points_decimals', 'currency_points_format',
+            'currency_i18n',
             // V96：付费圈子订阅周期 / 到期提醒
             'circle_subscribe_days', 'circle_expire_remind_days', 'circle_sub_auto_cleanup',
             // V69：在线充值（微信支付 v3 / 支付宝）。私钥属敏感信息，仅管理员可读写。
             'pay_enabled', 'pay_wxpay_enabled', 'pay_alipay_enabled',
+            // V118：全站财务导出 —— 允许导出完整敏感字段（默认关，仅管理员可改，写审计）
+            'finance_export_allow_full',
             'wxpay_appid', 'wxpay_mchid', 'wxpay_serial_no', 'wxpay_private_key', 'wxpay_api_v3_key',
             'alipay_appid', 'alipay_private_key', 'alipay_public_key',
             // V96：商城 + 积分大转盘开关与配置
@@ -161,7 +183,7 @@ class AdminSettingsController extends AdminController
                 'link', 'attachment', 'topic', 'draft', 'schedule', 'category',
             ],
         ];
-        $boolKeys = ['allow_register', 'allow_post', 'allow_like', 'allow_comment', 'upload_compress', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'category_required', 'title_required', 'url_rewrite', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled', 'ai_comment_enabled', 'ai_audit_enabled', 'upload_oss_ssl', 'upload_cos_ssl', 'upload_qiniu_ssl', 'mail_enabled', 'password_require_upper', 'password_require_lower', 'password_require_digit', 'password_require_special', 'allow_language_switch', 'watermark_enabled', 'watermark_apply_avatar', 'watermark_shadow', 'realname_enabled', 'ai_auto_install', 'url_rule_enabled'];
+        $boolKeys = ['allow_register', 'allow_post', 'allow_like', 'allow_comment', 'upload_compress', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'category_required', 'title_required', 'url_rewrite', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled', 'ai_comment_enabled', 'ai_audit_enabled', 'upload_oss_ssl', 'upload_cos_ssl', 'upload_qiniu_ssl', 'mail_enabled', 'password_require_upper', 'password_require_lower', 'password_require_digit', 'password_require_special', 'allow_language_switch', 'watermark_enabled', 'watermark_apply_avatar', 'watermark_shadow', 'realname_enabled', 'ai_auto_install', 'url_rule_enabled', 'backup_auto_enabled'];
         // 圈子功能总开关：App 发布页据此隐藏「发布到圈子」入口
         $boolKeys[] = 'allow_circle';
         // V96：过期订阅自动清退（关掉后只置 status=0，不删成员位）
@@ -202,6 +224,19 @@ class AdminSettingsController extends AdminController
             }
         }
 
+        // V111：货币改名审计——先取这些键的旧值，保存后只对「确实变了」的写操作日志。
+        $currencyKeys = CurrencyNames::configKeys();
+        $currencyOld = [];
+        if (array_intersect($currencyKeys, array_keys($data))) {
+            $rows = SettingsRepository::fetchKeyValueRows();
+            foreach ($rows as $row) {
+                if (in_array($row['key'], $currencyKeys, true)) {
+                    $currencyOld[$row['key']] = (string)$row['value'];
+                }
+            }
+        }
+
+        $clearedSensitiveKeys = [];
         foreach ($data as $key => $value) {
             if (!in_array($key, $allowed, true)) continue;
 
@@ -225,9 +260,26 @@ class AdminSettingsController extends AdminController
                 $value = implode(',', $picked);
             }
 
-            // 掩码与跳过共用同一敏感键集合：占位串一旦落库会永久损坏支付/密钥配置
-            if (self::isSensitiveKey((string)$key) && is_string($value) && str_starts_with($value, self::MASKED_PREFIX)) {
-                continue;
+            // 货币多语言命名：非法 JSON 结构直接清空，不允许脏值落库污染展示层
+            if ($key === 'currency_i18n') {
+                $value = CurrencyNames::sanitizeI18nJson((string)$value);
+            }
+
+            // 敏感键三态写入：
+            //   1) 掩码占位串 → 跳过（前端只读回填，不能落库）；
+            //   2) 显式清空前缀 → 写空串（管理员主动清空，必须可审计）；
+            //   3) 空串 / 纯空白 → 跳过。此前空串会直接覆盖真实密钥，
+            //      是「支付配置保存后私钥消失」与「系统设置保存后高德 Key 消失」的根因。
+            if (self::isSensitiveKey((string)$key) && is_string($value)) {
+                if (str_starts_with($value, self::MASKED_PREFIX)) {
+                    continue;
+                }
+                if (str_starts_with($value, self::CLEAR_PREFIX)) {
+                    $clearedSensitiveKeys[] = (string)$key;
+                    $value = '';
+                } elseif (trim($value) === '') {
+                    continue;
+                }
             }
 
             $value = in_array($key, $boolKeys, true)
@@ -235,6 +287,54 @@ class AdminSettingsController extends AdminController
                 : Security::purify((string)$value);
             // upsert 内部先查后写，与原来的 exists 分支等价（含首次插入）。
             SettingsRepository::upsert($key, $value, Helper::now());
+        }
+
+        // 显式清空密钥留痕：只记键名，绝不记录值。
+        if ($clearedSensitiveKeys !== []) {
+            try {
+                \Hublog\Core\Database::insert('admin_audit_logs', [
+                    'admin_id'    => (int)($admin['id'] ?? 0),
+                    'action'      => 'admin.settings.secret_clear',
+                    'target_type' => 'settings',
+                    'target_id'   => 'sensitive_keys',
+                    'detail'      => json_encode(['keys' => array_values(array_unique($clearedSensitiveKeys))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'ip'          => mb_substr($request->getIp(), 0, 45),
+                    'created_at'  => Helper::now()
+                ]);
+            } catch (\Throwable $e) {
+                \Hublog\Core\Logger::error('[Hublog secret clear audit] ' . $e->getMessage());
+            }
+        }
+
+        // V111：货币改名留痕（基线 4.1#6）——谁在何时把哪个货币术语从什么改成了什么。
+        // 审计写入失败不阻断保存（与后台其它审计同一口径）。
+        if ($currencyOld !== []) {
+            $changed = [];
+            $newRows = SettingsRepository::fetchKeyValueRows();
+            foreach ($newRows as $row) {
+                $k = (string)$row['key'];
+                if (!in_array($k, $currencyKeys, true)) continue;
+                $old = $currencyOld[$k] ?? '';
+                $new = (string)$row['value'];
+                if ($old !== $new) {
+                    $changed[$k] = mb_substr($old, 0, 60) . ' → ' . mb_substr($new, 0, 60);
+                }
+            }
+            if ($changed !== []) {
+                try {
+                    \Hublog\Core\Database::insert('admin_audit_logs', [
+                        'admin_id'    => (int)($admin['id'] ?? 0),
+                        'action'      => 'admin.currency.rename',
+                        'target_type' => 'settings',
+                        'target_id'   => 'currency_names',
+                        'detail'      => json_encode($changed, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        'ip'          => mb_substr($request->getIp(), 0, 45),
+                        'created_at'  => Helper::now()
+                    ]);
+                } catch (\Throwable $e) {
+                    \Hublog\Core\Logger::error('[Hublog currency audit] ' . $e->getMessage());
+                }
+            }
         }
 
         Cache::delete('site_settings');
@@ -570,6 +670,7 @@ class AdminSettingsController extends AdminController
             'site_name' => $settings['site_name'] ?? '我圈',
             'site_desc' => $settings['site_desc'] ?? '轻量级多用户社区博客系统',
             'site_icp' => $settings['site_icp'] ?? '',
+            'site_police_beian' => $settings['site_police_beian'] ?? '',
             'site_keywords' => $settings['site_keywords'] ?? '我圈,博客,社区,朋友圈',
             'site_description' => $settings['site_description'] ?? '轻量级多用户社区博客系统，分享生活点滴。',
             'site_stats_code' => $settings['site_stats_code'] ?? '',
@@ -606,6 +707,8 @@ class AdminSettingsController extends AdminController
             'categories' => $categories,
             'rate_limit_requests' => (int)($settings['rate_limit_requests'] ?? '300'),
             'rate_limit_window' => (int)($settings['rate_limit_window'] ?? '60'),
+            'log_retention_days' => (int)($settings['log_retention_days'] ?? Logger::DEFAULT_RETENTION_DAYS),
+            'personalized_recommend_enabled' => (string)($settings['personalized_recommend_enabled'] ?? '1'),
             'forbidden_nicknames' => $settings['forbidden_nicknames'] ?? '',
             'allowed_email_domains' => $settings['allowed_email_domains'] ?? '',
             'nav_search_enabled' => ($settings['nav_search_enabled'] ?? '1') === '1',
@@ -625,11 +728,45 @@ class AdminSettingsController extends AdminController
                 ['level' => 3, 'days' => 365, 'price' => (float)($settings['vip_price_3'] ?? 180)],
             ],
             'license' => \Hublog\Core\License::getPublicStatus(),
+            // 货币显示名（术语覆盖层）：前台 tCurrency 据此处渲染，默认词回落系统默认
+            'currency' => CurrencyNames::payload($settings, (string)($settings['site_language'] ?? 'zh-CN')),
+            // V111：成长等级体验配置（经验提示开关 / 降级申诉）
+            'exp_ui' => [
+                'gain_toast'      => (string)($settings['exp_gain_toast'] ?? '0') === '1',
+                'appeal_enabled'  => (string)($settings['exp_appeal_enabled'] ?? '0') === '1',
+                'appeal_contact'  => (string)($settings['exp_appeal_contact'] ?? ''),
+            ],
             'theme_options' => Theme::mergeOptions(
                 Theme::optionsSchema($theme),
                 Theme::readSavedOptions($theme)
             ),
         ] + FeatureFlags::publicPayload());
+    }
+
+    /**
+     * GET /api/config/public —— 启动期公开配置下发（基线 4.1#2）
+     *
+     * 供前端/App 冷启动缓存货币术语等公开配置到 window.HUBLOG_CURRENCY。
+     * 只返回可公开项，绝不带密钥 / 私有开关；与 siteConfig 共用同一份 settings 缓存。
+     */
+    public function publicConfig(Request $request): Response
+    {
+        $settings = Cache::remember('site_settings', function () {
+            $rows = SettingsRepository::fetchKeyValueRows();
+            $result = [];
+            foreach ($rows as $row) {
+                $result[$row['key']] = $row['value'];
+            }
+            return $result;
+        }, 300);
+
+        $locale = (string)($request->getString('locale', '') ?: ($settings['site_language'] ?? 'zh-CN'));
+
+        return Response::success([
+            'currency' => CurrencyNames::payload($settings, $locale),
+            'site_name' => (string)($settings['site_name'] ?? ''),
+            'site_url'  => (string)($settings['site_url'] ?? ''),
+        ]);
     }
 
     /**

@@ -32,11 +32,11 @@ final class FeatureFlags
         return ModuleCatalog::detectMode(self::all());
     }
 
-    /** 运行层拦截灰度总闸：off(默认) / log / on */
+    /** 运行层拦截灰度总闸：off / log(默认，仅记录不拦截) / on */
     public static function guardMode(): string
     {
         $raw = SettingsRepository::get('feature_guard_mode');
-        return is_string($raw) && in_array($raw, ModuleCatalog::GUARD_MODES, true) ? $raw : 'off';
+        return is_string($raw) && in_array($raw, ModuleCatalog::GUARD_MODES, true) ? $raw : 'log';
     }
 
     /**

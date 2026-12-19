@@ -119,4 +119,14 @@ class ReportRepository
     {
         return Database::update('reports', ['status' => $status], 'id = ?', [$id]);
     }
+
+    /** 按 ID 取单条举报（处理时写违法信息处置留痕用） */
+    public static function findById(int $id): ?array
+    {
+        return Database::fetchOne(
+            "SELECT id, reporter_id, target_type, target_id, reason, description, status
+             FROM reports WHERE id = ? LIMIT 1",
+            [$id]
+        ) ?: null;
+    }
 }

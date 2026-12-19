@@ -81,12 +81,14 @@ SQL);
         $urls = Sitemap::urls(['site_url' => 'https://sitemap.test']);
         $locs = array_column($urls, 'loc');
 
+        // 未开启 url_rewrite 时，详情 loc 由 PathResolver::pageUrl() 统一带 /index.php 前缀
+        // （与 canonical/og:url 同源）；开启伪静态后才是 /p/1。
         $this->assertContains('https://sitemap.test/', $locs, '首页仍应收录');
-        $this->assertContains('https://sitemap.test/p/1', $locs, 'public 帖仍应收录');
+        $this->assertContains('https://sitemap.test/index.php/p/1', $locs, 'public 帖仍应收录');
 
         foreach ([2, 3, 4, 5, 6] as $id) {
             $this->assertFalse(
-                in_array('https://sitemap.test/p/' . $id, $locs, true),
+                in_array('https://sitemap.test/index.php/p/' . $id, $locs, true),
                 "非 public 或已下架的帖子 {$id} 不得出现在 sitemap"
             );
         }
@@ -103,18 +105,18 @@ SQL);
         foreach ($urls as $url) {
             $byLoc[$url['loc']] = $url;
         }
-        $this->assertSame('2026-01-02', $byLoc['https://sitemap.test/p/1']['lastmod'], 'lastmod 生成逻辑应保持不变');
-        $this->assertSame('daily', $byLoc['https://sitemap.test/p/1']['changefreq']);
+        $this->assertSame('2026-01-02', $byLoc['https://sitemap.test/index.php/p/1']['lastmod'], 'lastmod 生成逻辑应保持不变');
+        $this->assertSame('daily', $byLoc['https://sitemap.test/index.php/p/1']['changefreq']);
     }
 
     public function testXmlOutputStillContainsOnlyFilteredLocs(): void
     {
         $xml = Sitemap::xml(['site_url' => 'https://sitemap.test']);
 
-        $this->assertStringContainsString('<loc>https://sitemap.test/p/1</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://sitemap.test/index.php/p/1</loc>', $xml);
         $this->assertStringContainsString('<loc>https://sitemap.test/u/alice</loc>', $xml);
         $this->assertStringContainsString('<lastmod>2026-01-02</lastmod>', $xml);
-        $this->assertStringNotContainsString('<loc>https://sitemap.test/p/2</loc>', $xml);
+        $this->assertStringNotContainsString('<loc>https://sitemap.test/index.php/p/2</loc>', $xml);
         $this->assertStringNotContainsString('<loc>https://sitemap.test/u/bob</loc>', $xml);
     }
 

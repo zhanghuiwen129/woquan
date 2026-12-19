@@ -70,7 +70,7 @@ class AdminInlineEventGuardTest extends \PHPUnit\Framework\TestCase
         $pagesDir = $root . '/admin/pages';
         $expected = ['users','posts','comments','reports','appeals','attachments','friend-links',
             'shop','app-versions','crash-logs','activities','categories','settings','stats',
-            'featured','finance','topics','realname','badges','sensitive-words','filter-logs',
+            'featured','finance','finance-config','topics','realname','badges','levels','sensitive-words','filter-logs',
             'circles','plugins','export','pages','plugin-settings','upgrade','license','chat','content-pay','app-center'];
 
         // 1. 片段文件集合与预期一致（防漏页/多页）

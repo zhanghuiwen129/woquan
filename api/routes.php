@@ -73,6 +73,8 @@ $router->group('/api', function ($router) {
     // 微信 JS-SDK 注入配置（H5 在微信内分享用，未配置公众号时返回 ready=false）
     $router->get('/app/wx-jsapi-config', [Hublog\Controllers\AppController::class, 'wxJsapiConfig']);
     $router->get('/site/config', [Hublog\Controllers\AdminSettingsController::class, 'siteConfig']);
+    // V111：启动期公开配置下发（货币术语），前端/App 冷启动缓存用
+    $router->get('/config/public', [Hublog\Controllers\AdminSettingsController::class, 'publicConfig']);
     $router->get('/site/friend-links', [Hublog\Controllers\AdminFriendLinkController::class, 'publicFriendLinks']);
     $router->get('/site/stats', [Hublog\Controllers\AdminStatsController::class, 'siteStats']);
     $router->get('/site/user-ranking', [Hublog\Controllers\AdminStatsController::class, 'userRanking']);
@@ -100,6 +102,8 @@ $router->group('/api', function ($router) {
     // V102：VIP 到期批量降级（鉴权同 /cron/jobs；建议每天一次）
     // 读时兜底 syncVip() 保留，本入口让落库值及时准确并清陈旧缓存
     $router->post('/cron/vip-expire', [Hublog\Controllers\VipExpiryCronController::class, 'sweep']);
+    // V115：内容付费未支付订单超时关单（鉴权同 /cron/jobs；建议每 5 分钟一次）
+    $router->post('/cron/content-pay-orders', [Hublog\Controllers\ContentPayOrderCronController::class, 'sweep']);
 
     // 用户
     $router->get('/user/profile', [Hublog\Controllers\UserController::class, 'profile']);
@@ -184,6 +188,23 @@ $router->group('/api', function ($router) {
     $router->post('/content-pay/buy', [Hublog\Controllers\ContentPayController::class, 'buy']);
     $router->get('/content-pay/orders', [Hublog\Controllers\ContentPayController::class, 'orders']);
     $router->get('/content-pay/entitlements', [Hublog\Controllers\ContentPayController::class, 'entitlements']);
+    // V112：作者收益结算（待结算 / 可结算 / 明细 / 手动触发）
+    $router->get('/content-pay/settlements', [Hublog\Controllers\ContentPayController::class, 'settlements']);
+    $router->post('/content-pay/settle', [Hublog\Controllers\ContentPayController::class, 'settle']);
+    // V113 退款子流程：政策公开可读，申请/列表需登录
+    $router->get('/content-pay/refund-policy', [Hublog\Controllers\ContentPayController::class, 'refundPolicy']);
+    $router->post('/content-pay/refund', [Hublog\Controllers\ContentPayController::class, 'refundApply']);
+    $router->get('/content-pay/refunds', [Hublog\Controllers\ContentPayController::class, 'refunds']);
+    // V115 直接支付：渠道列表 / 下单 / 订单轮询 / IAP 凭证确认
+    $router->get('/content-pay/channels', [Hublog\Controllers\ContentPayController::class, 'channels']);
+    $router->post('/content-pay/direct-create', [Hublog\Controllers\ContentPayController::class, 'directCreate']);
+    $router->get('/content-pay/order', [Hublog\Controllers\ContentPayController::class, 'orderStatus']);
+    $router->post('/content-pay/iap-confirm', [Hublog\Controllers\ContentPayController::class, 'iapConfirm']);
+    // V116 作者提现：预览 / 试算 / 申请 / 记录（沿用 content-pay 的 finance 门禁前缀）
+    $router->get('/content-pay/withdraw-preview', [Hublog\Controllers\ContentPayController::class, 'withdrawPreview']);
+    $router->get('/content-pay/withdraw-quote', [Hublog\Controllers\ContentPayController::class, 'withdrawQuote']);
+    $router->post('/content-pay/withdraw', [Hublog\Controllers\ContentPayController::class, 'withdrawApply']);
+    $router->get('/content-pay/withdrawals', [Hublog\Controllers\ContentPayController::class, 'withdrawList']);
     // V68：积分中心（签到 / 任务 / 流水 / 领取）
     $router->get('/points/home', [Hublog\Controllers\PointController::class, 'home']);
     $router->get('/points/tasks', [Hublog\Controllers\PointController::class, 'tasks']);
@@ -381,6 +402,12 @@ $router->group('/api', function ($router) {
 
     // V82：徽章系统 —— 我的徽章（已解锁 + 未解锁进度）
     $router->get('/badges/my', [Hublog\Controllers\BadgeController::class, 'my']);
+
+    // V111：成长经验系统 —— 我的等级全景 / 经验流水 / 升降级历史
+    $router->get('/exp/profile', [Hublog\Controllers\ExpController::class, 'profile']);
+    $router->get('/exp/logs', [Hublog\Controllers\ExpController::class, 'logs']);
+    $router->get('/exp/level-logs', [Hublog\Controllers\ExpController::class, 'levelLogs']);
+    $router->get('/exp/levels', [Hublog\Controllers\ExpController::class, 'levels']);
     // 账号注销（App 上架合规要求：必须提供账号删除入口），DELETE /api/app/account
     $router->delete('/app/account', [Hublog\Controllers\AppController::class, 'deleteAccount']);
     // 登录设备管理（P0 设备/渠道识别）：查看会话列表 + 远程踢下线
@@ -543,6 +570,8 @@ $router->group('/api/admin', function ($router) {
     $router->post('/license/test-remote', [Hublog\Controllers\AdminLicenseController::class, 'licenseTestRemote']);
     $router->post('/license/sync-revoked', [Hublog\Controllers\AdminLicenseController::class, 'licenseSyncRevoked']);
     // V107：授权电子合同（签署预览 / 手写签名确认 / 历史查询 / 签名图像）
+    // 管理端以 POST 提交授权码，避免授权码进入 URL 与访问日志；保留 GET 兼容旧调用。
+    $router->post('/license/contract-preview', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractPreview']);
     $router->get('/license/contract-preview', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractPreview']);
     $router->post('/license/contract-confirm', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractConfirm']);
     $router->get('/license/contracts', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContracts']);
@@ -574,6 +603,25 @@ $router->group('/api/admin', function ($router) {
     $router->post('/content-pay/item', [Hublog\Controllers\AdminContentPayController::class, 'saveItem']);
     $router->delete('/content-pay/item', [Hublog\Controllers\AdminContentPayController::class, 'deleteItem']);
     $router->post('/content-pay/grant', [Hublog\Controllers\AdminContentPayController::class, 'grant']);
+    // V112：内容收益策略（抽成/可退期/结算留存），归「内容付费 → 内容定价」
+    $router->get('/content-pay/settings', [Hublog\Controllers\AdminContentPayController::class, 'settings']);
+    $router->post('/content-pay/settings', [Hublog\Controllers\AdminContentPayController::class, 'saveSettings']);
+    // V113 退款审核：双入口的站长侧（列表 / 同意驳回 / 人工有理由退款）
+    $router->get('/content-pay/refunds', [Hublog\Controllers\AdminContentPayController::class, 'refunds']);
+    $router->post('/content-pay/refund-audit', [Hublog\Controllers\AdminContentPayController::class, 'refundAudit']);
+    $router->post('/content-pay/refund-manual', [Hublog\Controllers\AdminContentPayController::class, 'refundManual']);
+    // V115 直接支付策略与回调对账
+    $router->get('/content-pay/direct-settings', [Hublog\Controllers\AdminContentPayController::class, 'directSettings']);
+    $router->post('/content-pay/direct-settings', [Hublog\Controllers\AdminContentPayController::class, 'directSettings']);
+    $router->get('/content-pay/notices', [Hublog\Controllers\AdminContentPayController::class, 'notices']);
+    // V116 作者提现审核（列表 / 通过·打款·驳回·失败 / 策略）
+    $router->get('/content-pay/withdrawals', [Hublog\Controllers\AdminContentPayController::class, 'withdrawList']);
+    $router->post('/content-pay/withdraw-audit', [Hublog\Controllers\AdminContentPayController::class, 'withdrawAudit']);
+    $router->get('/content-pay/withdraw-settings', [Hublog\Controllers\AdminContentPayController::class, 'withdrawSettings']);
+    $router->post('/content-pay/withdraw-settings', [Hublog\Controllers\AdminContentPayController::class, 'withdrawSettings']);
+    // V118 全站财务导出中心（十类资金往来 / 流式 CSV+JSON / 脱敏 / 审计）
+    $router->get('/content-pay/finance-export-meta', [Hublog\Controllers\AdminContentPayController::class, 'financeExportMeta']);
+    $router->get('/content-pay/finance-export', [Hublog\Controllers\AdminContentPayController::class, 'financeExport']);
     // V68：积分管理（流水 / 手动加减 / 任务配置）
     $router->get('/points-logs', [Hublog\Controllers\AdminPointsController::class, 'pointsLogs']);
     $router->post('/points-adjust', [Hublog\Controllers\AdminPointsController::class, 'pointsAdjust']);
@@ -617,6 +665,22 @@ $router->group('/api/admin', function ($router) {
     $router->put('/badge-save', [Hublog\Controllers\BadgeController::class, 'adminSave']);
     $router->post('/badge-toggle', [Hublog\Controllers\BadgeController::class, 'adminToggle']);
     $router->get('/user-badges', [Hublog\Controllers\BadgeController::class, 'adminUserBadges']);
+    // V111：成长经验系统后台（等级配置 / 经验规则 / 流水 / 用户等级 / 重算）
+    $router->get('/levels', [Hublog\Controllers\AdminLevelController::class, 'levels']);
+    $router->get('/levels-defaults', [Hublog\Controllers\AdminLevelController::class, 'levelsDefaults']);
+    $router->post('/levels-defaults-restore', [Hublog\Controllers\AdminLevelController::class, 'levelsDefaultsRestore']);
+    $router->post('/level-save', [Hublog\Controllers\AdminLevelController::class, 'levelSave']);
+    $router->post('/level-delete', [Hublog\Controllers\AdminLevelController::class, 'levelDelete']);
+    $router->get('/exp-rules', [Hublog\Controllers\AdminLevelController::class, 'expRules']);
+    $router->post('/exp-rule-save', [Hublog\Controllers\AdminLevelController::class, 'expRuleSave']);
+    $router->post('/exp-rule-delete', [Hublog\Controllers\AdminLevelController::class, 'expRuleDelete']);
+    $router->get('/exp-logs', [Hublog\Controllers\AdminLevelController::class, 'expLogs']);
+    $router->get('/exp-users', [Hublog\Controllers\AdminLevelController::class, 'expUsers']);
+    $router->post('/exp-level-set', [Hublog\Controllers\AdminLevelController::class, 'expLevelSet']);
+    $router->post('/exp-lock', [Hublog\Controllers\AdminLevelController::class, 'expLock']);
+    $router->post('/exp-rebuild', [Hublog\Controllers\AdminLevelController::class, 'expRebuild']);
+    $router->get('/exp-settings', [Hublog\Controllers\AdminLevelController::class, 'expSettings']);
+    $router->post('/exp-settings', [Hublog\Controllers\AdminLevelController::class, 'expSettings']);
     $router->post('/user-badge-grant', [Hublog\Controllers\BadgeController::class, 'adminGrant']);
     $router->post('/user-badge-freeze', [Hublog\Controllers\BadgeController::class, 'adminFreeze']);
     $router->post('/user-badge-revoke', [Hublog\Controllers\BadgeController::class, 'adminRevoke']);

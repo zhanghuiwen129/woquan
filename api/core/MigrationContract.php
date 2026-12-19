@@ -20,7 +20,7 @@
  * （migrate92 的 DDL 被 catch 吞掉）用前三个维度查不出来，而它直接决定
  * 重复支付回调会不会重复入账。见 REQUIRED_UNIQUE_INDEXES。
  *
- * 生成依据：90 张表 / 97 个列名
+ * 生成依据：100 张表 / 110 个列名
  * 已排除被 DROP 的表：checkins
  */
 
@@ -42,6 +42,7 @@ final class MigrationContract
         'app_crash_logs',
         'app_versions',
         'appeals',
+        'author_settlements',
         'badge_logs',
         'badges',
         'blocked_users',
@@ -62,11 +63,15 @@ final class MigrationContract
         'content_entitlements',
         'content_filter_logs',
         'content_orders',
+        'content_pay_notices',
         'content_products',
         'conversation_members',
         'conversations',
         'drafts',
         'email_verifications',
+        'exp_logs',
+        'exp_quotas',
+        'exp_rules',
         'favorites',
         'featured_posts',
         'feed_feedback',
@@ -76,6 +81,7 @@ final class MigrationContract
         'gallery_albums',
         'gallery_images',
         'jobs',
+        'level_logs',
         'license_contracts',
         'licenses',
         'likes',
@@ -104,6 +110,7 @@ final class MigrationContract
         'realname_records',
         'recharge_orders',
         'refresh_tokens',
+        'refunds',
         'reports',
         'schema_versions',
         'sensitive_words',
@@ -116,8 +123,10 @@ final class MigrationContract
         'topics',
         'uploads',
         'user_actions',
+        'user_agreement_consents',
         'user_badges',
         'user_coupons',
+        'user_levels',
         'user_signins',
         'user_task_logs',
         'users',
@@ -125,6 +134,7 @@ final class MigrationContract
         'wallet_logs',
         'wheel_prizes',
         'wheel_records',
+        'withdrawals',
     ];
 
     /** @var list<string> 期望在库中出现的全部增量列名（自动生成，至少一张表拥有即可） */
@@ -136,10 +146,14 @@ final class MigrationContract
         'audit_state',
         'avatar_frame',
         'balance',
+        'below_since',
         'biz_key',
         'bounty_points',
         'bounty_status',
         'category_id',
+        'channel',
+        'channel_response',
+        'channel_status',
         'circle_id',
         'client_msg_id',
         'comment_count',
@@ -159,8 +173,11 @@ final class MigrationContract
         'email_verified',
         'embedding',
         'enabled',
+        'exp',
+        'expire_at',
         'expires_at',
         'file_hash',
+        'frozen',
         'image',
         'images',
         'install_status',
@@ -168,12 +185,16 @@ final class MigrationContract
         'installed_version',
         'is_ai',
         'is_anonymous',
+        'is_default',
         'is_featured',
         'is_original',
         'is_pinned',
         'is_read',
         'join_mode',
         'last_error',
+        'level',
+        'level_at',
+        'level_locked',
         'like_count',
         'limited',
         'link_desc',
@@ -190,10 +211,12 @@ final class MigrationContract
         'oauth_id',
         'oauth_provider',
         'origin_id',
+        'pay_account',
         'pay_amount',
         'pay_days',
         'pay_type',
         'pay_vip_level',
+        'personalized_recommend',
         'pinned',
         'pinned_at',
         'plugin_name',
@@ -308,6 +331,41 @@ final class MigrationContract
         ['theme_states', 'install_status'],
         // V102 队列优先级：ADD COLUMN 自动列名段为「全库同名即放行」，需精确落到 jobs。
         ['jobs', 'priority'],
+        // V111 成长经验：users.level/exp 在 user_levels/exp_logs 有同名列，自动列名段「全库同名即放行」
+        // 会掩盖 users 缺列（等级读时现算直接读 users.level/exp/points），必须精确登记到 users 表。
+        ['users', 'exp'],
+        ['users', 'level'],
+        ['users', 'level_at'],
+        ['users', 'below_since'],
+        ['users', 'level_locked'],
+        // V112 作者收益结算：status / net_cents / owed_cents 在别的表有同名列，
+        // 自动列名段「全库同名即放行」会掩盖本表缺列，必须精确落到 author_settlements。
+        ['author_settlements', 'status'],
+        ['author_settlements', 'net_cents'],
+        ['author_settlements', 'owed_cents'],
+        // V113 退款：status / type / biz_key / amount_cents 在别的表也有同名列，
+        // 精确落到 refunds，防退款单表缺列被「全库同名」检查放行。
+        ['refunds', 'status'],
+        ['refunds', 'type'],
+        ['refunds', 'biz_key'],
+        ['refunds', 'amount_cents'],
+        ['refunds', 'fee_bearer'],
+        // V114 默认等级标记：is_default 在别的表也有同名列，自动段会掩盖 user_levels 缺列。
+        ['user_levels', 'is_default'],
+        // V115 直接支付：channel/expire_at 在别的表也有同名列，精确落到内容订单表。
+        ['content_orders', 'channel'],
+        ['content_orders', 'expire_at'],
+        // V116 提现：frozen 在别的表有同名列，精确落到 users；提现单核心列落到 withdrawals，
+        // 防「全库同名即放行」掩盖半残库（余额冻结一旦缺列会导致并发超提）。
+        ['users', 'frozen'],
+        ['withdrawals', 'request_no'],
+        ['withdrawals', 'amount_cents'],
+        ['withdrawals', 'status'],
+        ['withdrawals', 'biz_key'],
+        ['withdrawals', 'realname_snapshot'],
+        // V117 打款通道：通道状态防重复打款，收款账户仅服务端读取（不出现在 API 输出）
+        ['withdrawals', 'channel_status'],
+        ['withdrawals', 'pay_account'],
     ];
 
     /**
@@ -348,6 +406,24 @@ final class MigrationContract
         // V101 扩展闭环：插件配置按作用域去重、单页 slug 全局唯一
         ['table' => 'plugin_configs', 'index' => 'uk_plugin_config', 'cols' => ['plugin_name', 'config_key'], 'why' => '插件配置幂等 upsert，防同一插件同一键重复落库'],
         ['table' => 'pages', 'index' => 'uk_page_slug', 'cols' => ['slug'], 'why' => '单页标识唯一，防同一 slug 多页面导致读取歧义'],
+        // V111 成长经验：同一事件重复回调只加一次经验；日限原子计数按人+事件+日期唯一；
+        // 等级配置序号唯一。三者缺一会导致刷经验/重复发奖。
+        ['table' => 'exp_logs', 'index' => 'uk_exp_once', 'cols' => ['user_id', 'event', 'biz_id'], 'why' => '经验流水幂等，防同一事件重复回调重复加经验'],
+        ['table' => 'exp_quotas', 'index' => 'uk_exp_quota', 'cols' => ['user_id', 'event', 'stat_date'], 'why' => '经验日限原子计数唯一，防并发超发'],
+        ['table' => 'user_levels', 'index' => 'uk_level', 'cols' => ['level'], 'why' => '等级序号唯一，防重复等级配置'],
+        ['table' => 'exp_rules', 'index' => 'uk_exp_event', 'cols' => ['event'], 'why' => '经验事件字典唯一，防同一事件多条规则'],
+        // V112 作者收益：一订单只允许一条结算单，biz_key 再兜一层，防重复回调重复给作者入账
+        ['table' => 'author_settlements', 'index' => 'uk_settle_order', 'cols' => ['order_no'], 'why' => '作者收益一单一结算，防重复入账'],
+        ['table' => 'author_settlements', 'index' => 'uk_settle_biz', 'cols' => ['biz_key'], 'why' => '作者收益入账幂等键，防回调重放重复放款'],
+        // V113 退款：一订单一退款单；biz_key 再兜一层，防重复退款重复退现金
+        ['table' => 'refunds', 'index' => 'uk_refund_order', 'cols' => ['order_no'], 'why' => '一单只退一次，防重复退款'],
+        ['table' => 'refunds', 'index' => 'uk_refund_no', 'cols' => ['refund_no'], 'why' => '退款单号唯一，供财务对账'],
+        ['table' => 'refunds', 'index' => 'uk_refund_biz', 'cols' => ['biz_key'], 'why' => '退款入账幂等键，防重放重复退现金'],
+        // V115 直接支付：同一渠道交易号只处理一次，防回调重放重复发货
+        ['table' => 'content_pay_notices', 'index' => 'uk_cp_notice', 'cols' => ['channel', 'trade_no'], 'why' => '渠道回调幂等键，防重放重复发货'],
+        // V116 提现：单号与资金幂等键双唯一，防并发重复申请与回调重放重复打款
+        ['table' => 'withdrawals', 'index' => 'uk_withdraw_request', 'cols' => ['request_no'], 'why' => '提现单号唯一，防并发重复申请'],
+        ['table' => 'withdrawals', 'index' => 'uk_withdraw_biz', 'cols' => ['biz_key'], 'why' => '出款资金幂等键，防回调重放重复打款'],
     ];
 
     /**

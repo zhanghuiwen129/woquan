@@ -87,6 +87,7 @@ final class LicenseRouteCoverageTest extends TestCase
         '/api/attachments'          => 'core',
         '/api/search'               => 'core',
         '/api/site'                 => 'core',
+        '/api/config'               => 'core', // V111 启动期公开配置下发（货币术语）
         '/api/pages'                => 'core', // B2 通用单页公开读取：免费基础能力，不进授权门禁
         '/api/app'                  => 'core',
         '/api/license'              => 'core',
@@ -110,11 +111,17 @@ final class LicenseRouteCoverageTest extends TestCase
         // —— 以下原属付费模块，自 2026-11 起改为免费核心能力（见 License::CORE_FREE_MODULES）——
         '/api/cron/badges'           => 'core',
         '/api/cron/license-heartbeat' => 'core', // 授权统计上报兜底端点：未授权站点也必须可上报，不挂模块门禁
+        '/api/cron/content-pay-orders' => 'core', // V115 内容订单关单：仅清理 pending 单，不触资金，定时任务走 cron token
         '/api/points'                => 'core',
         '/api/admin/points'          => 'core',
         '/api/admin/point-task'      => 'core',
         '/api/admin/wheel-prize'     => 'core',
         '/api/badges'                => 'core',
+        '/api/exp'                   => 'core', // V111 成长经验：与积分/徽章同类的免费核心能力
+        '/api/admin/exp'             => 'core',
+        '/api/admin/level'           => 'core',
+        '/api/admin/levels-defaults' => 'core', // V114 默认等级模板查看/恢复：免费核心能力
+        '/api/admin/exp-rule'        => 'core',
         '/api/admin/badge'           => 'core',
         '/api/admin/user-badge'      => 'core',
         '/api/admin/sensitive-words' => 'core',

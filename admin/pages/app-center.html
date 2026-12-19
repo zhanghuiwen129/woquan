@@ -10,7 +10,7 @@
                 <!-- 应用市场 -->
                 <div id="ac-market">
                     <div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                        <input type="text" id="ac-search" class="form-input" placeholder="搜索主题 / 插件" style="max-width:260px;" data-input="ac-search">
+                        <input type="text" id="ac-search" class="form-input" placeholder="搜索主题 / 插件" style="max-width:260px;">
                         <button class="btn" data-action="ac-refresh-apps">刷新列表</button>
                         <button class="btn" data-action="ac-check-updates">检查更新</button>
                         <span id="ac-market-status" style="font-size:12px;color:var(--text-muted,#888);"></span>
@@ -70,7 +70,7 @@
 
                     <h3 style="font-size:14px;margin:0 0 10px;">源码完整性校验</h3>
                     <div style="font-size:12px;color:var(--text-muted,#888);margin-bottom:12px;line-height:1.7;">
-                        对已安装扩展建立 sha256 基线后，可随时校验文件是否被修改 / 新增 / 删除。首次使用请先「建立基线」。
+                        扩展在安装时会自动建立 sha256 基线，可随时校验文件是否被修改 / 新增 / 删除。随源码内置、未经过安装动作的扩展暂无基线。
                     </div>
                     <table>
                         <thead><tr><th>类型</th><th>标识</th><th>文件数</th><th>建立时间</th><th>操作</th></tr></thead>

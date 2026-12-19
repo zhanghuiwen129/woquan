@@ -2,7 +2,7 @@
 // topics.js — 话题管理 + 精华 / 推荐位
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal } from './core.js';
+import { closeModal, escapeHtml, openModal, registerActions, request, showToast, confirmModal, promptModal } from './core.js';
 
 
 
@@ -20,12 +20,16 @@ export async function loadTopics() {
                 <td data-label="描述" data-full>${escapeHtml(t.description || '-')}</td>
                 <td data-label="动态数">${t.post_count || 0}</td>
                 <td data-label="状态"><span class="badge ${t.status===1?'badge-success':'badge-danger'}">${t.status===1?'启用':'禁用'}</span></td>
+                <td data-label="封面">${t.cover
+                    ? `<img src="${escapeHtml(t.cover)}" alt="封面" style="width:48px;height:32px;object-fit:cover;border-radius:3px;vertical-align:middle;">`
+                    : '<span style="color:var(--text-muted);">未设置</span>'}</td>
                 <td data-label="操作" data-actions>
                     <button class="btn btn-default" data-action="edit-topic" data-id="${t.id}">编辑</button>
+                    <button class="btn btn-default" data-action="set-topic-cover" data-id="${t.id}" data-cover="${escapeHtml(t.cover || '')}">封面</button>
                     <button class="btn btn-danger" data-action="delete-topic" data-id="${t.id}">删除</button>
                 </td>
             </tr>
-        `).join('') || '<tr><td colspan="6" style="text-align:center;padding:40px;">暂无话题</td></tr>';
+        `).join('') || '<tr><td colspan="7" style="text-align:center;padding:40px;">暂无话题</td></tr>';
     } catch(e) { showToast(e.message); }
 }
 
@@ -133,10 +137,22 @@ export async function deleteTopic(id) {
     } catch(e) { showToast(e.message); }
 }
 
+/** 设置话题头图：留空即清除封面 */
+export async function setTopicCover(id, currentCover) {
+    const url = await promptModal('输入话题头图 URL（留空则清除封面）：', currentCover || '', { title: '设置话题头图' });
+    if (url === null) return; // 取消
+    try {
+        await request('/admin/topics/cover', { method: 'POST', body: { id: Number(id) || 0, cover: url.trim() } });
+        showToast('话题头图已更新');
+        loadTopics();
+    } catch (e) { showToast(e.message); }
+}
+
 // B4a 委托化：话题编辑/删除 / 精华取消推荐
 registerActions({
     'edit-topic': (d) => editTopic(+d.id),
     'delete-topic': (d) => deleteTopic(+d.id),
+    'set-topic-cover': (d) => setTopicCover(+d.id, d.cover),
     'toggle-featured': (d) => toggleFeatured(+d.id),
     // B4b 委托化：静态刷新 / 加入精选（toggle-featured 复用上面注册，无 data-id 时 +undefined=NaN 走表单取值分支）
     'load-featured': () => loadFeatured(),

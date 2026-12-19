@@ -15,7 +15,9 @@ use Hublog\Core\Cache;
 use Hublog\Core\Upload;
 use Hublog\Core\PostRepository;
 use Hublog\Core\UserRepository;
+use Hublog\Core\FavoriteRepository;
 use Hublog\Core\BadgeService;
+use Hublog\Core\LevelService;
 use Hublog\Core\PostFormatter;
 use Hublog\Core\Helper;
 use Hublog\Core\PushService;
@@ -135,6 +137,8 @@ class UserController extends BaseController
             // long/short 两种命名都给，与 followStats() 保持一致（前端两种写法都认）。
             $followingCount = UserRepository::countFollowing((int)$user['id']);
             $followersCount = UserRepository::countFollowers((int)$user['id']);
+            // V100：收藏数（公开计数，供个人主页 6 项统计展示）
+            $favoriteCount = FavoriteRepository::countAll((int)$user['id']);
 
             return [
                 'user' => [
@@ -147,12 +151,17 @@ class UserController extends BaseController
                     'bio'               => $deleted ? '' : $user['bio'],
                     // V99：个人标签（逗号分隔文本）随公开主页返回，供个人主页展示
                     'user_tags'         => $deleted ? '' : ($user['user_tags'] ?? ''),
+                    'region'            => $deleted ? '' : ($user['region'] ?? ''),
+                    'points'            => $deleted ? 0 : (int)($user['points'] ?? 0),
                     'created_at'        => $deleted ? null : $user['created_at'],
                     'realname_verified' => $deleted ? 0 : (int)$user['realname_verified'],
                     'vip_level'         => $deleted ? 0 : (int)($user['vip_level'] ?? 0),
                     // 「我的」页会拿这个 user 覆盖登录态，缺了它会员卡就会显示「长期有效」
                     'vip_expire_at'     => $deleted ? null : ($user['vip_expire_at'] ?? null),
                     'avatar_frame'      => $deleted ? 'none' : ($user['avatar_frame'] ?? 'none'),
+                    // V111：成长等级（与 vip_level 并列的两条轴），读时现算；已注销用户不给
+                    'level'             => $deleted ? 1 : LevelService::displayLevel($user),
+                    'exp'               => $deleted ? 0 : (int)($user['exp'] ?? 0),
                     'deleted'           => $deleted,
                     'deleted_at'        => $user['deleted_at']
                 ],
@@ -162,6 +171,7 @@ class UserController extends BaseController
                     'comments' => (int)$myCommentCount,     // 我写过多少评论
                     'likes_received' => (int)$likesReceived, // 别人给我点过多少赞（获评）
                     'comments_received' => (int)$commentsReceived, // 别人给我留过多少评论（获评）
+                    'favorites'      => $favoriteCount,     // 我的收藏数（个人主页统计）
                     // V69：关注 / 粉丝兜底（follow/stats 失败时界面不至于显示 0）
                     'following_count' => $followingCount,
                     'followers_count' => $followersCount,
@@ -196,6 +206,23 @@ class UserController extends BaseController
             $profile['user']['badges'] = [];
         } else {
             BadgeService::decorateUser($profile['user']);
+        }
+
+        // V111：成长等级实时覆盖（不放进 300s 缓存：资源花掉后等级要尽快反映）。
+        // 单用户读时现算开销极小；已注销用户保持默认值。
+        if (empty($profile['user']['deleted'])) {
+            $lvState = \Hublog\Core\ExpRepository::userState($targetId);
+            if ($lvState) {
+                $lvNum = LevelService::displayLevel($lvState);
+                $profile['user']['level'] = $lvNum;
+                $profile['user']['exp'] = (int)($lvState['exp'] ?? 0);
+                foreach (LevelService::levels() as $lvCfg) {
+                    if ((int)$lvCfg['level'] === $lvNum) {
+                        $profile['user']['level_name'] = $lvCfg['name'];
+                        break;
+                    }
+                }
+            }
         }
 
         // R5：复用统一可见性门禁（口径与原逻辑一致：本人/admin/public 放行，followers 需关注，private 拒绝）
@@ -632,6 +659,7 @@ class UserController extends BaseController
     /** 可写的隐私与个性化字段（白名单，杜绝 SQL 注入型写库） */
     private const PRIVACY_FIELDS = [
         'privacy_home', 'allow_search', 'allow_mention', 'allow_stranger_msg', 'hide_online', 'font_scale', 'msg_sound',
+        'personalized_recommend',
     ];
 
     private const NOTIFY_FIELDS = [
@@ -672,6 +700,10 @@ class UserController extends BaseController
                 'hide_online'        => (int)($row['hide_online'] ?? 0),
                 'font_scale'         => $row['font_scale'] ?? 'normal',
                 'msg_sound'          => (int)($row['msg_sound'] ?? 1),
+                // 默认 1：历史行/迁移前站点保持既有推荐体验，用户可自行关闭
+                'personalized_recommend' => array_key_exists('personalized_recommend', $row)
+                    ? (int)$row['personalized_recommend']
+                    : 1,
             ],
             'profile_ext' => [
                 'gender'    => (int)($row['gender'] ?? 0),

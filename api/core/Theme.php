@@ -248,6 +248,12 @@ class Theme
                 'cssVar'  => isset($f['cssVar']) && is_string($f['cssVar']) ? $f['cssVar'] : '',
                 'cssUnit' => isset($f['cssUnit']) && is_string($f['cssUnit']) ? $f['cssUnit'] : '',
                 'cssRule' => isset($f['cssRule']) && is_string($f['cssRule']) ? $f['cssRule'] : '',
+                // layout — 外观面板的字段排布方式（如 "grid4"：每 4 个字段一行紧凑排布）。
+                // 由主题 settings.json 自描述，后台按此渲染，其它主题/分组不受影响。
+                'layout'  => isset($f['layout']) && is_string($f['layout']) ? $f['layout'] : '',
+                // rowLabel — grid4 紧凑分组的每行标题（如「侧栏广告位（建议 300×250）」），
+                // 让管理员一眼分清每行是哪一处广告位。
+                'rowLabel' => isset($f['rowLabel']) && is_string($f['rowLabel']) ? $f['rowLabel'] : '',
             ];
         }
         return $fields;

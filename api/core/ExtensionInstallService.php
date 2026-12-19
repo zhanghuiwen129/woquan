@@ -34,13 +34,37 @@ class ExtensionInstallService
         return $items;
     }
 
-    /** 安装：插件走 PluginLifecycle，主题写 theme_states。 */
+    /** 安装：插件走 PluginLifecycle，主题写 theme_states；成功后自动建完整性基线。 */
     public static function install(string $type, string $slug): array
     {
         $type = self::normalizeType($type);
         self::assertValidSlug($slug);
         self::assertDirExists($type, $slug);
-        return $type === 'plugin' ? self::installPlugin($slug) : self::installTheme($slug);
+        $result = $type === 'plugin' ? self::installPlugin($slug) : self::installTheme($slug);
+        self::tryBuildBaseline($type, $slug);
+        return $result;
+    }
+
+    /**
+     * 安装成功后自动拍一份文件基线，让「校验」开箱可用。
+     *
+     * - 应用中心在线安装已在 AppCenterInstaller 内建基线；这里覆盖「本机已有源码的登记安装」路径。
+     * - 幂等：已有基线不重建，避免重复安装把已篡改文件的证据洗白。
+     * - 降级：基线是完整性辅助能力，失败只记日志，绝不影响安装结果（安装本身已经成功）。
+     */
+    private static function tryBuildBaseline(string $type, string $slug): void
+    {
+        try {
+            if (AppCenterStore::hasBaseline($type, $slug)) {
+                return;
+            }
+            $root = $type === 'theme'
+                ? Theme::rootPath() . $slug
+                : dirname(__DIR__, 2) . '/plugins/' . $slug;
+            AppCenterStore::buildBaseline($type, $slug, $root);
+        } catch (\Throwable $e) {
+            error_log('[ExtensionInstallService] 自动建基线失败（不影响安装）' . $type . '/' . $slug . ': ' . $e->getMessage());
+        }
     }
 
     /** 卸载：留文件、留表、保留 installed_version；active 主题 409。 */
@@ -155,6 +179,8 @@ class ExtensionInstallService
             'valid' => (bool)($source['valid'] ?? true),
             'managed' => $managed,
             'deletable' => $managed,
+            // 插件是否声明了后台设置页：列表据此显示「设置」入口（主题恒为 false）
+            'has_settings' => $type === 'plugin' && !empty($source['has_settings']),
             'issues' => array_values($source['issues'] ?? []),
             'last_error' => (string)($state['last_error'] ?? ''),
         ];

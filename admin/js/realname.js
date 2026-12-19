@@ -90,7 +90,8 @@ export function switchSmsProvider(provider) {
     const map = { aliyun: 'sms-creds-aliyun', tencent: 'sms-creds-tencent', baidu: 'sms-creds-baidu' };
     Object.values(map).forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
     const active = map[provider];
-    if (active) { const el = document.getElementById(active); if (el) el.style.display = 'block'; }
+    // 清空内联样式而不是写 block：显示方式交给 CSS（设置页里 .sms-creds 是两列 grid）
+    if (active) { const el = document.getElementById(active); if (el) el.style.display = ''; }
 }
 
 export async function loadRealnameSettings() {

@@ -6,9 +6,17 @@ namespace Hublog\Core;
 class Logger
 {
     private static string $logDir = '';
-    // 日志保留天数（按日期前缀清理老文件）
-    // 类型化类常量（public const int X）为 PHP 8.3 语法，为兼容 8.2 及以下统一省略类型
-    public const DEFAULT_RETENTION_DAYS = 14;
+    /**
+     * 日志保留天数下限：《网络安全法》第二十一条第（三）项要求网络日志留存不少于六个月。
+     * 默认 180 天，后台可用 log_retention_days 调高（调低一律钳到下限，防止误配违法）。
+     * 类型化类常量（public const int X）为 PHP 8.3 语法，为兼容 8.2 及以下统一省略类型
+     */
+    public const DEFAULT_RETENTION_DAYS = 180;
+    public const MIN_RETENTION_DAYS = 180;
+    public const MAX_RETENTION_DAYS = 3650;
+
+    /** @var int|null 进程内记忆化：日志写入是热路径，不能每次请求都查 settings */
+    private static ?int $retentionDays = null;
 
     private static function getLogDir(): string
     {
@@ -16,6 +24,37 @@ class Logger
             self::$logDir = dirname(__DIR__, 2) . '/logs';
         }
         return self::$logDir;
+    }
+
+    /**
+     * 实际保留天数：settings.log_retention_days 可覆盖，但不得低于法定下限。
+     *
+     * 刻意不走 SettingsRepository/Cache：Logger 在 bootstrap 早期就会被调用，
+     * 缓存回源失败再写日志会形成递归；这里直读单值并吞掉所有环境异常，
+     * 拿不到配置就回退到法定下限（fail-safe，绝不因读配置失败而缩短留存）。
+     */
+    public static function retentionDays(): int
+    {
+        if (self::$retentionDays !== null) {
+            return self::$retentionDays;
+        }
+        $days = self::DEFAULT_RETENTION_DAYS;
+        try {
+            $raw = Database::fetchColumn("SELECT `value` FROM settings WHERE `key` = 'log_retention_days' LIMIT 1");
+            if ($raw !== false && $raw !== null && is_numeric($raw)) {
+                $days = (int)$raw;
+            }
+        } catch (\Throwable $e) {
+            // 安装前 / 无 DB 环境：保持默认
+        }
+        self::$retentionDays = max(self::MIN_RETENTION_DAYS, min(self::MAX_RETENTION_DAYS, $days));
+        return self::$retentionDays;
+    }
+
+    /** 仅供测试：清除进程内记忆化，验证配置变更生效 */
+    public static function resetRetentionDays(): void
+    {
+        self::$retentionDays = null;
     }
 
     /**
@@ -73,7 +112,7 @@ class Logger
         }
 
         // 每天第一次写入时执行一次轮转清理
-        self::rotateIfNeeded(self::DEFAULT_RETENTION_DAYS);
+        self::rotateIfNeeded(self::retentionDays());
 
         $file = $dir . '/hublog-' . date('Y-m-d') . '.log';
         $time = date('Y-m-d H:i:s');
@@ -105,7 +144,8 @@ class Logger
 
     /**
      * P1-7：URI 脱敏——把查询串里的敏感参数值替换为 ***。
-     * access 日志保留 14 天，SSE 的 ?token= 若不脱敏等于把 JWT 落盘两周。
+     * access 日志按《网络安全法》要求至少留存 180 天，SSE 的 ?token= 若不脱敏
+     * 等于把 JWT 长期落盘，脱敏优先级比缩短留痕更高。
      * 覆盖 token/access_token/refresh_token/code/password 以及
      * secret/api_key/apikey/id_card/idcard/phone/mobile/authorization/sign/signature；
      * 仍只匹配 [?&] 锚定的 query 参数，绝不改路径段。
@@ -120,7 +160,7 @@ class Logger
     }
 
     /**
-     * P2-16：访问日志 access.log（按日切 access-YYYY-MM-DD.log + 14 天保留）
+     * P2-16：访问日志 access.log（按日切 access-YYYY-MM-DD.log，法定至少 180 天保留）
      * - 只记录结构化字段：IP/method/URI/status/time_ms/user_id/referer/UA/module；
      * - 不记录 Authorization 头 / Cookie / body，避免泄露凭据；
      * - P1-7：URI 先过 sanitizeUri()，查询串中的 token 等敏感值打码；
@@ -142,7 +182,7 @@ class Logger
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
         }
-        self::rotateIfNeeded(self::DEFAULT_RETENTION_DAYS);
+        self::rotateIfNeeded(self::retentionDays());
 
         $file = $dir . '/access-' . date('Y-m-d') . '.log';
         $time = date('Y-m-d H:i:s');
@@ -164,6 +204,42 @@ class Logger
 
         $line = json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
         @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+    }
+
+    /**
+     * 合规事件日志：注册 / 登录 / 协议同意等「用户注册信息」的结构化留痕。
+     *
+     * 与 access 日志同目录、同保留期、同 URI 脱敏规则，但独立成 events-YYYY-MM-DD.log，
+     * 便于检查时直接导出；只接受标量字段，调用方不得把密码、令牌、请求体塞进 $ctx。
+     */
+    public static function event(string $event, array $ctx = []): void
+    {
+        $event = trim($event);
+        if ($event === '') {
+            return;
+        }
+        $dir = self::getLogDir();
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        self::rotateIfNeeded(self::retentionDays());
+
+        $record = [
+            'time'  => date('Y-m-d H:i:s'),
+            'event' => mb_substr($event, 0, 64),
+        ];
+        foreach ($ctx as $key => $value) {
+            if (!is_string($key) || $key === '' || (!is_scalar($value) && $value !== null)) {
+                continue;
+            }
+            $lowerKey = strtolower($key);
+            $record[$key] = (is_string($value)
+                && (str_contains($lowerKey, 'uri') || str_contains($lowerKey, 'url') || $lowerKey === 'referer'))
+                ? self::sanitizeUri($value)
+                : (is_string($value) ? mb_substr($value, 0, 255) : $value);
+        }
+        $line = json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+        @file_put_contents($dir . '/events-' . date('Y-m-d') . '.log', $line, FILE_APPEND | LOCK_EX);
     }
 
     public static function info(string $msg, array $ctx = []): void

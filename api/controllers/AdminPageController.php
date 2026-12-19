@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hublog\Controllers;
 
+use Hublog\Core\AgreementTexts;
 use Hublog\Core\Exception\HublogException;
 use Hublog\Core\PageRepository;
 use Hublog\Core\Request;
@@ -22,6 +23,21 @@ class AdminPageController extends AdminController
     {
         $this->requireAdmin($request);
         $list = PageRepository::listAll();
+        // 协议 seed 占位行 content 为空，但预设正文由 AgreementTexts 提供（App 端三级回退可见）。
+        // 后台编辑需展示同一份预设正文，否则点开编辑框是空的、站长误以为内容丢失。
+        // 仅在响应里回填展示，不写库：保存时才由 update() 真正落库覆盖，回退链语义不变。
+        foreach ($list as &$row) {
+            if ((string)($row['content'] ?? '') !== '') {
+                continue;
+            }
+            $slug = (string)($row['slug'] ?? '');
+            if (!in_array($slug, PageRepository::SYSTEM_SLUGS, true)) {
+                continue;
+            }
+            $type = substr($slug, strlen('agreement_'));
+            $row['content'] = AgreementTexts::get($type);
+        }
+        unset($row);
         return Response::success(['list' => $list, 'total' => count($list)]);
     }
 

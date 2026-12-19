@@ -154,13 +154,11 @@ async function loadInstalled() {
             tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted,#888);">暂无已安装扩展</td></tr>';
             return;
         }
-        const manageBtn = '<button class="btn" data-action="show-page" data-page="plugins">前往主题插件页管理 →</button>';
         tbody.innerHTML = apps.map(a => {
             const missing = a.missing ? ' <span style="color:#c62828;">(目录缺失)</span>' : '';
             const src = a.managed ? '<span style="color:var(--success,#2e7d32);">应用中心</span>' : '内置/其他';
             const safeType = escapeHtml(a.type), safeSlug = escapeHtml(a.slug);
-            const baseOp = '<button class="btn" data-action="ac-baseline" data-type="' + safeType + '" data-slug="' + safeSlug + '">建基线</button> '
-                + '<button class="btn" data-action="ac-verify" data-type="' + safeType + '" data-slug="' + safeSlug + '">校验</button>';
+            const baseOp = '<button class="btn" data-action="ac-verify" data-type="' + safeType + '" data-slug="' + safeSlug + '">校验</button>';
             const enabledText = (a.type === 'theme')
                 ? '<span style="color:var(--text-muted,#888);">在主题插件 → 主题切换</span>'
                 : (a.enabled ? '<span style="color:var(--success,#2e7d32);">已启用</span>' : '<span style="color:var(--text-muted,#888);">已停用</span>');
@@ -173,7 +171,7 @@ async function loadInstalled() {
                 + '<td>' + escapeHtml(a.installed_version || a.version || '-') + coreVer + '</td>'
                 + '<td>' + src + '</td>'
                 + '<td>' + enabledText + '</td>'
-                + '<td>' + manageBtn + ' ' + baseOp + '</td>'
+                + '<td>' + baseOp + '</td>'
                 + '</tr>';
         }).join('');
     } catch (e) {
@@ -266,7 +264,7 @@ async function loadBaselines() {
         const data = await request(API + '/baselines');
         const list = Array.isArray(data.baselines) ? data.baselines : [];
         if (!list.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted,#888);">暂无基线，请先对已安装扩展「建基线」</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted,#888);">暂无基线。通过安装动作装上的扩展会自动建立，内置扩展可重装后再安装以生成基线。</td></tr>';
             return;
         }
         tbody.innerHTML = list.map(b =>
@@ -285,21 +283,12 @@ async function loadBaselines() {
     }
 }
 
-async function buildBaseline(type, slug) {
-    if (!type || !slug) return;
-    try {
-        const res = await request(API + '/baseline', { method: 'POST', body: { type, slug } });
-        showToast('基线已建立：' + slug + '（' + res.files + ' 个文件）', 3000);
-        loadBaselines();
-    } catch (e) {
-        showToast('建立基线失败：' + e.message, 3500);
-    }
-}
-
 async function verifyBaseline(type, slug) {
     if (!type || !slug) return;
     try {
         const data = await request(API + '/verify?type=' + encodeURIComponent(type) + '&slug=' + encodeURIComponent(slug));
+        // 校验结果框在「设置与校验」标签页，从「已安装」页点校验时先切过去，否则结果不可见。
+        switchTab('ac-settings');
         showVerifyResult(slug, data);
     } catch (e) {
         showToast('校验失败：' + e.message, 3500);
@@ -348,7 +337,6 @@ registerActions({
     'ac-save-api': () => saveApi(),
     'ac-ping': () => ping(),
     'ac-register': () => registerSite(),
-    'ac-baseline': (d) => buildBaseline(d.type, d.slug),
     'ac-verify': (d) => verifyBaseline(d.type, d.slug),
     'ac-delete-baseline': (d) => deleteBaseline(d.type, d.slug),
 });

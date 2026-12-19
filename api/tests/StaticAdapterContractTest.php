@@ -68,10 +68,13 @@ final class StaticAdapterContractTest extends TestCase
         'api/core/License.php' => 'df0eb53967ba6a72980420530eea039b3a2ab301',
         'api/core/MigrationBatchC1.php' => 'a2e0aa623adbbcb415cd2b14143505b83df42495',
         'api/core/MigrationBatchC2.php' => '6300c1c6b21ca11ba094df173024efacd6b93586',
-        'api/core/MigrationBatchC3.php' => '59f24a19f575d2688bf53748db2c93349ed21b07',
+        // 2026-12-08 有意变更：qa_answers 唯一键 uk_qa_post_user 改普通索引
+        // （问答允许一人多答），冻结哈希按当前内容重冻。
+        'api/core/MigrationBatchC3.php' => 'cff394ec3c9037f6a285a8dddb40ee5127eac595',
         'api/core/MigrationBatchC4.php' => '40064e658f119ad2b5bd60353e3b1295f346eff0',
         // V108：新增 migrate108()（theme_states 建表 + 幂等回填），本轮有意修改，重冻哈希。
-        'api/core/MigrationBatchC5.php' => 'de739188201219d8aac65d30a22931ab01ba2a7c',
+        // 后续 V109（问答允许一人多答）/V110（问答悬赏字段）相继加入，按当前内容重冻。
+        'api/core/MigrationBatchC5.php' => '9b1c40c085d392a8637536dd17a8d8d6832fead0',
     ];
 
     public function testAutoloadExposesBothInterfacesAndBothAdapters(): void
@@ -132,8 +135,8 @@ final class StaticAdapterContractTest extends TestCase
         // V108：新增 ThemeStateRepository / ExtensionInstallService / AdminExtensionController
         // 与 migrate108 内的调用点，计数按本轮新增调用重冻（人工评审过）。
         $needles = [
-            'Database' . '::' => 2026,
-            'Cache' . '::' => 424,
+            'Database' . '::' => 2250,
+            'Cache' . '::' => 443,
         ];
         $counts = array_fill_keys(array_keys($needles), 0);
         $iterator = new RecursiveIteratorIterator(

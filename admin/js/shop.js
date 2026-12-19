@@ -15,6 +15,7 @@ import { closeModal, escapeHtml, openModal, registerActions, request, showToast,
 export let shopCurrentTab = 'products';
 export let shopCurrentProductId = null;
 export let shopProductCache = {};   // id -> 商品对象，编辑时直接用，避免再发一次请求
+let wheelPrizeCache = {};            // id -> 奖品对象
 
 export const SHOP_TYPE_LABEL = { vip: '折扣会员', coupon: '会员折扣卡', physical: '圈子周边', info: '圈友好物' };
 export const VIP_LEVEL_LABEL = { 1: '青铜', 2: '白银', 3: '黄金' };
@@ -25,7 +26,7 @@ export function loadShop() {
 
 export function shopTab(tab) {
     shopCurrentTab = tab;
-    ['products', 'orders', 'coupons'].forEach(t => {
+    ['products', 'orders', 'coupons', 'wheel'].forEach(t => {
         const pane = document.getElementById('shop-pane-' + t);
         const btn = document.getElementById('shop-tab-' + t);
         if (pane) pane.classList.toggle('hidden', t !== tab);
@@ -34,6 +35,7 @@ export function shopTab(tab) {
     if (tab === 'products') loadShopProducts();
     else if (tab === 'orders') loadShopOrders();
     else if (tab === 'coupons') loadShopCoupons();
+    else if (tab === 'wheel') loadWheelPrizes();
 }
 
 // B2 委托化：商城 Tab 切换（data-action="shop-tab" data-value="products|orders|coupons"）
@@ -240,6 +242,96 @@ export async function shopShip(id, status) {
     } catch (e) { showToast(e.message); }
 }
 
+// ==================== P1：大转盘奖品管理 ====================
+const WHEEL_TYPE_LABEL = { points: '积分', balance: '余额', vip: '会员天数', thanks: '谢谢参与' };
+
+function wheelValueText(p) {
+    const v = Number(p.value || 0);
+    if (p.prize_type === 'balance') return '¥' + (v / 100).toFixed(2);
+    if (p.prize_type === 'thanks') return '-';
+    if (p.prize_type === 'vip') return v + ' 天';
+    return v + ' 积分';
+}
+
+export async function loadWheelPrizes() {
+    const tbody = document.getElementById('wheel-prizes-table');
+    if (!tbody) return;
+    try {
+        const list = await request('/admin/wheel-prizes') || [];
+        wheelPrizeCache = {};
+        tbody.innerHTML = list.map(p => {
+            wheelPrizeCache[p.id] = p;
+            const total = Number(p.total || 0);
+            return `<tr>
+                <td data-label="ID">${p.id}</td>
+                <td data-label="奖品名">${escapeHtml(p.name || '')}</td>
+                <td data-label="类型">${WHEEL_TYPE_LABEL[p.prize_type] || escapeHtml(p.prize_type || '-')}</td>
+                <td data-label="价值">${wheelValueText(p)}</td>
+                <td data-label="概率">${Number(p.probability || 0).toFixed(3)}%</td>
+                <td data-label="限量/已抽">${total ? total + ' / ' + (p.used || 0) : '不限 / ' + (p.used || 0)}</td>
+                <td data-label="排序">${p.sort}</td>
+                <td data-label="状态"><span class="badge ${Number(p.status) === 1 ? 'badge-success' : 'badge-danger'}">${Number(p.status) === 1 ? '启用' : '停用'}</span></td>
+                <td data-label="操作" data-actions>
+                    <button class="btn btn-default" data-action="edit-wheel-prize" data-id="${p.id}">编辑</button>
+                    <button class="btn btn-danger" data-action="delete-wheel-prize" data-id="${p.id}">删除</button>
+                </td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="9" style="text-align:center;padding:40px;">还没有奖品，点「新增奖品」开始配置。</td></tr>';
+    } catch (e) { showToast(e.message); }
+}
+
+export function openWheelPrizeForm(p) {
+    const modal = document.getElementById('wheel-prize-modal');
+    if (!modal) return;
+    const editing = !!p;
+    document.getElementById('wheel-prize-title').textContent = editing ? '编辑奖品' : '新增奖品';
+    document.getElementById('wheel-p-id').value = p ? p.id : '';
+    document.getElementById('wheel-p-name').value = p ? p.name : '';
+    const type = p ? p.prize_type : 'points';
+    document.getElementById('wheel-p-type').value = type;
+    document.getElementById('wheel-p-value').value = p && p.prize_type === 'balance'
+        ? (Number(p.value || 0) / 100).toFixed(2)
+        : (p ? p.value : 0);
+    document.getElementById('wheel-p-probability').value = p ? p.probability : 0;
+    document.getElementById('wheel-p-total').value = p ? p.total : 0;
+    document.getElementById('wheel-p-sort').value = p ? p.sort : 0;
+    document.getElementById('wheel-p-status').checked = p ? Number(p.status) === 1 : true;
+    openModal(modal);
+}
+
+export async function saveWheelPrize() {
+    const name = (document.getElementById('wheel-p-name')?.value || '').trim();
+    if (!name) { showToast('请填写奖品名称'); return; }
+    const prizeType = document.getElementById('wheel-p-type').value;
+    const rawValue = parseFloat(document.getElementById('wheel-p-value').value) || 0;
+    const value = prizeType === 'balance' ? Math.round(rawValue * 100) : Math.round(rawValue);
+    const body = {
+        id: parseInt(document.getElementById('wheel-p-id').value, 10) || 0,
+        name,
+        prize_type: prizeType,
+        value,
+        probability: parseFloat(document.getElementById('wheel-p-probability').value) || 0,
+        total: parseInt(document.getElementById('wheel-p-total').value, 10) || 0,
+        status: document.getElementById('wheel-p-status').checked ? 1 : 0,
+        sort: parseInt(document.getElementById('wheel-p-sort').value, 10) || 0,
+    };
+    try {
+        await request('/admin/wheel-prize-save', { method: 'POST', body });
+        closeModal(document.getElementById('wheel-prize-modal'));
+        showToast('奖品已保存');
+        await loadWheelPrizes();
+    } catch (e) { showToast(e.message || '保存失败'); }
+}
+
+export async function deleteWheelPrize(id) {
+    if (!await confirmModal('确定删除这个奖品吗？已抽出记录会保留，但奖品配置不可恢复。')) return;
+    try {
+        await request('/admin/wheel-prize-delete', { method: 'POST', body: { id } });
+        showToast('奖品已删除');
+        await loadWheelPrizes();
+    } catch (e) { showToast(e.message || '删除失败'); }
+}
+
 // B4a 委托化：商城商品编辑/下架 / 订单发货状态
 registerActions({
     'edit-shop-product': (d) => editShopProduct(+d.id),
@@ -253,6 +345,11 @@ registerActions({
     'load-shop-products': () => loadShopProducts(),
     'sync-shop-product-type': () => syncShopProductType(),
     'load-shop-coupons': () => loadShopCoupons(),
+    // P1：大转盘奖品
+    'open-wheel-prize-form': () => openWheelPrizeForm(null),
+    'edit-wheel-prize': (d) => { const p = wheelPrizeCache[+d.id]; if (p) openWheelPrizeForm(p); },
+    'save-wheel-prize': () => saveWheelPrize(),
+    'delete-wheel-prize': (d) => deleteWheelPrize(+d.id),
 });
 
 export async function loadShopCoupons() {

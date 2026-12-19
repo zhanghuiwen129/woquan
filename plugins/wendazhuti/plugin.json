@@ -1,0 +1,11 @@
+{
+  "name": "wendazhuti",
+  "title": "问答主题双语",
+  "description": "为 wendazhuti 主题提供 /en/ 英文路径、hreflang 与中英切换",
+  "version": "1.0.0",
+  "author": "woquan",
+  "link": "https://woquan.com.cn",
+  "core_version": ">=2.16.0",
+  "permissions": [],
+  "hooks": ["front_path_alias", "front_html", "sitemap_urls", "routes_register"]
+}

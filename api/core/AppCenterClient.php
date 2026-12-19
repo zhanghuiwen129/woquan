@@ -67,6 +67,27 @@ class AppCenterClient
         return json_encode($norm, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
     }
 
+    /**
+     * 解析 cURL CA 证书包路径（本类与下载器共用）。
+     *
+     * 优先用 php.ini 的 curl.cainfo；未配置时回退到 APP_CENTER_CAINFO，
+     * 解决本地 PHP 未配置 CA 包导致 "unable to get local issuer certificate" 的问题。
+     */
+    public static function caInfo(): string
+    {
+        $ini = (string)ini_get('curl.cainfo');
+        if ($ini !== '' && is_file($ini)) {
+            return $ini;
+        }
+        if (defined('APP_CENTER_CAINFO')) {
+            $ca = (string)APP_CENTER_CAINFO;
+            if ($ca !== '' && is_file($ca)) {
+                return $ca;
+            }
+        }
+        return '';
+    }
+
     // ==================== 业务封装 ====================
 
     /** 注册新站点（公开接口，无需签名）。返回 key/secret，仅此一次。 */
@@ -212,6 +233,11 @@ class AppCenterClient
         } else {
             $body = json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
             $headers[] = 'Content-Type: application/json';
+            // 兼容生产 FastCGI 未透传 POST body 的环境：参数同时放 query。
+            // 服务端 signParams() 会合并 query 与 body，签名仍按 $params 计算，行为一致。
+            if ($params !== []) {
+                $url .= '&' . http_build_query($params);
+            }
         }
 
         if ($signed) {
@@ -247,6 +273,10 @@ class AppCenterClient
                 return $len;
             },
         ]);
+        $caInfo = self::caInfo();
+        if ($caInfo !== '') {
+            curl_setopt($ch, CURLOPT_CAINFO, $caInfo);
+        }
         if ($method !== 'GET' && $method !== 'HEAD') {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
         }

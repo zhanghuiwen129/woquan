@@ -25,9 +25,10 @@ const pageLoaders = {
     stats: () => import('./stats.js?v=' + PAGE_VER).then(m => m.loadStats()),
     topics: () => import('./topics.js?v=' + PAGE_VER).then(m => m.loadTopics()),
     featured: () => import('./topics.js?v=' + PAGE_VER).then(m => m.loadFeatured()),
-    finance: () => import('./finance.js?v=' + PAGE_VER).then(m => { m.financeTab(m.financeCurrentTab); m.loadFinance(true); m.loadPayConfig(); }),
+    finance: () => import('./finance.js?v=' + PAGE_VER).then(m => { m.financeTab(m.financeCurrentTab); m.loadFinance(true); }),
+    'finance-config': () => import('./finance.js?v=' + PAGE_VER).then(m => m.loadFinanceConfig()),
     circles: () => import('./circles.js?v=' + PAGE_VER).then(m => m.loadCircles()),
-    plugins: () => import('./plugins.js?v=20261206.6').then(m => { m.loadThemes(); m.loadInstalledPlugins(true); }),
+    plugins: () => import('./plugins.js?v=20261213.1').then(m => { m.loadThemes(); m.loadInstalledPlugins(true); }),
     export: () => import('./export.js?v=' + PAGE_VER).then(m => m.initExport()),
     // B2 通用单页管理：免费基础能力，无 data-module，不进授权门禁
     pages: () => import('./pages.js?v=' + PAGE_VER).then(m => m.loadPages()),
@@ -39,6 +40,7 @@ const pageLoaders = {
     chat: () => import('./chat.js?v=' + PAGE_VER).then(m => m.chatInit()),
     realname: () => import('./realname.js?v=' + PAGE_VER).then(m => m.loadRealname()),
     badges: () => import('./badges.js?v=' + PAGE_VER).then(m => { m.initBadgeIconNames(); m.loadBadges(); }),
+    levels: () => import('./levels.js?v=' + PAGE_VER).then(m => m.loadLevelsPage()),
     'sensitive-words': () => import('./moderation.js?v=' + PAGE_VER).then(m => m.loadSensitiveWords()),
     'filter-logs': () => import('./moderation.js?v=' + PAGE_VER).then(m => m.loadFilterLogs()),
     'app-versions': () => import('./app-versions.js?v=' + PAGE_VER).then(m => m.loadAppVersions()),
@@ -56,14 +58,14 @@ let navToken = 0;
 // no-cache 头的 nginx/Apache vhost）下的启发式缓存拿到旧片段。
 // 同时也用于动态 import 的页面模块版本号——否则浏览器会复用无 query 的旧模块缓存，
 // 改了 badges.js / settings.js 等也不生效（之前点菜单空白的同类隐患）。
-const PAGE_VER = '20261208.1';
+const PAGE_VER = '20261219';
 
 // 页面容器清单（29 页）：标题文案 + 容器 id 一一对应。
 // 隐藏页面必须用这份显式清单，不能用 id 前缀匹配——'page-title'（标题 h1）
 // 和 'page-host'（片段挂载宿主）同样以 'page-' 开头，前缀匹配会把它们一起
 // 隐藏：host 一旦隐形，所有按需 fetch 的页面片段都装进看不见的容器里，
 // 表现为「点左侧菜单 → 整页空白」（P2-1 拆分时引入的回归）。
-const PAGE_TITLES = {dashboard:'数据概览',users:'用户管理',posts:'内容管理',comments:'评论管理',reports:'举报管理',appeals:'申诉管理',attachments:'附件管理','friend-links':'友情链接',categories:'分类管理',settings:'系统设置',stats:'数据统计',topics:'话题管理',circles:'圈子管理',plugins:'主题插件',export:'数据导出',pages:'单页管理','plugin-settings':'插件设置',upgrade:'系统升级',license:'授权管理',chat:'私信管理',realname:'实名认证',featured:'精华管理',finance:'财务与会员','sensitive-words':'敏感词库','filter-logs':'命中记录','app-versions':'版本管理',activities:'活动管理',badges:'徽章管理','crash-logs':'客户端异常',shop:'商城管理','content-pay':'内容付费','app-center':'应用中心'};
+const PAGE_TITLES = {dashboard:'数据概览',users:'用户管理',posts:'内容管理',comments:'评论管理',reports:'举报管理',appeals:'申诉管理',attachments:'附件管理','friend-links':'友情链接',categories:'分类管理',settings:'系统设置',stats:'数据统计',topics:'话题管理',circles:'圈子管理',plugins:'主题插件',export:'数据导出',pages:'单页管理','plugin-settings':'插件设置',upgrade:'系统升级',license:'授权管理',chat:'私信管理',realname:'实名认证',featured:'精华管理',finance:'财务与会员','finance-config':'支付与配置','sensitive-words':'敏感词库','filter-logs':'命中记录','app-versions':'版本管理',activities:'活动管理',badges:'徽章管理',levels:'等级与经验','crash-logs':'客户端异常',shop:'商城管理','content-pay':'内容付费','app-center':'应用中心'};
 
 // ============================================================
 // 站点模式 · 菜单可见性（单一入口）
@@ -72,13 +74,9 @@ const PAGE_TITLES = {dashboard:'数据概览',users:'用户管理',posts:'内容
 // ============================================================
 let modulePages = null;       // null = 配置未加载 / 读取失败 → fail-open 全显示
 let roleAllowedPages = null;  // 非 null = 角色白名单生效（圈主）
-let appCenterUrl = '';        // 应用中心后台地址（来自 /site/config，可由 config.php 的 APP_CENTER_URL 配置）
-
-/** 应用中心入口是否可见：配置了地址才显示。 */
-function applyAppCenterVisibility() {
-    const btn = document.querySelector('.nav-item[data-action="open-app-center"]');
-    if (btn) btn.style.display = appCenterUrl ? '' : 'none';
-}
+// 应用中心菜单走本地页（data-page="app-center"），中心 API 地址由本地页自行配置；
+// 旧版的外链动作 + 入口可见性函数因导航项从未声明对应动作而成为死代码，
+// 且导致 app_center_url 配置了也不生效，已移除。
 
 /** 页面是否被模块开关允许；配置未知时一律放行 */
 export function modulePageVisible(page) {
@@ -112,15 +110,11 @@ export async function initModuleVisibility() {
         if (cfg && cfg.module_pages && typeof cfg.module_pages === 'object') {
             modulePages = cfg.module_pages;
         }
-        if (cfg && typeof cfg.app_center_url === 'string') {
-            appCenterUrl = cfg.app_center_url;
-        }
     } catch (e) {
         console.warn('[nav] 模块配置读取失败，按全显示处理', e);
         modulePages = null;
     }
     applyNavVisibility();
-    applyAppCenterVisibility();
 }
 
 // E2-3 / Q8：管理员鉴权通过后才拉取插件后台声明并合并菜单。
@@ -243,6 +237,7 @@ export function showPage(page) {
         document.getElementById('page-' + page)?.classList.remove('hidden');
         if (status === 'fresh') {
             enhanceNumberInputs();           // 幂等（dataset.numStep 防重入）
+            wrapPageTables(page);            // P2-4：宽表统一横向滚动容器（幂等）
             pageInitHooks[page]?.();         // 页面一次性初始化
         }
         // 数据加载：每次进页都刷新（与原行为一致）
@@ -273,6 +268,26 @@ export function closeMobileMenu() {
  * 原生 number 的上下键又窄又淡，很多人压根没发现，只能手动敲数字。
  * 这里在输入框右侧加两个按钮，并严格沿用原本的 min / max / step 约束。
  */
+/**
+ * P2-4：给页面片段里的裸 <table> 统一包一层 .table-scroll，避免 769–1100px
+ * 宽度下宽表被压缩换行。只处理目标页面容器直属/卡片内的表，已包过的跳过；
+ * 弹窗（.admin-modal / .license-modal）里的表格不动，避免影响弹窗布局。
+ */
+export function wrapPageTables(page) {
+    const root = document.getElementById('page-' + page);
+    if (!root) return;
+    root.querySelectorAll('table').forEach(tbl => {
+        if (tbl.parentElement?.classList.contains('table-scroll')) return;
+        if (tbl.closest('.admin-modal, .license-modal')) return;
+        // 嵌套表（如配置面板内的价目表）保持原样，只包顶层数据表
+        if (tbl.closest('table')) return;
+        const box = document.createElement('div');
+        box.className = 'table-scroll';
+        tbl.parentNode.insertBefore(box, tbl);
+        box.appendChild(tbl);
+    });
+}
+
 export function enhanceNumberInputs() {
     document.querySelectorAll('input[type="number"].form-input').forEach(function (inp) {
         if (inp.dataset.numStep === '1') return;
@@ -321,11 +336,6 @@ registerActions({
     'close-mobile-menu': () => closeMobileMenu(),
     // B5 委托化：返回前台（原 location.href 直调，含 BASE_URL 拼接）
     'goto-home': () => { location.href = BASE_URL + '/'; },
-    // 应用中心：新标签打开独立部署的应用中心后台（Dz 式在线安装入口）
-    'open-app-center': () => {
-        if (!appCenterUrl) { showToast('应用中心地址未配置', 'error'); return; }
-        window.open(appCenterUrl, '_blank', 'noopener');
-    },
 });
 
 // 圈主：仅保留「活动管理」入口，其余后台功能不可见。

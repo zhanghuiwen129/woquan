@@ -35,8 +35,12 @@ trait PostFeedTrait
         ['page' => $page, 'limit' => $limit, 'offset' => $offset] = $request->pagination(10, 20);
         $username = $request->getString('username');
 
-        // V66：推荐流（sort=recommend）——登录用户专属，游客自动退回最新
-        $recommend = ($request->getString('sort') === 'recommend') && ($currentUser['id'] ?? 0) > 0;
+        // V66：推荐流（sort=recommend）——登录用户专属，游客自动退回最新。
+        // 合规：站点总开关或用户本人关闭个性化后，一律退回时间序，且下方不会调用
+        // recommendPostIds()（不计算兴趣标签/相似用户），满足"关闭即停止"的要求。
+        $recommend = ($request->getString('sort') === 'recommend')
+            && ($currentUser['id'] ?? 0) > 0
+            && \Hublog\Core\PersonalizationService::enabledFor($currentUser);
 
         $userId = $currentUser['id'] ?? 0;
         $categoryId = $request->getInt('category_id');

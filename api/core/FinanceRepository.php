@@ -122,6 +122,14 @@ class FinanceRepository
                 'balance_after' => $after,
                 'remark' => $remark,
             ]);
+            // V111：余额变动写时刷新等级（读时现算为准）
+            try {
+                if (class_exists(\Hublog\Core\ExpHooks::class)) {
+                    \Hublog\Core\ExpHooks::onBalanceChanged($userId);
+                }
+            } catch (\Throwable $e) {
+                // 忽略
+            }
             // V103：变更审计（容错写入，失败不影响主流程）。before 由 after-amount 推出。
             MemberChangeAudit::record(
                 $userId, MemberChangeAudit::TYPE_BALANCE_ADJUST,

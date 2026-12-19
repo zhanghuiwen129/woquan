@@ -5,8 +5,15 @@
                     <input type="text" id="user-search" placeholder="搜索用户名/昵称/邮箱..." data-keydown="enter-users">
                     <button class="btn btn-primary" data-action="load-users">搜索</button>
                 </div>
+                <div class="batch-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;">
+                    <span style="font-size:13px;color:var(--text-secondary);">批量操作（勾选下方用户）：</span>
+                    <button class="btn btn-default btn-sm" data-action="users-batch" data-batch-action="ban">批量禁用</button>
+                    <button class="btn btn-default btn-sm" data-action="users-batch" data-batch-action="unban">批量启用</button>
+                    <button class="btn btn-danger btn-sm" data-action="users-batch" data-batch-action="delete">批量删除</button>
+                    <span id="users-selected-count" style="font-size:12px;color:var(--text-muted);">已选 0 项</span>
+                </div>
                 <table>
-                    <thead><tr><th>ID</th><th>用户名</th><th>昵称</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+                    <thead><tr><th style="width:36px;"><input type="checkbox" id="users-check-all" data-change="users-toggle-all" title="全选/取消"></th><th>ID</th><th>用户名</th><th>昵称</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
                     <tbody id="users-table"></tbody>
                 </table>
                 <div class="pagination" id="users-pagination"></div>

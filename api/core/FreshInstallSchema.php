@@ -2,7 +2,7 @@
 /**
  * 全新安装终态 DDL 基线 —— 由 scripts/build_fresh_schema.php 从终态库生成，勿手工编辑。
  *
- * 用途：install.php 的全新安装路径一次性建出全部 90 张表，
+ * 用途：install.php 的全新安装路径一次性建出全部 100 张表，
  *      不再循环执行 66 个 migrateNN（它们在大数据字典服务器上会发出上百次
  *      information_schema 探测，实测占安装耗时 90%）。
  *
@@ -18,7 +18,7 @@ namespace Hublog\Core;
 final class FreshInstallSchema
 {
     /** 基线对应的 schema 版本，必须与 Migration::$currentVersion 一致 */
-    public const SCHEMA_VERSION = 110;
+    public const SCHEMA_VERSION = 118;
 
     /** @var array<string,string> 表名 => CREATE TABLE IF NOT EXISTS 语句 */
     public const STATEMENTS = array (
@@ -134,6 +134,29 @@ final class FreshInstallSchema
       KEY `idx_appeals_user` (`user_id`,`created_at`),
       KEY `idx_appeals_status` (`status`,`created_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'用户申诉表\'',
+      'author_settlements' => 'CREATE TABLE IF NOT EXISTS `author_settlements` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `user_id` int(10) unsigned NOT NULL COMMENT \'作者用户ID\',
+      `order_no` varchar(40) NOT NULL COMMENT \'来源内容付费订单号\',
+      `product_type` varchar(16) NOT NULL DEFAULT \'post\' COMMENT \'post/column\',
+      `target_id` int(10) unsigned NOT NULL DEFAULT \'0\',
+      `gross_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'订单现金实付（分）\',
+      `commission_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'平台抽成（分）\',
+      `net_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'作者应得（分）\',
+      `reserve_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'结算留存（分，延长一个可退期后放款）\',
+      `status` enum(\'pending\',\'partial\',\'settled\',\'reversed\') NOT NULL DEFAULT \'pending\' COMMENT \'待结算/部分放款/已结算/已冲回\',
+      `available_at` datetime NOT NULL COMMENT \'可结算时间（下单时间+可退期）\',
+      `reserve_available_at` datetime DEFAULT NULL COMMENT \'留存部分放款时间（可退期×2）\',
+      `owed_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'负向追回挂账（分，从后续收入抵扣）\',
+      `settled_at` datetime DEFAULT NULL,
+      `biz_key` varchar(64) NOT NULL COMMENT \'入账幂等键 settle:<orderNo>\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_settle_order` (`order_no`),
+      UNIQUE KEY `uk_settle_biz` (`biz_key`),
+      KEY `idx_as_author` (`user_id`,`status`,`available_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'作者内容收益结算表\'',
       'badge_logs' => 'CREATE TABLE IF NOT EXISTS `badge_logs` (
       `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
       `operator_id` int(10) unsigned DEFAULT NULL COMMENT \'操作人ID（系统自动为NULL）\',
@@ -433,11 +456,26 @@ final class FreshInstallSchema
       `trade_no` varchar(64) DEFAULT NULL,
       `paid_at` datetime DEFAULT NULL,
       `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `channel` varchar(16) NOT NULL DEFAULT \'balance\' COMMENT \'支付渠道 balance/wxpay/alipay/iap\',
+      `expire_at` datetime DEFAULT NULL COMMENT \'未支付订单关单时间\',
       PRIMARY KEY (`id`),
       UNIQUE KEY `uk_order_no` (`order_no`),
       UNIQUE KEY `uk_trade_no` (`trade_no`),
       KEY `idx_co_user` (`user_id`,`id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'内容付费订单表\'',
+      'content_pay_notices' => 'CREATE TABLE IF NOT EXISTS `content_pay_notices` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `channel` varchar(16) NOT NULL COMMENT \'wxpay/alipay/iap\',
+      `trade_no` varchar(64) NOT NULL COMMENT \'渠道交易号（幂等键的一部分）\',
+      `order_no` varchar(40) NOT NULL COMMENT \'内容付费订单号\',
+      `amount_fen` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'渠道回传金额（分）\',
+      `result` varchar(16) NOT NULL DEFAULT \'ignored\' COMMENT \'paid/duplicated/rejected/ignored\',
+      `payload_hash` varchar(64) NOT NULL DEFAULT \'\' COMMENT \'回调原文摘要，便于对账追溯\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_cp_notice` (`channel`,`trade_no`),
+      KEY `idx_cpn_order` (`order_no`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'内容付费渠道回调流水表\'',
       'content_products' => 'CREATE TABLE IF NOT EXISTS `content_products` (
       `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
       `product_type` enum(\'post\',\'column\') NOT NULL,
@@ -534,6 +572,46 @@ final class FreshInstallSchema
       KEY `idx_code` (`code`),
       KEY `idx_type_used` (`type`,`used`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'邮箱验证记录表\'',
+      'exp_logs' => 'CREATE TABLE IF NOT EXISTS `exp_logs` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `user_id` int(10) unsigned NOT NULL,
+      `delta` int(11) NOT NULL DEFAULT \'0\' COMMENT \'经验变动（正=获得 负=回滚）\',
+      `event` varchar(50) NOT NULL DEFAULT \'\' COMMENT \'行为标识\',
+      `biz_id` bigint(20) unsigned NOT NULL DEFAULT \'0\' COMMENT \'关联业务ID（帖子/订单/设备等，0=无）\',
+      `balance_after` int(10) NOT NULL DEFAULT \'0\' COMMENT \'变动后经验累计\',
+      `remark` varchar(255) DEFAULT NULL,
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_exp_once` (`user_id`,`event`,`biz_id`),
+      KEY `idx_user_created` (`user_id`,`created_at`),
+      KEY `idx_event` (`event`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'经验流水表（幂等唯一键防重复发放）\'',
+      'exp_quotas' => 'CREATE TABLE IF NOT EXISTS `exp_quotas` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `user_id` int(10) unsigned NOT NULL,
+      `event` varchar(50) NOT NULL,
+      `stat_date` date NOT NULL COMMENT \'统计日期（站点时区）\',
+      `used` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'当日已用次数\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_exp_quota` (`user_id`,`event`,`stat_date`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'经验日限原子计数表\'',
+      'exp_rules' => 'CREATE TABLE IF NOT EXISTS `exp_rules` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `event` varchar(50) NOT NULL COMMENT \'行为标识（独立字典，如 signin/post/comment/like_received）\',
+      `name` varchar(50) NOT NULL DEFAULT \'\' COMMENT \'规则展示名\',
+      `exp` int(10) NOT NULL DEFAULT \'0\' COMMENT \'单次经验值（可为负，用于惩罚）\',
+      `daily_limit` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'每日次数上限（0=不限）\',
+      `total_limit` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'总量次数上限（0=不限）\',
+      `status` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'1启用 0停用\',
+      `sort` int(10) NOT NULL DEFAULT \'0\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_exp_event` (`event`),
+      KEY `idx_status_sort` (`status`,`sort`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'经验来源规则表\'',
       'favorites' => 'CREATE TABLE IF NOT EXISTS `favorites` (
       `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
       `user_id` int(11) unsigned NOT NULL COMMENT \'用户ID\',
@@ -651,6 +729,48 @@ final class FreshInstallSchema
       KEY `idx_jobs_type` (`type`),
       KEY `idx_jobs_priority` (`status`,`priority`,`run_after`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'异步任务队列\'',
+      'level_logs' => 'CREATE TABLE IF NOT EXISTS `level_logs` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `user_id` int(10) unsigned NOT NULL,
+      `from_level` tinyint(3) unsigned NOT NULL DEFAULT \'0\',
+      `to_level` tinyint(3) unsigned NOT NULL DEFAULT \'0\',
+      `reason` varchar(50) NOT NULL DEFAULT \'\' COMMENT \'upgrade/degrade/manual/rebuild\',
+      `snapshot_json` text COMMENT \'触发时快照（exp/points/balance/各门槛），可追溯\',
+      `operator_id` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'后台人工操作人（0=系统）\',
+      `remark` varchar(255) DEFAULT NULL,
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      KEY `idx_user_created` (`user_id`,`created_at`),
+      KEY `idx_reason` (`reason`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'等级升降级历史表\'',
+      'license_contracts' => 'CREATE TABLE IF NOT EXISTS `license_contracts` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `license_id` int(10) unsigned NOT NULL COMMENT \'关联 licenses.id\',
+      `jti` varchar(64) NOT NULL COMMENT \'授权码 payload.jti，合同身份键\',
+      `contract_no` varchar(96) NOT NULL COMMENT \'合同编号：CTR-<jti>\',
+      `template_version` varchar(16) NOT NULL DEFAULT \'v1.0\' COMMENT \'合同模板版本，条款与档位价表随之固化\',
+      `status` enum(\'draft\',\'effective\',\'void\') NOT NULL DEFAULT \'draft\' COMMENT \'合同生命周期\',
+      `sync_status` enum(\'pending\',\'archived\') NOT NULL DEFAULT \'pending\' COMMENT \'同步状态，与 status 正交\',
+      `body_json` json NOT NULL COMMENT \'签署时固化的不可变合同快照（含条款/费用/证据）\',
+      `body_hash` char(64) NOT NULL COMMENT \'SHA-256(canonical_json(body_json))，验真码\',
+      `signer_name` varchar(128) NOT NULL COMMENT \'签署人姓名\',
+      `signer_email` varchar(255) DEFAULT NULL COMMENT \'签署人邮箱（payload 为空时用户补填）\',
+      `signer_ip` varchar(64) DEFAULT NULL COMMENT \'签署 IP（服务端采集，合同中明示）\',
+      `signer_ua` varchar(512) DEFAULT NULL COMMENT \'签署 User-Agent（服务端采集，合同中明示）\',
+      `signed_at` datetime NOT NULL COMMENT \'服务端签署时间（秒）\',
+      `receipt` text COMMENT \'授权中心 RSA 回执 JSON\',
+      `last_sync_at` datetime DEFAULT NULL COMMENT \'最近一次同步尝试时间\',
+      `sync_retry_count` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'补偿重试次数\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      `deleted_at` datetime DEFAULT NULL COMMENT \'软删除时间（作废不物理删）\',
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_contract_no` (`contract_no`),
+      UNIQUE KEY `uk_license_jti` (`license_id`,`jti`),
+      KEY `idx_status_sync` (`status`,`sync_status`),
+      KEY `idx_signed_at` (`signed_at`),
+      KEY `idx_signer_email` (`signer_email`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'源码授权电子合同表\'',
       'licenses' => 'CREATE TABLE IF NOT EXISTS `licenses` (
       `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
       `license_key` varchar(255) NOT NULL COMMENT \'授权码\',
@@ -671,34 +791,6 @@ final class FreshInstallSchema
       KEY `idx_domain` (`domain`),
       KEY `idx_status_expire` (`status`,`expires_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'授权码记录表\'',
-      'license_contracts' => 'CREATE TABLE IF NOT EXISTS `license_contracts` (
-      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-      `license_id` int(10) unsigned NOT NULL COMMENT \'关联 licenses.id\',
-      `jti` varchar(64) NOT NULL COMMENT \'授权码 payload.jti，合同身份键\',
-      `contract_no` varchar(96) NOT NULL COMMENT \'合同编号：CTR-<jti>\',
-      `template_version` varchar(16) NOT NULL DEFAULT \'v1.0\' COMMENT \'合同模板版本，条款与档位价表随之固化\',
-      `status` enum(\'draft\',\'effective\',\'void\') NOT NULL DEFAULT \'draft\' COMMENT \'合同生命周期\',
-      `sync_status` enum(\'pending\',\'archived\') NOT NULL DEFAULT \'pending\' COMMENT \'同步状态，与 status 正交\',
-      `body_json` json NOT NULL COMMENT \'签署时固化的不可变合同快照（含条款/费用/证据）\',
-      `body_hash` char(64) NOT NULL COMMENT \'SHA-256(canonical_json(body_json))，验真码\',
-      `signer_name` varchar(128) NOT NULL COMMENT \'签署人姓名\',
-      `signer_email` varchar(255) DEFAULT NULL COMMENT \'签署人邮箱（payload 为空时用户补填）\',
-      `signer_ip` varchar(64) DEFAULT NULL COMMENT \'签署 IP（服务端采集，合同中明示）\',
-      `signer_ua` varchar(512) DEFAULT NULL COMMENT \'签署 User-Agent（服务端采集，合同中明示）\',
-      `signed_at` datetime NOT NULL COMMENT \'服务端签署时间（秒）\',
-      `receipt` text COMMENT \'授权中心 RSA 回执 JSON\',
-      `last_sync_at` datetime DEFAULT NULL COMMENT \'最近一次同步尝试时间\',
-      `sync_retry_count` int(10) unsigned NOT NULL DEFAULT 0 COMMENT \'补偿重试次数\',
-      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      `deleted_at` datetime DEFAULT NULL COMMENT \'软删除时间（作废不物理删）\',
-      PRIMARY KEY (`id`),
-      UNIQUE KEY `uk_contract_no` (`contract_no`),
-      UNIQUE KEY `uk_license_jti` (`license_id`, `jti`),
-      KEY `idx_status_sync` (`status`, `sync_status`),
-      KEY `idx_signed_at` (`signed_at`),
-      KEY `idx_signer_email` (`signer_email`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'源码授权电子合同表\'',
       'likes' => 'CREATE TABLE IF NOT EXISTS `likes` (
       `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
       `post_id` int(11) unsigned NOT NULL,
@@ -868,7 +960,7 @@ final class FreshInstallSchema
       'phone_codes' => 'CREATE TABLE IF NOT EXISTS `phone_codes` (
       `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
       `phone` varchar(20) NOT NULL COMMENT \'手机号\',
-      `code` varchar(10) NOT NULL COMMENT \'验证码\',
+      `code` varchar(255) NOT NULL COMMENT \'验证码（bcrypt 哈希；存量明文兼容至 TTL 到期）\',
       `scene` varchar(16) NOT NULL DEFAULT \'login\' COMMENT \'场景 login=登录 bind=绑定 reset=重置\',
       `expires_at` datetime NOT NULL COMMENT \'过期时间\',
       `used_at` datetime DEFAULT NULL,
@@ -924,7 +1016,9 @@ final class FreshInstallSchema
       `balance_after` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'变动后的积分余额\',
       `remark` varchar(255) DEFAULT NULL,
       `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `biz_key` varchar(64) DEFAULT NULL COMMENT \'业务幂等键：同一业务动作重复写入挡重；NULL=不参与去重\',
       PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_points_biz_key` (`biz_key`),
       KEY `idx_user_created` (`user_id`,`created_at`),
       KEY `idx_user_type` (`user_id`,`type`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'积分流水表\'',
@@ -1064,9 +1158,8 @@ final class FreshInstallSchema
       `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (`id`),
       KEY `idx_qa_post` (`post_id`),
-      KEY `idx_qa_user` (`user_id`),
-      KEY `idx_qa_post_user` (`post_id`,`user_id`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'问答帖回答（一人可多答，作者采纳其一）\'',
+      KEY `idx_qa_user` (`user_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'问答帖回答（多回答，作者采纳其一）\'',
       'questions' => 'CREATE TABLE IF NOT EXISTS `questions` (
       `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
       `post_id` int(11) unsigned NOT NULL,
@@ -1137,6 +1230,34 @@ final class FreshInstallSchema
       KEY `idx_user` (`user_id`),
       KEY `idx_expires` (`expires_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT=\'长效刷新令牌表\'',
+      'refunds' => 'CREATE TABLE IF NOT EXISTS `refunds` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `refund_no` varchar(40) NOT NULL COMMENT \'退款单号\',
+      `order_no` varchar(40) NOT NULL COMMENT \'来源内容付费订单号（一单一退款）\',
+      `user_id` int(10) unsigned NOT NULL COMMENT \'申请退款的读者\',
+      `author_id` int(10) unsigned NOT NULL DEFAULT \'0\',
+      `product_type` varchar(16) NOT NULL DEFAULT \'post\' COMMENT \'post/column\',
+      `target_id` int(10) unsigned NOT NULL DEFAULT \'0\',
+      `amount_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'订单实付（分）\',
+      `fee_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'退款手续费（分）\',
+      `fee_bearer` varchar(16) NOT NULL DEFAULT \'reader\' COMMENT \'reader/author/platform\',
+      `type` enum(\'no_reason\',\'manual\') NOT NULL DEFAULT \'no_reason\' COMMENT \'无理由/有理由人工\',
+      `reason` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'申请原因（留痕）\',
+      `status` enum(\'apply\',\'approved\',\'rejected\',\'refunded\',\'failed\') NOT NULL DEFAULT \'apply\' COMMENT \'待审核/已同意/已驳回/已退款/失败\',
+      `audit_reason` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'审核意见/驳回理由\',
+      `audited_by` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'审核管理员ID，0=读者自助/系统自动\',
+      `audited_at` datetime DEFAULT NULL,
+      `refunded_at` datetime DEFAULT NULL,
+      `biz_key` varchar(64) NOT NULL COMMENT \'资金幂等键 refund:<refundNo>\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_refund_no` (`refund_no`),
+      UNIQUE KEY `uk_refund_order` (`order_no`),
+      UNIQUE KEY `uk_refund_biz` (`biz_key`),
+      KEY `idx_refund_status` (`status`,`id`),
+      KEY `idx_refund_user` (`user_id`,`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'内容付费退款单表\'',
       'reports' => 'CREATE TABLE IF NOT EXISTS `reports` (
       `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
       `reporter_id` int(11) unsigned NOT NULL COMMENT \'举报人ID\',
@@ -1259,7 +1380,7 @@ final class FreshInstallSchema
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'组队帖\'',
       'theme_states' => 'CREATE TABLE IF NOT EXISTS `theme_states` (
       `theme_id` varchar(64) NOT NULL COMMENT \'主题目录名/theme.json 的 id\',
-      `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT \'预留对称字段：主题恒为1；激活以 settings.active_theme 为准\',
+      `enabled` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'预留对称字段：主题恒为1；激活以 settings.active_theme 为准\',
       `install_status` varchar(16) NOT NULL DEFAULT \'not_installed\' COMMENT \'installed / not_installed / failed\',
       `installed_version` varchar(64) NOT NULL DEFAULT \'\' COMMENT \'安装时 theme.json 的 version\',
       `last_error` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'最近一次失败原因\',
@@ -1322,6 +1443,19 @@ final class FreshInstallSchema
       CONSTRAINT `fk_user_actions_post` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE CASCADE,
       CONSTRAINT `fk_user_actions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'用户行为日志表\'',
+      'user_agreement_consents' => 'CREATE TABLE IF NOT EXISTS `user_agreement_consents` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `user_id` int(10) unsigned NOT NULL COMMENT \'用户ID\',
+      `scene` varchar(32) NOT NULL DEFAULT \'register\' COMMENT \'同意场景 register/login/phone\',
+      `agreement_type` varchar(32) NOT NULL COMMENT \'协议类型 user/privacy/realname\',
+      `version` varchar(64) NOT NULL DEFAULT \'\' COMMENT \'协议版本标识（发布单页 id 或文本哈希）\',
+      `ip` varchar(45) NOT NULL DEFAULT \'\' COMMENT \'同意时客户端IP\',
+      `ua` varchar(255) NOT NULL DEFAULT \'\' COMMENT \'同意时UA（截断存储）\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      KEY `idx_uac_user` (`user_id`,`created_at`),
+      KEY `idx_uac_type` (`agreement_type`,`created_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'用户协议同意留痕表\'',
       'user_badges' => 'CREATE TABLE IF NOT EXISTS `user_badges` (
       `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
       `user_id` int(10) unsigned NOT NULL,
@@ -1362,6 +1496,28 @@ final class FreshInstallSchema
       KEY `idx_uc_order` (`order_id`),
       KEY `idx_uc_expire` (`expire_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'会员折扣卡（购买商城折扣卡商品后发放，买会员时勾选核销）\'',
+      'user_levels' => 'CREATE TABLE IF NOT EXISTS `user_levels` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `level` tinyint(3) unsigned NOT NULL COMMENT \'等级序号，1 起，越大越高\',
+      `name` varchar(30) NOT NULL DEFAULT \'\' COMMENT \'等级名（如：见习/骨干/元老）\',
+      `exp_required` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'所需经验（0=不要求）\',
+      `points_required` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'所需积分门槛（0=不要求；拥有即达标，不消耗）\',
+      `balance_required` decimal(10,2) NOT NULL DEFAULT \'0.00\' COMMENT \'所需余额门槛（0=不要求；默认仅私有判定）\',
+      `reward_badge_id` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'达标时颁发的徽章ID（0=不发）\',
+      `perks_json` text COMMENT \'权益预留配置JSON（解锁圈子/折扣/专属标识等，一期只读）\',
+      `protect_days` int(10) unsigned NOT NULL DEFAULT \'30\' COMMENT \'升级后保护天数，期内不降级（0=无保护）\',
+      `degrade_buffer_days` int(10) unsigned NOT NULL DEFAULT \'7\' COMMENT \'连续低于阈值多少天才真正降级（0=立即）\',
+      `no_degrade_below` tinyint(3) unsigned NOT NULL DEFAULT \'1\' COMMENT \'低于此等级不降级（前段纯正向激励）\',
+      `level_locked` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'该等级是否锁定（预留：锁定后暂停自动晋升到此级）\',
+      `is_default` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'是否源码内置默认等级（1默认 0自定义）\',
+      `public_balance` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'余额门槛是否公开展示（0=仅私有判定，防暴露余额区间）\',
+      `status` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'1启用 0停用\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_level` (`level`),
+      KEY `idx_status_level` (`status`,`level`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'成长等级配置表\'',
       'user_signins' => 'CREATE TABLE IF NOT EXISTS `user_signins` (
       `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
       `user_id` int(10) unsigned NOT NULL COMMENT \'签到用户\',
@@ -1407,8 +1563,13 @@ final class FreshInstallSchema
       `vip_expire_at` datetime DEFAULT NULL COMMENT \'会员到期时间\',
       `balance` decimal(10,2) NOT NULL DEFAULT \'0.00\' COMMENT \'钱包余额（冗余列，与 wallet_logs 双写）\',
       `points` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'积分余额（冗余列，与 points_logs 双写）\',
+      `exp` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'成长经验累计\',
+      `level` tinyint(3) unsigned NOT NULL DEFAULT \'1\' COMMENT \'成长等级（与付费 vip_level 并列）\',
+      `level_at` datetime DEFAULT NULL COMMENT \'最近一次升降级时间\',
+      `below_since` datetime DEFAULT NULL COMMENT \'持续低于当前等级门槛的起始时间（降级缓冲用）\',
+      `level_locked` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'后台锁定等级后不参与自动升降\',
       `status` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'状态\',
-      `account_state` tinyint(1) NOT NULL DEFAULT 0 COMMENT \'账号状态细分：0正常 1管理员封禁 2用户注销 3后台软删；status=0 的二义性拆分（与 MigrationBatchC5 V102 对齐）\',
+      `account_state` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'账号状态细分：0正常 1管理员封禁 2用户注销 3后台软删；status=0 的二义性拆分（与 MigrationBatchC5 V102 对齐）\',
       `muted_until` datetime DEFAULT NULL COMMENT \'全站禁言到期时间，NULL=未禁言\',
       `deleted_at` datetime DEFAULT NULL COMMENT \'账号注销时间（NULL=正常；非NULL=已注销，内容保留并匿名化）\',
       `token_version` int(11) unsigned NOT NULL DEFAULT \'1\' COMMENT \'Token版本号，用于强制失效\',
@@ -1429,6 +1590,8 @@ final class FreshInstallSchema
       `last_active_at` datetime DEFAULT NULL COMMENT \'最近活跃时间（在线状态）\',
       `font_scale` varchar(8) NOT NULL DEFAULT \'normal\' COMMENT \'字体大小 small/normal/large/xlarge\',
       `msg_sound` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'消息音效\',
+      `frozen` decimal(10,2) NOT NULL DEFAULT \'0.00\' COMMENT \'提现冻结余额（元，与balance同口径；申请提现冻结、驳回/失败解冻）\',
+      `personalized_recommend` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'是否启用个性化推荐 0=关闭 1=开启（默认开，用户可关）\',
       PRIMARY KEY (`id`),
       UNIQUE KEY `uk_username` (`username`),
       UNIQUE KEY `uk_users_nickname` (`nickname`),
@@ -1496,5 +1659,39 @@ final class FreshInstallSchema
       KEY `idx_user` (`user_id`),
       KEY `idx_created` (`created_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'大转盘抽奖记录\'',
+      'withdrawals' => 'CREATE TABLE IF NOT EXISTS `withdrawals` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `request_no` varchar(40) NOT NULL COMMENT \'提现单号 WD...（对外幂等键）\',
+      `user_id` int(10) unsigned NOT NULL COMMENT \'申请提现的作者用户ID\',
+      `amount_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'申请提现金额（分）\',
+      `fee_rate` decimal(5,2) NOT NULL DEFAULT \'0.00\' COMMENT \'手续费率快照（百分比，如 1.00=1%）\',
+      `fee_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'手续费（分），申请时按费率快照算定\',
+      `actual_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'预计到账（分）=amount-fee\',
+      `status` enum(\'pending\',\'approving\',\'paying\',\'paid\',\'failed\',\'cancelled\',\'rejected\') NOT NULL DEFAULT \'pending\' COMMENT \'待审核/审核通过待打款/打款中/已打款/失败/已撤销/已驳回\',
+      `pay_channel` varchar(16) NOT NULL DEFAULT \'manual\' COMMENT \'打款通道 manual/wxpay/alipay\',
+      `out_bill_no` varchar(64) NOT NULL DEFAULT \'\' COMMENT \'通道侧打款单号（对账用）\',
+      `pay_account_snapshot` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'收款账户快照（脱敏JSON，申请时留痕）\',
+      `realname_snapshot` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'实名快照（脱敏JSON，申请时留痕）\',
+      `tax_gross_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'税前金额（分）\',
+      `tax_withheld_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'代扣税（分）\',
+      `tax_net_cents` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'税后金额（分）\',
+      `voucher_no` varchar(64) NOT NULL DEFAULT \'\' COMMENT \'完税凭证号\',
+      `tax_reported` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'是否已申报 0/1\',
+      `audit_by` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'审核管理员ID，0=系统\',
+      `audit_reason` varchar(500) NOT NULL DEFAULT \'\' COMMENT \'审核意见/驳回理由\',
+      `audit_at` datetime DEFAULT NULL,
+      `paid_at` datetime DEFAULT NULL,
+      `biz_key` varchar(64) NOT NULL COMMENT \'资金幂等键 withdraw:<request_no>\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      `pay_account` text COMMENT \'收款账户明文JSON（仅服务端转账读取，API/日志一律剔除）\',
+      `channel_status` varchar(32) NOT NULL DEFAULT \'\' COMMENT \'通道侧状态 accepted/processing/success/fail（防重复打款）\',
+      `channel_response` text COMMENT \'通道响应脱敏留痕（排错用）\',
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_withdraw_request` (`request_no`),
+      UNIQUE KEY `uk_withdraw_biz` (`biz_key`),
+      KEY `idx_withdraw_user` (`user_id`,`status`,`id`),
+      KEY `idx_withdraw_status` (`status`,`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'作者提现单表\'',
     );
 }

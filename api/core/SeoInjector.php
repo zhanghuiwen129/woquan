@@ -472,6 +472,18 @@ final class SeoInjector
                 }
                 $jsonLd['publisher']['logo'] = ['@type' => 'ImageObject', 'url' => $logoUrl];
             }
+
+            // 一期：付费墙合规结构化标记。首屏正文已由 FrontRouter 按 preview_ratio 服务端裁剪，
+            // 这里声明 isAccessibleForFree + hasPart（扁平、不嵌套），让 Google 识别为合法付费墙而非 cloaking。
+            // paywallHtml 非空即锁定（FrontRouter 在付费且未解锁时生成），无需重复查库。
+            if (!empty($route['paywallHtml'])) {
+                $jsonLd['isAccessibleForFree'] = false;
+                $jsonLd['hasPart'] = [[
+                    '@type' => 'WebPageElement',
+                    'isAccessibleForFree' => false,
+                    'cssSelector' => '.paywall-card',
+                ]];
+            }
         } else {
             $jsonLd = [
                 '@context' => 'https://schema.org',
@@ -495,6 +507,23 @@ final class SeoInjector
             }
         }
         $headInjector->add('<script type="application/ld+json">' . json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>');
+
+        // 一期：Applebot 需在页面级 WebPage 上读到 isAccessibleForFree（它不完全消费 Article.hasPart）。
+        // 独立节点，不嵌套进上面的 BlogPosting，避免与 Google 的 Article 标记互相干扰。
+        if (!empty($route['paywallHtml'])) {
+            $webPageLd = [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebPage',
+                'url' => $currentUrlRaw,
+                'isAccessibleForFree' => false,
+                'hasPart' => [[
+                    '@type' => 'WebPageElement',
+                    'isAccessibleForFree' => false,
+                    'cssSelector' => '.paywall-card',
+                ]],
+            ];
+            $headInjector->add('<script type="application/ld+json">' . json_encode($webPageLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>');
+        }
 
         // V36 新增：canonical 标签
         $headInjector->add('<link rel="canonical" href="' . $currentUrl . '">');
@@ -599,6 +628,8 @@ final class SeoInjector
         $footerData = [
             'site_name' => $siteName,
             'site_icp' => $siteIcp,
+            // 公安联网备案号（176号令第七条第（一）项）：与 ICP 分列展示
+            'site_police_beian' => (string)($siteSettings['site_police_beian'] ?? ''),
             'execution_time' => $executionTime,
             'year' => date('Y'),
             'friend_links' => $friendLinks

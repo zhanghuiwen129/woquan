@@ -116,6 +116,17 @@ class AuthController extends BaseController
             'updated_at' => Helper::now()
         ]);
 
+        // 合规留痕：注册事件写独立结构化日志（含 IP/UA，不含密码与令牌）
+        Logger::event('auth.register', [
+            'user_id' => $userId,
+            'ip'      => $request->getIp(),
+            'ua'      => $request->getHeader('user-agent'),
+        ]);
+        // 合规留痕：注册即同意《用户协议》《隐私政策》，写入两条协议版本/IP/UA 证据
+        \Hublog\Core\AgreementConsentService::recordRegistration(
+            $userId, $request->getIp(), (string)$request->getHeader('user-agent')
+        );
+
         $user = \Hublog\Core\UserRepository::findBasicById($userId);
         $token = Auth::generateToken($user);
         Auth::setAuthCookie($token);
@@ -228,6 +239,8 @@ class AuthController extends BaseController
         if (!$user || !Auth::verifyPassword($data['password'], $user['password'])) {
             // P1-1：记录失败 + 阶梯锁定
             Security::recordLoginFailure($data['username'], $ip);
+            // 合规留痕：只记 IP，绝不把用户名/邮箱这类个人信息写进日志
+            Logger::event('auth.login_failed', ['ip' => $ip]);
             return Response::error('账号或密码错误', 401);
         }
         if ($user['status'] != 1) {
@@ -236,6 +249,15 @@ class AuthController extends BaseController
 
         // P1-1：登录成功清除失败计数
         Security::clearLoginFailures($data['username'], $ip);
+        Logger::event('auth.login', [
+            'user_id' => (int)$user['id'],
+            'ip'      => $ip,
+            'ua'      => $request->getHeader('user-agent'),
+        ]);
+        // 合规留痕：登录即同意协议，按人/天去重写 user_agreement_consents
+        \Hublog\Core\AgreementConsentService::recordLogin(
+            (int)$user['id'], $ip, (string)$request->getHeader('user-agent')
+        );
 
         unset($user['password']);
         $token = Auth::generateToken($user);
@@ -342,6 +364,21 @@ class AuthController extends BaseController
         unset($user['password']);
         // 验证码的原子核销与失败计数清理已由 PhoneCodeService::verify 原子完成。
         UserRepository::updateLastLoginAndActive((int)$user['id'], Helper::now());
+        Logger::event($isNew ? 'auth.register' : 'auth.login', [
+            'user_id' => (int)$user['id'],
+            'ip'      => $request->getIp(),
+            'ua'      => $request->getHeader('user-agent'),
+        ]);
+        // 合规留痕：手机号新号为注册同意，老号为登录按天同意
+        if ($isNew) {
+            \Hublog\Core\AgreementConsentService::recordRegistration(
+                (int)$user['id'], $request->getIp(), (string)$request->getHeader('user-agent')
+            );
+        } else {
+            \Hublog\Core\AgreementConsentService::recordLogin(
+                (int)$user['id'], $request->getIp(), (string)$request->getHeader('user-agent')
+            );
+        }
 
         // V82：凭短信验证码登录成功 = 证明本机号可控 → 视为手机号已认证。
         // 新开号已在注册时写入 phone_verified_at；老账号首次用验证码登录时补齐，并触发手机徽章。
@@ -598,6 +635,7 @@ class AuthController extends BaseController
             'hide_online'        => 'int',
             'font_scale'         => 'enum',
             'msg_sound'          => 'int',
+            'personalized_recommend' => 'int',
         ];
         foreach ($privacyMap as $field => $kind) {
             if (!array_key_exists($field, $all) || $all[$field] === null || $all[$field] === '') {

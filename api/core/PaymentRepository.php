@@ -227,6 +227,7 @@ class PaymentRepository
                     . ($couponCut > 0 ? "，折扣卡减 ¥{$couponCut}" : '')
                     . ($discount > 0 ? "，积分抵扣 ¥{$discount}" : ''),
             ]);
+            try { if (class_exists(\Hublog\Core\ExpHooks::class)) { \Hublog\Core\ExpHooks::onBalanceChanged($userId); } } catch (\Throwable $e) {}
 
             Database::commit();
             return ['balance_after' => $balanceAfter, 'points_after' => $pointsAfter, 'expire' => $expire];
@@ -391,6 +392,7 @@ class PaymentRepository
                 'balance_after' => $balanceAfter,
                 'remark' => $walletRemark,
             ]);
+            try { if (class_exists(\Hublog\Core\ExpHooks::class)) { \Hublog\Core\ExpHooks::onBalanceChanged($userId); } } catch (\Throwable $e) {}
 
             Database::commit();
             return ['expire' => $expire];
@@ -564,6 +566,7 @@ class PaymentRepository
                 'balance_after' => number_format($after, 2, '.', ''),
                 'remark' => $walletRemark,
             ]);
+            try { if (class_exists(\Hublog\Core\ExpHooks::class)) { \Hublog\Core\ExpHooks::onBalanceChanged($userId); } } catch (\Throwable $e) {}
 
             Database::commit();
             return ['after' => $after];

@@ -63,6 +63,19 @@ CREATE TABLE `content_entitlements` (
     `order_no` TEXT DEFAULT '', `expire_at` TEXT, `created_at` TEXT, `updated_at` TEXT
 );
 CREATE UNIQUE INDEX `uk_entitlement` ON `content_entitlements` (`user_id`,`product_type`,`target_id`);
+-- 作者收益结算表（内容付费二期入账）：buy() 会同步写结算单，测试底座需建表
+CREATE TABLE `author_settlements` (
+    `id` INTEGER PRIMARY KEY AUTOINCREMENT, `user_id` INTEGER NOT NULL, `order_no` TEXT NOT NULL,
+    `product_type` TEXT NOT NULL DEFAULT 'post', `target_id` INTEGER NOT NULL DEFAULT 0,
+    `gross_cents` INTEGER NOT NULL DEFAULT 0, `commission_cents` INTEGER NOT NULL DEFAULT 0,
+    `net_cents` INTEGER NOT NULL DEFAULT 0, `reserve_cents` INTEGER NOT NULL DEFAULT 0,
+    `status` TEXT NOT NULL DEFAULT 'pending', `available_at` TEXT NOT NULL,
+    `reserve_available_at` TEXT, `owed_cents` INTEGER NOT NULL DEFAULT 0,
+    `settled_at` TEXT, `biz_key` TEXT NOT NULL,
+    `created_at` TEXT, `updated_at` TEXT
+);
+CREATE UNIQUE INDEX `uk_settle_order` ON `author_settlements` (`order_no`);
+CREATE UNIQUE INDEX `uk_settle_biz` ON `author_settlements` (`biz_key`);
 SQL);
     }
 
@@ -82,18 +95,23 @@ SQL);
         $this->assertSame(1, (int)$this->pdo()->query('SELECT sold_count FROM content_products WHERE target_id = 100')->fetchColumn(), '销量+1');
     }
 
-    public function testBuyWithPointsUsesConditionalDeductAndLogsPoints(): void
+    public function testBuyWithPointsIsRejectedByDesign(): void
     {
         $this->seed('users', ['id' => 11, 'balance' => 100.0, 'points' => 100]);
         $this->seed('posts', ['id' => 101, 'user_id' => 1, 'content' => 'x', 'post_type' => 'normal', 'status' => 1]);
         $this->seed('content_products', ['product_type' => 'post', 'target_id' => 101, 'price' => 20.0, 'preview_ratio' => 30, 'status' => 1]);
 
-        // 用 50 积分（10:1 = 抵 ¥5），实付 ¥15
-        Repo::buy(11, 'post', 101, 'normal', 20.0, 50, 5, 15.0, 'CT-TEST-2', 50, 85.0, 0, '抵扣', '解锁');
-
-        $this->assertSame(50, (int)$this->pdo()->query('SELECT points FROM users WHERE id = 11')->fetchColumn(), '积分已扣');
-        $this->assertSame(85.0, (float)$this->pdo()->query('SELECT balance FROM users WHERE id = 11')->fetchColumn(), '余额按折后扣');
-        $this->assertSame(-50, (int)$this->pdo()->query('SELECT points FROM points_logs WHERE user_id = 11')->fetchColumn(), '积分流水已记');
+        // 二期安全底线：内容付费只收现金余额，禁积分抵扣，防「刷积分套现金」闭环。
+        // 即使深层调用/回放旧客户端传入 usePoints>0 也必须拒绝，且不产生任何副作用。
+        try {
+            Repo::buy(11, 'post', 101, 'normal', 20.0, 50, 5, 15.0, 'CT-TEST-2', 50, 85.0, 0, '抵扣', '解锁');
+            $this->fail('积分抵扣必须被拒绝');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('内容付费不支持积分抵扣', $e->getMessage());
+        }
+        $this->assertSame(100, (int)$this->pdo()->query('SELECT points FROM users WHERE id = 11')->fetchColumn(), '积分未扣');
+        $this->assertSame(100.0, (float)$this->pdo()->query('SELECT balance FROM users WHERE id = 11')->fetchColumn(), '余额未扣');
+        $this->assertSame(0, (int)$this->pdo()->query('SELECT COUNT(*) FROM content_orders WHERE order_no = \'CT-TEST-2\'')->fetchColumn(), '未落单');
     }
 
     public function testColumnSubscriptionSetsExpireAndRenewExtends(): void

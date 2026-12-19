@@ -23,6 +23,7 @@ use Hublog\Core\Response;
 use Hublog\Core\AppRepository;
 use Hublog\Core\PageRepository;
 use Hublog\Core\AgreementTexts;
+use Hublog\Core\CurrencyNames;
 
 class AppController extends BaseController
 {
@@ -378,6 +379,9 @@ class AppController extends BaseController
         // 旧版 App 不认识这些字段时按「缺失即全显示」处理，无需强更。
         $cfg += \Hublog\Core\FeatureFlags::publicPayload();
 
+        // 货币显示名（术语覆盖层）：App 端据此渲染钱包/积分文案
+        $cfg['currency'] = \Hublog\Core\CurrencyNames::payload($s, (string)($s['site_language'] ?? 'zh-CN'));
+
         return Response::success($cfg);
     }
 
@@ -461,6 +465,8 @@ class AppController extends BaseController
      * GET /api/app/agreements?type=user|privacy —— 用户协议 / 隐私政策正文
      *
      * 上架审核要求 App 内可完整阅读协议，不能只跳外链。
+     * 正文出参统一走货币术语覆盖层：后台改名后协议里的默认货币名同步生效；
+     * 四字段结构、字段顺序与未改名时的缺省正文保持不变（Q6 兼容红线）。
      */
     public function agreements(Request $request): Response
     {
@@ -469,6 +475,8 @@ class AppController extends BaseController
             $type = 'user';
         }
         $s = $this->settings();
+        $locale = (string)($s['site_language'] ?? 'zh-CN');
+        $currency = CurrencyNames::resolve($s, $locale);
 
         // V82：实名认证服务协议（实名页勾选时要能点开全文，以前只有用户/隐私两份）
         if ($type === 'realname') {
@@ -479,13 +487,13 @@ class AppController extends BaseController
                 $text = AgreementTexts::get('realname');
             }
             // B2-2/Q6：先用当前硬编码正文登记第三级回退，再由仓储按「通用页 → 旧配置 → 缺省」解析。
-            // 返回四字段结构与字段顺序逐字不变。
+            // 返回四字段结构与字段顺序逐字不变；改名只作用于出参，不写回 seed / 数据库。
             PageRepository::seedAgreements([$type => $text]);
             $resolved = PageRepository::resolveAgreement($type, $s);
             return Response::success([
                 'type'       => $type,
                 'title'      => '实名认证服务协议',
-                'content'    => $resolved['content'],
+                'content'    => CurrencyNames::applyToText((string)$resolved['content'], $currency),
                 'updated_at' => $resolved['updated_at']
             ]);
         }
@@ -499,13 +507,13 @@ class AppController extends BaseController
         }
 
         // B2-2/Q6：与 realname 分支同口径——登记硬编码缺省正文后走三级回退。
-        // 返回四字段结构、字段顺序、标题与缺省正文逐字不变。
+        // 返回四字段结构、字段顺序、标题与缺省正文逐字不变；改名只作用于出参。
         PageRepository::seedAgreements([$type => $text]);
         $resolved = PageRepository::resolveAgreement($type, $s);
         return Response::success([
             'type'       => $type,
             'title'      => $type === 'privacy' ? '隐私政策' : '用户协议',
-            'content'    => $resolved['content'],
+            'content'    => CurrencyNames::applyToText((string)$resolved['content'], $currency),
             'updated_at' => $resolved['updated_at']
         ]);
     }

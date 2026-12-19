@@ -60,8 +60,17 @@ CREATE TABLE `users` (
     `birthday`           TEXT    DEFAULT NULL,
     `region`             TEXT    DEFAULT NULL,
     `user_tags`          TEXT    DEFAULT NULL,
+    `points`             INTEGER NOT NULL DEFAULT 0,
+    `balance`            REAL    NOT NULL DEFAULT 0,
+    `exp`                INTEGER NOT NULL DEFAULT 0,
+    `level`              INTEGER NOT NULL DEFAULT 1,
+    `level_at`           TEXT    DEFAULT NULL,
+    `below_since`        TEXT    DEFAULT NULL,
+    `level_locked`       INTEGER NOT NULL DEFAULT 0,
     `oauth_provider`     TEXT    DEFAULT NULL,
-    `oauth_id`           TEXT    DEFAULT NULL
+    `oauth_id`           TEXT    DEFAULT NULL,
+    `personalized_recommend` INTEGER NOT NULL DEFAULT 1,
+    `muted_until`        TEXT    DEFAULT NULL
 );
 CREATE TABLE `circles` (
     `id` INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -672,7 +681,7 @@ SQL);
             "SELECT id, username, nickname, avatar, cover, email, bio,
                     gender, birthday, region, user_tags,
                     privacy_home, allow_search, allow_mention, allow_stranger_msg,
-                    hide_online, font_scale, msg_sound, created_at
+                    hide_online, font_scale, msg_sound, personalized_recommend, created_at
              FROM users WHERE id = ? LIMIT 1",
             [$id]
         );
@@ -691,7 +700,7 @@ SQL);
         return $this->one(
             "SELECT id, username, nickname, avatar, cover, email, role, bio, gender, birthday, region, user_tags,
                     privacy_home, allow_search, allow_mention, allow_stranger_msg, hide_online, font_scale, msg_sound,
-                    created_at
+                    personalized_recommend, created_at
              FROM users WHERE id = ?",
             [$id]
         );
@@ -734,10 +743,12 @@ SQL);
 
     private function originalProfileByUsername(string $username): ?array
     {
+        // 公开主页展示等级/积分/地区后，production SELECT 扩列，基准同步以保持逐字段等价。
         return $this->one(
-            "SELECT id, username, nickname, avatar, cover, bio, user_tags, created_at,
+            "SELECT id, username, nickname, avatar, cover, bio, user_tags, region, points, created_at,
                     realname_verified, realname_verified_at, deleted_at,
-                    vip_level, vip_expire_at, avatar_frame
+                    vip_level, vip_expire_at, avatar_frame,
+                    exp, level, level_at, below_since, level_locked, balance
              FROM users
              WHERE username = ? AND (status = 1 OR deleted_at IS NOT NULL) LIMIT 1",
             [$username]
@@ -753,7 +764,8 @@ SQL);
     {
         return $this->one(
             "SELECT privacy_home, allow_search, allow_mention, allow_stranger_msg, hide_online,
-                    font_scale, msg_sound, gender, birthday, region, user_tags, phone, phone_verified_at
+                    font_scale, msg_sound, personalized_recommend, gender, birthday, region, user_tags,
+                    phone, phone_verified_at
              FROM users WHERE id = ?",
             [$id]
         );

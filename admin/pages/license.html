@@ -3,6 +3,7 @@
             <div class="card license-tabs-wrap">
                 <div class="tab-bar">
                     <button class="setting-tab active" data-tab="license-overview" data-action="license-switch-tab"><i data-icon="chart"></i> 授权状态与激活</button>
+                    <button class="setting-tab" data-tab="license-contracts" data-action="license-switch-tab"><i data-icon="file-text"></i> 合同历史</button>
                     <button class="setting-tab" data-tab="license-advanced" data-action="license-switch-tab"><i data-icon="lock"></i> 验签配置（进阶）</button>
                 </div>
             </div>
@@ -123,6 +124,41 @@
                 </div>
             </div>
 
+
+            <!-- Tab 3：合同历史 -->
+            <div id="license-tab-contracts" class="hidden">
+                <div class="card">
+                    <h3 class="license-card-title"><i data-icon="file-text"></i> 授权合同历史</h3>
+                    <div class="license-hint license-hint-info">
+                        <i data-icon="book"></i> 已签署的合同快照按合同编号留档。可凭授权码精查当前码合同，或留空列出全部合同；点击「签名」查看手写签名图像。
+                    </div>
+                    <div class="search-bar" style="margin:12px 0;">
+                        <input type="text" id="license-contract-key" placeholder="授权码（可选，留空列出全部合同）">
+                        <button class="btn btn-primary" data-action="license-load-contracts">查询</button>
+                        <button class="btn btn-default" data-action="license-load-contracts-all">全部</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>合同编号</th><th>客户名称</th><th>签署人</th><th>签署时间</th><th>状态</th><th>同步状态</th><th>操作</th></tr></thead>
+                        <tbody id="license-contracts-table">
+                            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);">点击「查询」加载合同列表</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 合同签名预览弹窗（由 license.js 动态填充） -->
+            <div id="license-signature-modal" class="license-modal hidden" role="dialog" aria-modal="true" aria-label="合同签名预览">
+                <div class="license-modal-backdrop" data-action="license-signature-close"></div>
+                <div class="license-modal-panel">
+                    <div class="license-modal-head">
+                        <h3 class="license-card-title" style="margin:0;"><i data-icon="edit"></i> 手写签名 <span id="license-signature-no" style="color:var(--text-muted);font-weight:normal;"></span></h3>
+                        <button class="btn btn-default btn-sm" data-action="license-signature-close" aria-label="关闭">关闭</button>
+                    </div>
+                    <div class="license-modal-body" style="text-align:center;">
+                        <div id="license-signature-body" style="min-height:120px;color:var(--text-muted);">加载中...</div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Tab 2：验签配置（进阶） -->
             <div id="license-tab-advanced" class="hidden">

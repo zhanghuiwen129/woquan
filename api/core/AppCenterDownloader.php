@@ -132,6 +132,10 @@ final class AppCenterDownloader
                     return $length;
                 },
             ]);
+            $caInfo = AppCenterClient::caInfo();
+            if ($caInfo !== '') {
+                curl_setopt($ch, CURLOPT_CAINFO, $caInfo);
+            }
             $executed = curl_exec($ch);
             $error = curl_error($ch);
             $httpCode = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);

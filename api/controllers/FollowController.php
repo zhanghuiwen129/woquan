@@ -14,6 +14,7 @@ use Hublog\Core\Auth;
 use Hublog\Core\Cache;
 use Hublog\Core\Helper;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExpHooks;
 // P1-3：关注通知实时推送
 use Hublog\Core\SsePush;
 
@@ -53,6 +54,11 @@ class FollowController extends BaseController
 
         // V83：关注数变化 → 重算「社交达人」等统计徽章（关注较低频，不节流）
         BadgeService::evaluateOnAction((int)$user['id'], 0);
+
+        // V111：关注经验埋点（仅关注成功时；biz_id=被关注者ID，幂等）
+        if ($following) {
+            ExpHooks::onFollow((int)$user['id'], $targetId);
+        }
 
         return Response::success([
             'following' => $following,

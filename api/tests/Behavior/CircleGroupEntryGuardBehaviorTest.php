@@ -78,7 +78,8 @@ CREATE TABLE `users` (
     `avatar_frame` TEXT DEFAULT NULL,
     `muted_until` TEXT DEFAULT NULL,
     `realname_verified` INTEGER NOT NULL DEFAULT 0,
-    `realname_verified_at` TEXT DEFAULT NULL
+    `realname_verified_at` TEXT DEFAULT NULL,
+    `personalized_recommend` INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE `circles` (
     `id` INTEGER PRIMARY KEY AUTOINCREMENT,

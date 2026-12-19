@@ -109,7 +109,25 @@ class ReportController extends BaseController
             return Response::error('参数错误', 400);
         }
 
-        ReportRepository::updateReportStatus($id, $status);
+        $admin = $this->requireAdmin($request);
+        $report = ReportRepository::findById($id);
+        $updated = ReportRepository::updateReportStatus($id, $status);
+
+        // 合规留痕：违法信息「发现(举报)—处置—上报」闭环（176号令第七条第（八）项）
+        // 只在确实更新到行时记一条，避免重复点击产生多条处置记录。
+        if ($updated > 0 && $report) {
+            $action = $status === 1 ? 'offline' : 'dismiss'; // 1=处置下架 2=驳回
+            \Hublog\Core\ComplianceAudit::recordIllegalInfo(
+                (int)($admin['id'] ?? 0),
+                'report',
+                (string)($report['target_type'] ?? 'post'),
+                (int)($report['target_id'] ?? 0),
+                $action,
+                '举报原因:' . (string)($report['reason'] ?? '') . ' 举报ID:' . $id,
+                '',
+                $request->getIp()
+            );
+        }
 
         return Response::success(null, '举报已处理');
     }

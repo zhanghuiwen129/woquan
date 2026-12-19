@@ -184,7 +184,8 @@ CREATE TABLE `users` (
     `points`         INTEGER NOT NULL DEFAULT 0,
     `avatar_frame`   TEXT    DEFAULT NULL,
     `muted_until`    TEXT    DEFAULT NULL,
-    `phone`          TEXT    DEFAULT NULL
+    `phone`          TEXT    DEFAULT NULL,
+    `personalized_recommend` INTEGER NOT NULL DEFAULT 1 -- V118：算法推荐关闭开关
 );
 CREATE TABLE `member_change_logs` (
     `id`            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -266,6 +267,12 @@ SQL);
         $this->assertFileExists($script, "缺少 fixture: {$fixture}");
 
         $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script);
+        // 部分环境（宝塔 variables_order=GPCS + putenv 禁用）下 proc_open 的 env
+        // 进不了子进程的 getenv()，故把 env 值同时作为位置参数透传；fixture 侧
+        // 优先读 argv，环境变量方式保留兼容。其他 fixture 忽略额外 argv，无副作用。
+        foreach ($env as $v) {
+            $cmd .= ' ' . escapeshellarg((string)$v);
+        }
         $output = '';
         $exit = 127;
 

@@ -67,6 +67,29 @@ final class SeoNavBehaviorTest extends BehaviorTestCase
         $_GET = [];
     }
 
+    public function testFooterCarriesPoliceBeian(): void
+    {
+        $env = [
+            'base' => '', 'path' => '/', 'theme' => 'moments',
+            'themeDir' => dirname(__DIR__, 2) . '/templates/moments/',
+            'siteSettings' => [
+                'site_url' => 'https://woquan.top', 'url_rewrite' => '0',
+                'site_police_beian' => '粤公网安备 44000000000000号',
+            ],
+            'siteName' => '我圈', 'siteDesc' => '社区', 'siteKeywords' => '',
+            'siteDescription' => '', 'siteIcp' => '粤ICP备00000000号',
+            'statsCode' => '', 'executionTime' => '1',
+        ];
+        $out = (new SeoInjector($env, new HeadInjector()))
+            ->inject('<html><head></head><body></body></html>', [
+                'postDetail' => null, 'categoryDetail' => null, 'isUnknownPath' => null,
+            ])['html'];
+
+        $this->assertStringContainsString('window.HUBLOG_FOOTER_DATA=', $out);
+        $this->assertStringContainsString('site_police_beian', $out);
+        $this->assertStringContainsString('粤公网安备 44000000000000号', $out);
+    }
+
     public function testSitemapSkipsNavTablesWhenMissing(): void
     {
         $urls = Sitemap::urls(['site_url' => 'https://woquan.top', 'url_rewrite' => '1'], '');

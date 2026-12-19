@@ -67,7 +67,7 @@ trait PostUpdateTrait
 
         // 字段解析 + 归属校验 + 临时键剥离（逻辑与重构前逐字一致）。
         $out = [];
-        $validationError = $this->resolveUpdateFields($request, $settings, $user, $id, $data, $out);
+        $validationError = $this->resolveUpdateFields($request, $settings, $user, $id, $data, $out, (string)($post['post_type'] ?? 'normal'));
         if ($validationError !== null) {
             return $validationError;
         }
@@ -121,8 +121,18 @@ trait PostUpdateTrait
             $out['newMentions'],
             $out['newImages'],
             $out['newVideos'],
-            $out['newAttachments']
+            $out['newAttachments'],
+            $out['pricing'] !== null
+                ? function (int $postId) use ($out): void {
+                    \Hublog\Core\ContentPayRepository::applyPublishPricing($postId, $out['pricing']);
+                }
+                : null
         );
+
+        if ($out['pricing'] !== null) {
+            \Hublog\Core\ContentPayService::clearCache();
+            \Hublog\Core\Cache::bumpNsVersion('contentpay');
+        }
 
         // 圈子计数维护 + 缓存失效 + hook
         $this->afterPostUpdate($id, (int)$user['id'], $out['newCircleId'], (int)($post['circle_id'] ?? 0));
@@ -156,7 +166,7 @@ trait PostUpdateTrait
      * @return Response|null
      */
 
-    private function resolveUpdateFields(Request $request, array $settings, array $user, int $id, array $data, array &$out): ?Response
+    private function resolveUpdateFields(Request $request, array $settings, array $user, int $id, array $data, array &$out, string $postType = 'normal'): ?Response
     {
         $updateData = ['updated_at' => Helper::now()];
 
@@ -353,6 +363,22 @@ trait PostUpdateTrait
             $updateData['_mentions'] = array_slice(array_unique(array_map('strval', $mentions)), 0, $maxMentions);
         }
 
+        // 一期：编辑时改价 / 取消收费。仅当请求明确携带 is_paid 时才改动定价，
+        // 避免老客户端不带这些字段编辑内容时把已有付费设置误关掉。
+        $pricing = null;
+        if ($request->has('is_paid')) {
+            $pricingResult = \Hublog\Core\ContentPayService::normalizePublishPricing(
+                $request->get('is_paid'),
+                $request->get('price'),
+                $request->get('preview_ratio'),
+                $postType
+            );
+            if (!$pricingResult['ok']) {
+                return Response::error($pricingResult['error'], 400);
+            }
+            $pricing = $pricingResult['config'];
+        }
+
         // P1-6 编辑时同样校验图片/视频/附件 URL 归属权
         // 防止用户编辑时传入不属于自己的 URL
         // 注：URL 已在上方归一化为 uploads 表中存储的规范值，这里直接复用，
@@ -381,6 +407,7 @@ trait PostUpdateTrait
             'newMentions' => $newMentions,
             'newCircleId' => $newCircleId,
             'reviewHitWords' => $reviewHitWords,
+            'pricing' => $pricing,
         ];
         return null;
     }
@@ -398,7 +425,8 @@ trait PostUpdateTrait
         ?array $newMentions,
         array $newImages,
         array $newVideos,
-        array $newAttachments
+        array $newAttachments,
+        ?callable $afterUpdate = null
     ): void {
         // 事务边界、@提及刷新、uploads 重绑、tags 刷新的调用顺序整体下沉到仓储。
         // extractAndSavePostTags 仍属 PostCrudTrait 的编排逻辑，以回调注入，
@@ -413,7 +441,8 @@ trait PostUpdateTrait
             $newAttachments,
             function (string $content) use ($id): void {
                 $this->extractAndSavePostTags($id, $content);
-            }
+            },
+            $afterUpdate
         );
     }
 

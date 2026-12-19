@@ -419,13 +419,13 @@ class PaymentGateway
 
     // ==================== 公共私有方法 ====================
 
-    private static function nonce(): string
+    public static function nonce(): string
     {
         return bin2hex(random_bytes(16));
     }
 
     /** RSA-SHA256 签名，返回 base64 */
-    private static function rsaSign(string $data, string $privateKey, int $algo = OPENSSL_ALGO_SHA256): string
+    public static function rsaSign(string $data, string $privateKey, int $algo = OPENSSL_ALGO_SHA256): string
     {
         $key = openssl_pkey_get_private(self::normalizePrivateKey($privateKey));
         if (!$key) {
@@ -439,7 +439,7 @@ class PaymentGateway
     }
 
     /** 裸 base64（无 PEM 头尾）的私钥/公钥补成 PEM，兼容后台只粘了密钥串的情况 */
-    private static function normalizePrivateKey(string $key): string
+    public static function normalizePrivateKey(string $key): string
     {
         $key = trim($key);
         if (strpos($key, '-----BEGIN') !== false) {
@@ -449,7 +449,7 @@ class PaymentGateway
         return "-----BEGIN PRIVATE KEY-----\n{$body}\n-----END PRIVATE KEY-----";
     }
 
-    private static function normalizePublicKey(string $key): string
+    public static function normalizePublicKey(string $key): string
     {
         $key = trim($key);
         if (strpos($key, '-----BEGIN') !== false) {
@@ -460,7 +460,7 @@ class PaymentGateway
     }
 
     /** 待签串：原始值（未 urlencode）按 key 字典序拼接 */
-    private static function buildPlainQuery(array $params): string
+    public static function buildPlainQuery(array $params): string
     {
         ksort($params);
         $parts = [];
@@ -476,7 +476,7 @@ class PaymentGateway
     /**
      * @return array{ok:bool,code:int,data:array,raw:string}
      */
-    private static function http(string $method, string $url, string $body = '', array $headers = []): array
+    public static function http(string $method, string $url, string $body = '', array $headers = []): array
     {
         $ch = curl_init();
         curl_setopt_array($ch, [
@@ -510,7 +510,7 @@ class PaymentGateway
         ];
     }
 
-    private static function errText(array $res): string
+    public static function errText(array $res): string
     {
         $d = $res['data'];
         if (isset($d['message']) && $d['message'] !== '') {

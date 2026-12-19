@@ -9,6 +9,13 @@ registerActions({
     'check-version': () => checkVersion(),
     'do-upgrade': () => doUpgrade(),
     'do-rollback': () => doRollback(),
+    'compare-upload': () => compareUpload(),
+    'online-preflight': () => onlinePreflight(),
+    'online-compare': () => onlineCompare(),
+    'online-run': () => onlineRun(),
+    'manual-backup': () => manualBackup(),
+    'auto-backup-now': () => autoBackupNow(),
+    'cleanup-backups': () => cleanupBackups(),
 });
 
 
@@ -79,6 +86,163 @@ export async function loadDashboard() {
             }
         }
     } catch(e) { showToast(e.message); if(e.message.includes('权限')) location.href=BASE_URL+'/'; }
+}
+
+// ===== P1：在线升级 / 备份入口 =====
+function onlineRef() {
+    return (document.getElementById('online-ref')?.value || '').trim();
+}
+function onlineQuery() {
+    const ref = onlineRef();
+    return ref ? '?ref=' + encodeURIComponent(ref) : '';
+}
+function setBusy(id, busy, text) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.disabled = busy;
+    if (text) btn.textContent = text;
+}
+function renderReport(host, data, label) {
+    if (!host) return;
+    const s = (data && data.summary) || {};
+    const parts = [];
+    if (s.added) parts.push(s.added + ' 新增');
+    if (s.modified) parts.push(s.modified + ' 修改');
+    if (s.removed) parts.push(s.removed + ' 待删除');
+    if (s.protected) parts.push(s.protected + ' 受保护');
+    const source = (data && data.source) || {};
+    host.innerHTML = '<span style="color:var(--primary);">' + escapeHtml(label) + '完成：'
+        + escapeHtml(parts.length ? parts.join('，') : '无差异') + '</span>'
+        + (source.ref ? '<br><small>来源：' + escapeHtml(source.ref) + '</small>' : '');
+}
+
+/** 上传包只看差异，不执行升级 */
+export async function compareUpload() {
+    const input = document.getElementById('upgrade-package');
+    if (!input.files || !input.files[0]) { showToast('请先选择升级包'); return; }
+    const host = document.getElementById('upgrade-compare-result');
+    setBusy('btn-compare-upload', true, '分析中...');
+    host.textContent = '正在分析升级包差异...';
+    try {
+        const formData = new FormData();
+        formData.append('package', input.files[0]);
+        const data = await request('/admin/upgrade-compare', { method: 'POST', body: formData, isFormData: true, timeout: 600000 });
+        renderReport(host, data, '差异分析');
+        showToast('差异分析完成', 3000);
+    } catch (e) {
+        host.textContent = '差异分析失败：' + e.message;
+        showToast(e.message || '差异分析失败', 4000);
+    } finally {
+        setBusy('btn-compare-upload', false, '只看差异');
+    }
+}
+
+export async function onlinePreflight() {
+    const host = document.getElementById('online-preflight-result');
+    setBusy('btn-online-preflight', true, '预检中...');
+    host.textContent = '正在读取远程仓库信息...';
+    try {
+        const data = await request('/admin/upgrade/online-preflight' + onlineQuery(), { timeout: 120000 });
+        const src = (data && data.source) || {};
+        const remote = (data && data.remote) || {};
+        const local = (data && data.local) || {};
+        host.innerHTML = '<span style="color:var(--primary);">预检完成</span><br><small>'
+            + '来源：' + escapeHtml(src.provider || '-') + ' / ' + escapeHtml(src.owner || '-') + '/' + escapeHtml(src.repo || '-')
+            + ' · 分支：' + escapeHtml(src.branch || '-') + '<br>'
+            + '远程 Commit：' + escapeHtml(remote.commit || '-') + ' · ' + escapeHtml(remote.date || '-') + '<br>'
+            + '本地版本：' + escapeHtml(local.version || '-')
+            + '</small>';
+    } catch (e) {
+        host.textContent = '预检失败：' + e.message;
+        showToast(e.message || '预检失败', 4000);
+    } finally {
+        setBusy('btn-online-preflight', false, '远程预检');
+    }
+}
+
+export async function onlineCompare() {
+    const host = document.getElementById('online-compare-result');
+    setBusy('btn-online-compare', true, '下载并比对...');
+    host.textContent = '正在下载远程源码并比对文件（可能需要几分钟）...';
+    try {
+        const data = await request('/admin/upgrade/online-compare' + onlineQuery(), { timeout: 600000 });
+        renderReport(host, data, '在线差异分析');
+        showToast('差异分析完成', 3000);
+    } catch (e) {
+        host.textContent = '在线差异分析失败：' + e.message;
+        showToast(e.message || '差异分析失败', 4000);
+    } finally {
+        setBusy('btn-online-compare', false, '差异预览');
+    }
+}
+
+export async function onlineRun() {
+    if (!await confirmModal('即将从远程仓库拉取源码并覆盖本站代码、执行数据库迁移。系统会自动备份，但强烈建议先手动备份一次并确认差异预览无异常。确定继续吗？')) return;
+    const host = document.getElementById('online-run-result');
+    setBusy('btn-online-run', true, '升级中，请勿关闭页面...');
+    host.textContent = '正在下载、备份并升级...';
+    try {
+        const data = await request('/admin/upgrade/online-run' + onlineQuery(), { method: 'POST', timeout: 600000 });
+        host.textContent = '在线升级成功：' + (data.message || '已完成');
+        showToast('在线升级成功', 4000);
+    } catch (e) {
+        host.textContent = '在线升级失败：' + e.message;
+        showToast(e.message || '在线升级失败', 4000);
+    } finally {
+        setBusy('btn-online-run', false, '执行在线升级');
+    }
+}
+
+export async function manualBackup() {
+    const host = document.getElementById('backup-result');
+    setBusy('btn-manual-backup', true, '备份中...');
+    host.textContent = '正在创建数据备份...';
+    try {
+        const data = await request('/admin/backup', { method: 'POST', timeout: 300000 });
+        host.innerHTML = '<span style="color:var(--primary);">备份成功</span><br><small>'
+            + escapeHtml(data.filename || '') + ' · ' + escapeHtml(String(data.filesize_bytes || 0)) + ' 字节<br>'
+            + escapeHtml(data.note || '') + '</small>';
+        showToast('备份成功', 3000);
+    } catch (e) {
+        host.textContent = '备份失败：' + e.message;
+        showToast(e.message || '备份失败', 4000);
+    } finally {
+        setBusy('btn-manual-backup', false, '立即手动备份');
+    }
+}
+
+export async function autoBackupNow() {
+    const host = document.getElementById('auto-backup-result');
+    setBusy('btn-auto-backup-now', true, '执行中...');
+    host.textContent = '正在按自动备份策略执行...';
+    try {
+        const data = await request('/admin/backup/auto', { method: 'POST', timeout: 300000 });
+        const backup = (data && data.backup) || {};
+        host.textContent = '自动备份完成：' + (backup.message || backup.filename || '已生成') + ' · 保留 ' + (data.kept_count ?? '-') + ' 份';
+        showToast('自动备份完成', 3000);
+    } catch (e) {
+        host.textContent = '自动备份失败：' + e.message;
+        showToast(e.message || '自动备份失败', 4000);
+    } finally {
+        setBusy('btn-auto-backup-now', false, '执行一次自动备份');
+    }
+}
+
+export async function cleanupBackups() {
+    if (!await confirmModal('确定清理超出保留数量的旧备份吗？此操作不可撤销。')) return;
+    const host = document.getElementById('cleanup-backup-result');
+    setBusy('btn-cleanup-backups', true, '清理中...');
+    host.textContent = '正在清理旧备份...';
+    try {
+        const data = await request('/admin/backup/cleanup', { method: 'POST', timeout: 120000 });
+        host.textContent = data.message || ('已清理 ' + (data.deleted ?? 0) + ' 个旧备份');
+        showToast('旧备份已清理', 3000);
+    } catch (e) {
+        host.textContent = '清理失败：' + e.message;
+        showToast(e.message || '清理失败', 4000);
+    } finally {
+        setBusy('btn-cleanup-backups', false, '清理旧备份');
+    }
 }
 
 export async function checkVersion() {

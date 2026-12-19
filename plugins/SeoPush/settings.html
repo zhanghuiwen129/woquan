@@ -1,0 +1,108 @@
+<div class="card">
+    <h3 style="margin:0 0 12px;">搜索引擎收录推送设置</h3>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;line-height:1.7;">
+        新发布的公开动态会自动推送到已启用且配置完整的引擎。任务通过持久化队列异步执行，需要站点已配置 <code>/api/cron/jobs</code> 定时任务。<br>
+        备案（ICP）由站长自行负责，本插件仅作提示，不代做任何备案操作。Token / Key 只保存在本站数据库，不写入日志、不出现在前台页面。
+    </p>
+
+    <div class="form-group">
+        <label class="form-label">总开关</label>
+        <select class="form-input" data-config-key="seo_push_enabled">
+            <option value="0">关闭（默认）</option>
+            <option value="1">开启</option>
+        </select>
+        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;">关闭后发帖不再入队，已有任务不再推送。</p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">ICP 备案状态（仅提示，不影响推送）</label>
+        <select class="form-input" data-config-key="seo_push_icp_filing">
+            <option value="unknown">未填写（默认）</option>
+            <option value="yes">已备案</option>
+            <option value="none">未备案</option>
+        </select>
+    </div>
+
+    <hr style="border:0;border-top:1px solid var(--border,#e5e5e5);margin:20px 0;">
+
+    <h4 style="margin:0 0 8px;">① 百度（官方接口，稳定）</h4>
+    <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 12px;line-height:1.6;">
+        在百度搜索资源平台获取 site 与 token。site 请按后台原样填写（如 www.example.com），插件不会对其做 URL 编码。
+    </p>
+    <div class="form-group">
+        <label class="form-label">启用百度推送</label>
+        <select class="form-input" data-config-key="seo_push_baidu_enabled">
+            <option value="0">关闭</option><option value="1">开启</option>
+        </select>
+    </div>
+    <div class="form-group"><label class="form-label">site</label><input type="text" class="form-input" data-config-key="seo_push_baidu_site" placeholder="www.example.com"></div>
+    <div class="form-group"><label class="form-label">token</label><input type="password" class="form-input" data-config-key="seo_push_baidu_token" autocomplete="new-password"></div>
+    <div class="form-group"><label class="form-label">接口地址</label><input type="text" class="form-input" data-config-key="seo_push_baidu_endpoint" placeholder="https://data.zz.baidu.com/urls"></div>
+    <div class="form-group"><label class="form-label">单次批量上限（最大 2000）</label><input type="number" class="form-input" data-config-key="seo_push_baidu_batch" min="1" max="2000"></div>
+
+    <hr style="border:0;border-top:1px solid var(--border,#e5e5e5);margin:20px 0;">
+
+    <h4 style="margin:0 0 8px;">② Bing / IndexNow（官方接口，稳定）</h4>
+    <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 12px;line-height:1.6;">
+        key 为 8-128 位字母、数字或连字符。站点根目录会自动提供 <code>/{key}.txt</code> 校验文件（内容为 key 本身，仅当 key 为 8-128 位十六进制时生效）。
+        若你把校验文件放在别处，请填写完整 keyLocation 地址。
+    </p>
+    <div class="form-group">
+        <label class="form-label">启用 IndexNow</label>
+        <select class="form-input" data-config-key="seo_push_indexnow_enabled">
+            <option value="0">关闭</option><option value="1">开启</option>
+        </select>
+    </div>
+    <div class="form-group"><label class="form-label">host（不带 https:// 与路径）</label><input type="text" class="form-input" data-config-key="seo_push_indexnow_host" placeholder="www.example.com"></div>
+    <div class="form-group"><label class="form-label">key</label><input type="password" class="form-input" data-config-key="seo_push_indexnow_key" autocomplete="new-password"></div>
+    <div class="form-group"><label class="form-label">keyLocation（可选，留空则用站点根目录的 {key}.txt）</label><input type="text" class="form-input" data-config-key="seo_push_indexnow_key_location"></div>
+    <div class="form-group"><label class="form-label">接口地址</label><input type="text" class="form-input" data-config-key="seo_push_indexnow_endpoint" placeholder="https://api.indexnow.org/indexnow"></div>
+    <div class="form-group"><label class="form-label">单次批量上限（最大 10000）</label><input type="number" class="form-input" data-config-key="seo_push_indexnow_batch" min="1" max="10000"></div>
+
+    <hr style="border:0;border-top:1px solid var(--border,#e5e5e5);margin:20px 0;">
+
+    <h4 style="margin:0 0 8px;">③ 搜狗（端点来自二手资料，以你搜狗站长后台显示为准）</h4>
+    <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 12px;line-height:1.6;">
+        搜狗没有官方公开的稳定推送文档，请以站长后台实际显示的接口地址为准。插件强制两次请求间隔不低于 10 秒，防止触发风控。
+    </p>
+    <div class="form-group">
+        <label class="form-label">启用搜狗推送</label>
+        <select class="form-input" data-config-key="seo_push_sogou_enabled">
+            <option value="0">关闭</option><option value="1">开启</option>
+        </select>
+    </div>
+    <div class="form-group"><label class="form-label">site</label><input type="text" class="form-input" data-config-key="seo_push_sogou_site"></div>
+    <div class="form-group"><label class="form-label">token</label><input type="password" class="form-input" data-config-key="seo_push_sogou_token" autocomplete="new-password"></div>
+    <div class="form-group"><label class="form-label">接口地址（以搜狗站长后台为准）</label><input type="text" class="form-input" data-config-key="seo_push_sogou_endpoint" placeholder="https://zhanzhang.sogou.com/push"></div>
+    <div class="form-group"><label class="form-label">type 参数</label><input type="text" class="form-input" data-config-key="seo_push_sogou_type" placeholder="n"></div>
+    <div class="form-group"><label class="form-label">单次批量上限（最大 2000）</label><input type="number" class="form-input" data-config-key="seo_push_sogou_batch" min="1" max="2000"></div>
+    <div class="form-group"><label class="form-label">最小请求间隔（秒，≥10）</label><input type="number" class="form-input" data-config-key="seo_push_sogou_min_interval_sec" min="10"></div>
+    <div class="form-group"><label class="form-label">本地日配额</label><input type="number" class="form-input" data-config-key="seo_push_sogou_daily_cap" min="1" max="10000"></div>
+
+    <hr style="border:0;border-top:1px solid var(--border,#e5e5e5);margin:20px 0;">
+
+    <h4 style="margin:0 0 8px;">④ 360 搜索（官方自动收录 API 已下线，默认关闭）</h4>
+    <p style="font-size:14px;color:#c0392b;background:#fff6f5;border-left:3px solid #c0392b;padding:10px 12px;margin:0 0 12px;line-height:1.7;">
+        <strong>重要提示：</strong>360 官方自动收录 API 已于 2021-05-10 下线，目前没有可靠的公开推送 API。
+        若你的 360 站长后台<strong>仍有</strong>专属 API 提交入口，请把地址填到下方「接口地址」并开启；
+        否则请<strong>保持关闭、接口地址留空</strong>。插件不会硬编码任何第三方猜测地址。
+    </p>
+    <div class="form-group">
+        <label class="form-label">启用 360 推送（默认关闭）</label>
+        <select class="form-input" data-config-key="seo_push_360_enabled">
+            <option value="0">关闭（推荐）</option><option value="1">开启（仅在有专属接口时）</option>
+        </select>
+    </div>
+    <div class="form-group"><label class="form-label">site</label><input type="text" class="form-input" data-config-key="seo_push_360_site"></div>
+    <div class="form-group"><label class="form-label">token</label><input type="password" class="form-input" data-config-key="seo_push_360_token" autocomplete="new-password"></div>
+    <div class="form-group"><label class="form-label">接口地址（留空即不发送；以 360 站长后台为准）</label><input type="text" class="form-input" data-config-key="seo_push_360_endpoint"></div>
+    <div class="form-group"><label class="form-label">单次批量上限（最大 50）</label><input type="number" class="form-input" data-config-key="seo_push_360_batch" min="1" max="50"></div>
+    <div class="form-group"><label class="form-label">本地日配额</label><input type="number" class="form-input" data-config-key="seo_push_360_daily_cap" min="1" max="500"></div>
+
+    <hr style="border:0;border-top:1px solid var(--border,#e5e5e5);margin:20px 0;">
+
+    <h4 style="margin:0 0 8px;">通用参数</h4>
+    <div class="form-group"><label class="form-label">失败重试次数上限</label><input type="number" class="form-input" data-config-key="seo_push_retry_max" min="0" max="5"></div>
+    <div class="form-group"><label class="form-label">HTTP 超时（秒）</label><input type="number" class="form-input" data-config-key="seo_push_http_timeout" min="1" max="30"></div>
+    <div class="form-group"><label class="form-label">日志保留天数</label><input type="number" class="form-input" data-config-key="seo_push_log_retention_days" min="1" max="3650"></div>
+</div>

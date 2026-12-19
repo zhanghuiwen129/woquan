@@ -4,18 +4,84 @@
 // ============================================================
 
 export const API_BASE = (() => {
-    const path = window.location.pathname;
-    const segments = path.split('/').filter(Boolean);
-    const last = segments.length - 1;
-    if (last >= 0 && segments[last] === 'admin') {
-        // URL: /hublog/admin/ 或 /admin/
-        return segments.length > 1
-            ? window.location.origin + '/' + segments.slice(0, last).join('/') + '/api/index.php'
-            : window.location.origin + '/api/index.php';
-    }
-    return window.location.origin + '/api/index.php';
+    // 以路径中最后一个 admin 段为锚点，而不是要求它必须是最后一段。
+    // 覆盖 /admin/、/admin/index.html、/sub/admin/index.html、/sub/admin/?tab=1 等场景；
+    // 此前只认末段为 admin，/admin/index.html 会回退到站点根 /api/index.php，子目录部署全站 404。
+    const segments = window.location.pathname.split('/').filter(Boolean);
+    const adminIndex = segments.lastIndexOf('admin');
+    const prefix = adminIndex > 0 ? '/' + segments.slice(0, adminIndex).join('/') : '';
+    return window.location.origin + prefix + '/api/index.php';
 })();
 export const BASE_URL = API_BASE.replace(/\/api\/index\.php$/, '');
+
+// ===== 敏感配置输入：保留掩码 + 显式清空 =====
+// 与后端 AdminSettingsController 的三态约定保持一致：
+//   掩码串 = 不修改；清空串 = 主动清空；空串 = 不修改（防误清）。
+export const SENSITIVE_MASK_PREFIX = '******HUBLOG_SENSITIVE_MASKED:';
+export const SENSITIVE_CLEAR_PREFIX = '******HUBLOG_SENSITIVE_CLEAR:';
+
+export function sensitiveMask(key) { return SENSITIVE_MASK_PREFIX + key; }
+export function sensitiveClear(key) { return SENSITIVE_CLEAR_PREFIX + key; }
+
+function isSensitiveMask(value, key) {
+    const v = String(value || '');
+    return v.startsWith(SENSITIVE_MASK_PREFIX) && (!key || v === sensitiveMask(key));
+}
+
+function findClearButton(el, key) {
+    return el?.parentElement?.querySelector('[data-clear-sensitive="' + key + '"]') || null;
+}
+
+/**
+ * 给敏感配置输入框绑定「清空」按钮。
+ * 仅在后端返回掩码占位串时显示按钮；用户手动改动后按钮复位为普通清空语义。
+ */
+export function bindSensitiveField(el, key) {
+    if (!el || !key || el.dataset.sensitiveBound === '1') return;
+    el.dataset.sensitiveBound = '1';
+    el.dataset.sensitiveKey = key;
+    el.dataset.originalValue = String(el.value || '');
+    if (isSensitiveMask(el.value, key)) {
+        el.dataset.masked = '1';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.dataset.clearSensitive = key;
+        btn.textContent = '清空';
+        btn.style.cssText = 'margin-left:6px;padding:4px 10px;font-size:12px;min-height:auto;';
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            el.value = sensitiveClear(key);
+            el.dataset.masked = '';
+            el.dataset.cleared = '1';
+            btn.textContent = '待清空';
+            showToast('已标记清空，点击保存后生效；重新输入密钥可撤销', 4000);
+        });
+        el.insertAdjacentElement('afterend', btn);
+    }
+    el.addEventListener('input', () => {
+        const current = String(el.value || '');
+        if (current.startsWith(SENSITIVE_CLEAR_PREFIX)) return;
+        if (isSensitiveMask(current, key)) {
+            el.dataset.masked = '1';
+            el.dataset.cleared = '';
+        } else {
+            el.dataset.masked = '';
+            el.dataset.cleared = '';
+        }
+        const btn = findClearButton(el, key);
+        if (btn) btn.textContent = '清空';
+    });
+}
+
+/** 返回本字段应提交的值；undefined 表示该键不提交（保留原值）。 */
+export function sensitiveSubmitValue(el, key) {
+    const v = String(el?.value ?? '').trim();
+    if (v.startsWith(SENSITIVE_MASK_PREFIX) || v === '') return undefined;
+    if (v.startsWith(SENSITIVE_CLEAR_PREFIX)) return sensitiveClear(key);
+    return v;
+}
 export let token = localStorage.getItem('hublog_token');
 // P0-3：cookie 鉴权模式（token 为空时依赖 httpOnly Cookie）下，写请求需带 CSRF 头。
 // csrfToken 由 fetchCsrf() 从 GET /csrf 取得（绑定当前用户身份，含 Cookie 回退识别）。
@@ -85,6 +151,54 @@ export async function request(url, opts={}) {
     }
     if(data.code!==200) throw new Error(data.message);
     return data.data;
+}
+
+// 取二进制资源（签名图等 GET 接口直接输出图片，<img src> 带不了 Bearer 头、
+// ?token= 又被禁用），统一复用 token/Cookie 鉴权后返回 Blob，由调用方生成本地 objectURL。
+// 内部共用：带鉴权 fetch + 统一错误处理（GET，无需 CSRF）
+async function _authFetch(url) {
+    const headers = {};
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(API_BASE + url, { headers, credentials: 'same-origin' });
+}
+async function _throwIfNotOk(res) {
+    if (res.ok) return;
+    // 错误形态是 JSON，尝试读出 message；读不到则用 HTTP 状态兜底
+    try {
+        const data = await res.json();
+        throw new Error(data.message || ('请求失败（' + res.status + '）'));
+    } catch (e) {
+        throw new Error(e.message || ('请求失败（' + res.status + '）'));
+    }
+}
+export async function requestBlob(url) {
+    const res = await _authFetch(url);
+    await _throwIfNotOk(res);
+    return await res.blob();
+}
+/**
+ * 带鉴权下载文件：用 Blob + objectURL 触发浏览器下载，避免在 URL 里拼接 JWT
+ * （?token= 已被后端禁用，拼进去既不生效又泄露到历史/日志）。返回服务端建议文件名。
+ */
+export async function downloadFile(url, fallbackName) {
+    const res = await _authFetch(url);
+    await _throwIfNotOk(res);
+    const blob = await res.blob();
+    // 从 Content-Disposition: attachment; filename="xxx" 提取文件名
+    let filename = fallbackName || 'download';
+    const cd = res.headers.get('content-disposition') || '';
+    const m = /filename\s*=\s*"([^"]+)"/i.exec(cd) || /filename\s*=\s*([^;]+)/i.exec(cd);
+    if (m) filename = m[1].trim();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+    return filename;
 }
 
 export function showToast(msg, ms) { const t=document.getElementById('toast'); t.textContent=msg; t.style.opacity=1; setTimeout(()=>t.style.opacity=0, ms||2000); }

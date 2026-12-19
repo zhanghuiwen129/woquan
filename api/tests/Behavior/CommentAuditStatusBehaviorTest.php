@@ -301,7 +301,9 @@ SQL);
         );
 
         $main = (string)file_get_contents(self::root() . '/api/core/Migration.php');
-        $this->assertStringContainsString('private static int $currentVersion = 108;', $main);
+        // 版本只增不减：V100 评论审核落地要求 currentVersion >= 100
+        preg_match('/private static int \$currentVersion = (\d+);/', $main, $mv);
+        $this->assertTrue((int)($mv[1] ?? 0) >= 100, 'currentVersion 必须 >= 100');
         $this->assertStringContainsString('migrate66 ~ migrate108', $main);
     }
 }

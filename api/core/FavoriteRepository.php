@@ -98,6 +98,15 @@ class FavoriteRepository
         );
     }
 
+    /** 公开收藏总数（个人主页统计用，不依赖当前访客上下文） */
+    public static function countAll(int $userId): int
+    {
+        return (int)Database::fetchColumn(
+            "SELECT COUNT(*) FROM favorites WHERE user_id = ?",
+            [$userId]
+        );
+    }
+
     /** list() —— 与列表同一 INNER JOIN + WHERE 的计数 */
     public static function countVisibleFavorites(int $userId, string $visWhere, array $visParams): int
     {

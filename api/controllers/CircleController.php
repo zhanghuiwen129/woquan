@@ -32,6 +32,7 @@ use Hublog\Core\Exception\HublogException;
 use Hublog\Core\BadgeService;
 use Hublog\Core\MediaHelper;
 use Hublog\Core\AuditNotice;
+use Hublog\Core\ExpHooks;
 
 class CircleController extends BaseController
 {
@@ -1116,6 +1117,10 @@ class CircleController extends BaseController
         }
 
         CircleRepository::updatePost($postId, $map[$action]);
+        // V111：内容被设精华 → 给帖作者加经验（biz_id=postId 幂等，取消再设不重复加）
+        if ($action === 'feature') {
+            ExpHooks::onPostFeatured((int)($post['user_id'] ?? 0), $postId);
+        }
         Cache::delete("post_{$postId}");
         $this->clearCircleListCache();
         // P0-11：timeline 命名空间升版。原 clearCache('timeline_v3_') 是早已失效的

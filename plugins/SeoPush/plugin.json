@@ -1,0 +1,47 @@
+{
+  "name": "SeoPush",
+  "title": "搜索引擎推送",
+  "description": "新动态发布后异步推送到百度、Bing/IndexNow、搜狗与360站长（360 默认关闭）",
+  "version": "1.0.0",
+  "author": "woquan",
+  "link": "https://woquan.com.cn",
+  "core_version": ">=2.16.0",
+  "permissions": [],
+  "hooks": ["post_created", "routes_register"],
+  "required_tables": [
+    {
+      "name": "plugin_seo_push_logs",
+      "primary_key": "id",
+      "columns": [
+        { "name": "id", "type": "bigint", "unsigned": true, "auto_increment": true },
+        { "name": "post_id", "type": "bigint", "unsigned": true, "default": 0 },
+        { "name": "url", "type": "varchar", "length": 512 },
+        { "name": "engine", "type": "varchar", "length": 16 },
+        { "name": "status", "type": "varchar", "length": 16, "default": "pending", "comment": "success/fail/skip_visibility/skip_quota/skip_not_configured" },
+        { "name": "http_code", "type": "int", "nullable": true },
+        { "name": "remain", "type": "int", "nullable": true },
+        { "name": "error_msg", "type": "varchar", "length": 255, "default": "" },
+        { "name": "attempt", "type": "tinyint", "default": 1 },
+        { "name": "batch_id", "type": "varchar", "length": 64 },
+        { "name": "created_at", "type": "datetime" },
+        { "name": "updated_at", "type": "datetime" },
+        { "name": "deleted_at", "type": "datetime", "nullable": true }
+      ],
+      "indexes": [
+        { "name": "idx_post_engine_status_time", "columns": ["post_id", "engine", "status", "created_at"] },
+        { "name": "idx_status_created", "columns": ["status", "created_at"] }
+      ]
+    }
+  ],
+  "required_columns": [],
+  "drop_tables_on_uninstall": false,
+  "admin_menu": [],
+  "admin_settings": {
+    "page": "settings.html",
+    "config_scope": "seo_push",
+    "title": "搜索引擎推送设置"
+  },
+  "install_hook": false,
+  "uninstall_hook": false,
+  "upgrade_hook": false
+}

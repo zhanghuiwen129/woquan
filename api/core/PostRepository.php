@@ -1978,7 +1978,8 @@ class PostRepository
         array $newImages,
         array $newVideos,
         array $newAttachments,
-        callable $refreshTags
+        callable $refreshTags,
+        ?callable $afterUpdate = null
     ): void {
         // 动态 UPDATE 列名白名单 + 正则双校验，字段名不进参数数组。
         $allowedFields = [
@@ -2047,6 +2048,11 @@ class PostRepository
             }
             $contentForTagsRefresh = ($updateData['content'] ?? '') . ' ' . ($titleForRefresh ?? '');
             $refreshTags($contentForTagsRefresh);
+
+            // 一期：发布端定价/取消收费与帖子更新同事务（由控制器回调注入）。
+            if ($afterUpdate !== null) {
+                $afterUpdate($id);
+            }
 
             Database::commit();
         } catch (\Throwable $e) {

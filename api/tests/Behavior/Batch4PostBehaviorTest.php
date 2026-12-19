@@ -474,7 +474,8 @@ SQL);
         $this->assertSame($this->originalTopicSearch('%P%', 10), PostRepository::searchTopics('%P%', 10));
         $this->assertSame($this->originalTopicList(10), PostRepository::fetchTopics(10));
         $this->assertSame($this->originalHotTopicTags(10), PostRepository::fetchHotTopicTags(10));
-        $this->assertSame(['name', 'post_count'], array_keys(PostRepository::fetchTopics(10)[0]));
+        // 2026-12-09 起 fetchTopics 返回 id 供前端拼 /topic/{id}（searchTopics 分支仍不含 id）
+        $this->assertSame(['id', 'name', 'post_count'], array_keys(PostRepository::fetchTopics(10)[0]));
         $this->assertSame([], PostRepository::searchTopics('%不存在%', 10), '空结果负例');
 
         [$visWhere, $visParams] = $this->guestWhere();
@@ -1049,7 +1050,7 @@ SQL);
     private function originalTopicList(int $limit): array
     {
         $stmt = $this->pdo()->prepare(
-            "SELECT name, post_count FROM topics
+            "SELECT id, name, post_count FROM topics
                      WHERE status = 1
                      ORDER BY post_count DESC, id ASC LIMIT ?"
         );

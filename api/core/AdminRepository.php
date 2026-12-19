@@ -266,7 +266,7 @@ class AdminRepository
             return null;
         }
         return Database::fetchOne(
-            "SELECT p.id, p.post_type, p.visibility, p.circle_id FROM posts p
+            "SELECT p.id, p.user_id, p.post_type, p.visibility, p.circle_id FROM posts p
 WHERE p.id = ? AND p.status = 1 AND p.visibility = 'public' LIMIT 1",
             [$id]
         ) ?: null;

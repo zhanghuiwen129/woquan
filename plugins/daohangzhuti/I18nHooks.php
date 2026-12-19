@@ -37,6 +37,10 @@ final class I18nHooks
      */
     public static function onPathAlias(array $ctx, string $base, array $settings): array
     {
+        // 仅导航主题启用本双语方案；其他主题（如问答主题）有各自的 /en/ 实现，避免重复处理。
+        if (($settings['active_theme'] ?? '') !== 'daohangzhuti') {
+            return $ctx;
+        }
         $path = (string)($ctx['path'] ?? '');
         $enPrefix = $base === '' ? '/en' : $base . '/en';
         if ($path === $enPrefix || str_starts_with($path, $enPrefix . '/')) {
@@ -57,6 +61,9 @@ final class I18nHooks
     public static function onFrontHtml(string $html, array $context): string
     {
         if (($context['lang'] ?? 'zh') !== 'en' || $html === '') {
+            return $html;
+        }
+        if (($context['theme'] ?? '') !== 'daohangzhuti') {
             return $html;
         }
         $themeDir = (string)($context['themeDir'] ?? '');
@@ -85,6 +92,9 @@ final class I18nHooks
      */
     public static function onSitemapUrls(array $urls, array $settings, string $base): array
     {
+        if (($settings['active_theme'] ?? '') !== 'daohangzhuti') {
+            return $urls;
+        }
         $extra = [];
         foreach ($urls as $url) {
             $loc = (string)($url['loc'] ?? '');

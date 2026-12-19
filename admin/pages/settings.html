@@ -6,6 +6,7 @@
                          现在一个大标签对应 1~3 个面板，面板内的说明横幅天然就是分区标题。
                          底部导航本质是「显示 / 隐藏入口」，已并入<i data-icon="puzzle"></i>功能开关，不再单列。 -->
                     <button class="setting-tab active" data-tab="site" data-action="switch-setting-tab">站点与界面</button>
+                    <button class="setting-tab" data-tab="member" data-action="switch-setting-tab"><i data-icon="coins"></i> 货币命名</button>
                     <button class="setting-tab" data-tab="content" data-action="switch-setting-tab">权限与内容</button>
                     <button class="setting-tab" data-tab="storage" data-action="switch-setting-tab">上传与存储</button>
                     <button class="setting-tab" data-tab="security" data-action="switch-setting-tab">安全限流</button>
@@ -50,24 +51,86 @@
                         <textarea class="form-input" id="setting-site_stats_code" placeholder="<script>...</script>" style="min-height:120px;resize:vertical;font-family:monospace;"></textarea>
                     </div>
                     <div class="form-group">
-                        <label>备案信息</label>
+                        <label>ICP 备案号</label>
                         <input type="text" class="form-input" id="setting-site_icp">
                     </div>
+                    <div class="form-group">
+                        <label>公安机关联网备案号</label>
+                        <input type="text" class="form-input" id="setting-site_police_beian" placeholder="例如：粤公网安备 44000000000000号">
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">按《公安机关网络空间安全监督检查办法》第七条第（一）项展示。备案手续本身需运营主体线下办理，此处只填已取得的备案号；留空则前台不展示。</p>
+                    </div>
+                    <hr style="margin:20px 0;border:none;border-top:1px solid #e5e5e5;">
+                    <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="globe"></i> 语言与地区</div>
+                    <div class="form-group">
+                        <label>默认语言</label>
+                        <select class="form-input" id="setting-site_language">
+                            <option value="zh-CN">简体中文</option>
+                            <option value="en">English</option>
+                        </select>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">站点界面默认显示的语言。英文版内容的自动翻译在「外部服务 → 英文翻译」配置。</p>
+                    </div>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="setting-allow_language_switch"> 允许用户切换语言</label>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">开启后前台展示语言切换入口，用户可自行在中文 / 英文间切换。</div>
+                    </div>
 
+                </div>
 
-                    <!-- V65：定时发布的真 cron 入口（站主填一次 token，再挂定时器） -->
-                    <div class="form-group" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border);">
-                        <label><i data-icon="clock"></i> 定时发布调度 Token</label>
-                        <input type="text" class="form-input" id="setting-cron_secret" placeholder="留空则关闭外部调度入口（默认只靠请求触发）">
-                        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">
-                            填一个随机串并保存后，外部每 5 分钟请求一次下面的地址，到点的定时动态才会准点发布。<br>
-                            没配定时器时，系统仍会沿用「每次有人访问时顺手检查」的老逻辑（夜间可能延迟到白天）。
-                        </p>
-                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center;">
-                            <button class="btn btn-default" data-action="copy-cron-curl">复制定时任务命令</button>
-                            <button class="btn btn-primary" data-action="run-cron-now">立即执行调度</button>
+                <!-- 会员与货币（V111）：货币命名从「站点与界面」移出，独立成 tab -->
+                <div id="setting-tab-member" class="hidden">
+                    <div class="setting-section">
+                        <div class="sec-head"><i data-icon="coins"></i> 货币命名（显示文案 · 术语覆盖层）</div>
+                        <div class="sec-body">
+                            <p class="field-wide" style="font-size:12px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.6;">
+                                给站内两种虚拟值自定义叫法（如把「钱包余额」改成「元宝」、「积分」改成「成长值」）。<strong>只改显示名称，不改变金额、汇率与结算逻辑</strong>；留空沿用默认。改完前台/App 立即生效。
+                            </p>
+                            <div class="field-wide currency-name-grid">
+                                <div class="form-group" style="margin:0;">
+                                    <label>余额 · 显示名（默认：钱包余额）</label>
+                                    <input type="text" class="form-input" id="setting-currency_balance_name" placeholder="钱包余额">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>余额 · 单位（默认：元）</label>
+                                    <input type="text" class="form-input" id="setting-currency_balance_unit" placeholder="元">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>余额 · 符号（默认：¥）</label>
+                                    <input type="text" class="form-input" id="setting-currency_balance_symbol" placeholder="¥">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>余额 · 金额格式（{symbol}{n}）</label>
+                                    <input type="text" class="form-input" id="setting-currency_balance_format" placeholder="{symbol}{n}">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>余额 · 小数位（默认：2）</label>
+                                    <input type="number" min="0" max="6" class="form-input" id="setting-currency_balance_decimals" placeholder="2">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>积分 · 显示名（默认：积分）</label>
+                                    <input type="text" class="form-input" id="setting-currency_points_name" placeholder="积分">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>积分 · 单位（默认：分）</label>
+                                    <input type="text" class="form-input" id="setting-currency_points_unit" placeholder="分">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>积分 · 符号（默认：空）</label>
+                                    <input type="text" class="form-input" id="setting-currency_points_symbol" placeholder="留空则用单位">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>积分 · 金额格式（{n} {unit}）</label>
+                                    <input type="text" class="form-input" id="setting-currency_points_format" placeholder="{n} {unit}">
+                                </div>
+                                <div class="form-group" style="margin:0;">
+                                    <label>积分 · 小数位（默认：0）</label>
+                                    <input type="number" min="0" max="6" class="form-input" id="setting-currency_points_decimals" placeholder="0">
+                                </div>
+                            </div>
+                            <p class="field-wide" style="font-size:12px;color:var(--text-muted,#888);margin:12px 0 0;line-height:1.6;">
+                                多语言命名（高级）：如需英文站显示不同叫法，可填 JSON，例如 <code>{"en":{"balance":{"name":"Gold"},"points":{"name":"Points"}}}</code>。留空表示各语言用同一名称。
+                            </p>
+                            <textarea class="form-input field-wide" id="setting-currency_i18n" placeholder='{"en":{"balance":{"name":"Gold"},"points":{"name":"Points"}}}' style="min-height:70px;resize:vertical;font-family:monospace;margin-top:8px;"></textarea>
                         </div>
-                        <pre id="cron-curl-tip" style="margin-top:10px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-all;line-height:1.6;"></pre>
                     </div>
                 </div>
 
@@ -146,6 +209,18 @@
                         <div style="margin:0 0 12px;font-size:12px;color:var(--text-muted);line-height:1.7;">
                             这里管的是「<strong style="color:var(--text-secondary);">能不能做</strong>」；「功能开关」页管的是「<strong style="color:var(--text-secondary);">入口露不露</strong>」，两者是不同粒度 —— 那边关了，这边就算允许也不会显示对应按钮。
                         </div>
+                        <hr style="margin:20px 0;border:none;border-top:1px solid #e5e5e5;">
+                        <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="user-check"></i> 注册治理</div>
+                        <div class="form-grid2">
+                            <div class="form-group">
+                                <label>禁用昵称（英文逗号分隔，包含即禁用，如 admin）</label>
+                                <input type="text" class="form-input" id="setting-forbidden_nicknames" placeholder="admin,管理员,root">
+                            </div>
+                            <div class="form-group">
+                                <label>允许注册的邮箱后缀（英文逗号分隔，留空表示不限制）</label>
+                                <input type="text" class="form-input" id="setting-allowed_email_domains" placeholder="example.com,gmail.com,qq.com">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -170,6 +245,47 @@
                             </div>
                             <div class="form-group">
                                 <label><input type="checkbox" id="setting-title_required"> 发布动态必须填写标题</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-section">
+                        <div class="sec-head"><i data-icon="clock"></i> 定时发布调度</div>
+                        <div class="sec-body">
+                            <!-- V65：定时发布的真 cron 入口（站主填一次 token，再挂定时器） -->
+                            <div class="form-group">
+                                <label>定时发布调度 Token</label>
+                                <input type="text" class="form-input" id="setting-cron_secret" placeholder="留空则关闭外部调度入口（默认只靠请求触发）">
+                                <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">
+                                    填一个随机串并保存后，外部每 5 分钟请求一次下面的地址，到点的定时动态才会准点发布。<br>
+                                    没配定时器时，系统仍会沿用「每次有人访问时顺手检查」的老逻辑（夜间可能延迟到白天）。
+                                </p>
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+                                    <button class="btn btn-default" data-action="copy-cron-curl">复制定时任务命令</button>
+                                    <button class="btn btn-primary" data-action="run-cron-now">立即执行调度</button>
+                                </div>
+                                <pre id="cron-curl-tip" style="margin-top:10px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-all;line-height:1.6;"></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-section">
+                        <div class="sec-head"><i data-icon="database"></i> 自动备份</div>
+                        <div class="sec-body">
+                            <div class="form-group">
+                                <label><input type="checkbox" id="setting-backup_auto_enabled"> 启用自动备份</label>
+                                <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 12px;line-height:1.6;">
+                                    开启后可通过定时任务调用自动备份接口（同时清理超出保留数量的旧备份）。未开启时，仍可在「系统升级」页手动创建备份。
+                                </p>
+                            </div>
+                            <div class="form-group">
+                                <label>自动备份 Cron Secret</label>
+                                <input type="text" class="form-input" id="setting-backup_cron_secret" placeholder="至少 16 位随机串，留空则禁用外部调用" autocomplete="off">
+                                <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">与定时发布 Token 分开管理；管理员身份在本站后台可直接触发，外部定时器需带此密钥。</p>
+                            </div>
+                            <div class="form-group">
+                                <label>保留备份份数</label>
+                                <input type="number" class="form-input" id="setting-backup_auto_keep" min="1" max="30" step="1" value="7">
                             </div>
                         </div>
                     </div>
@@ -200,15 +316,6 @@
                                 <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">
                                     关闭后，App 端「发布到圈子」「仅本圈可见」等入口不再展示，用户发布的动态一律是全站动态。<br>
                                     已发布的旧动态不受影响，仍按原可见范围展示。
-                                </div>
-                            </div>
-                            <div class="form-group field-wide">
-                                <label>高德地图 Web 服务 Key（可选）</label>
-                                <input type="text" class="form-input" id="setting-amap_web_key" placeholder="留空则只显示城市级位置或坐标" autocomplete="off">
-                                <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">
-                                    用于把用户定位的经纬度反查成中文地名（如「北京市 · 朝阳区 · 三里屯」）。<br>
-                                    <strong>留空也能定位</strong>：只会显示城市级位置或经纬度，用户可在发布页点击位置名称自行修改。<br>
-                                    申请：<a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener">高德开放平台控制台</a> → 创建应用 → 添加 Key → 服务平台选「Web服务」。
                                 </div>
                             </div>
                         </div>
@@ -246,20 +353,22 @@
                                     默认关闭。开启后动态详情按下方模板生成新地址，旧 <code>/p/{id}</code> 自动 301 到新地址；关闭后新地址 301 回默认路径，模板配置保留不丢失。
                                 </div>
                             </div>
-                            <div class="form-group field-wide">
-                                <label class="form-label" for="setting-url_rule_post">动态详情模板</label>
-                                <input type="text" class="form-input" id="setting-url_rule_post" placeholder="/p/{id}.html" value="/p/{id}" autocomplete="off">
-                                <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
-                                    相对站点根目录，以 <code>/</code> 开头，必须包含一次 <code>{id}</code>，且至少有一个静态片段。示例：<code>/p/{id}.html</code>、<code>/post-{id}.html</code>、<code>/article/{id}</code>。不要写 <code>$base</code> 或 <code>/index.php</code>。
+                            <div class="url-rule-grid field-wide">
+                                <div class="form-group">
+                                    <label class="form-label" for="setting-url_rule_post">动态详情模板</label>
+                                    <input type="text" class="form-input" id="setting-url_rule_post" placeholder="/p/{id}.html" value="/p/{id}" autocomplete="off">
+                                    <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
+                                        相对站点根目录，以 <code>/</code> 开头，必须包含一次 <code>{id}</code>，且至少有一个静态片段。示例：<code>/p/{id}.html</code>、<code>/post-{id}.html</code>、<code>/article/{id}</code>。不要写 <code>$base</code> 或 <code>/index.php</code>。
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="form-group field-wide">
-                                <label class="form-label" for="setting-url_rule_category">分类聚合模板（P1 开放，当前灰显）</label>
-                                <input type="text" class="form-input" id="setting-url_rule_category" value="/c/{id}" disabled autocomplete="off">
-                            </div>
-                            <div class="form-group field-wide">
-                                <label class="form-label" for="setting-url_rule_user">用户主页模板（P1 开放，当前灰显）</label>
-                                <input type="text" class="form-input" id="setting-url_rule_user" value="/u/{username}" disabled autocomplete="off">
+                                <div class="form-group">
+                                    <label class="form-label" for="setting-url_rule_category">分类聚合模板（P1 开放，当前灰显）</label>
+                                    <input type="text" class="form-input" id="setting-url_rule_category" value="/c/{id}" disabled autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="setting-url_rule_user">用户主页模板（P1 开放，当前灰显）</label>
+                                    <input type="text" class="form-input" id="setting-url_rule_user" value="/u/{username}" disabled autocomplete="off">
+                                </div>
                             </div>
                             <div id="url-rule-feedback" style="min-height:20px;margin:6px 0;font-size:13px;line-height:1.6;"></div>
                             <div id="url-rule-preview" style="padding:12px;background:var(--notice-bg);border-left:3px solid var(--info);border-radius:4px;font-size:13px;color:var(--text);line-height:1.8;"></div>
@@ -297,8 +406,8 @@
                         <div class="form-group" style="margin-top:16px;max-width:460px;">
                             <label class="form-label" for="site-mode-guard">运行层 API 拦截（二期灰度）</label>
                             <select class="form-input" id="site-mode-guard">
-                                <option value="off">关闭（默认，只影响后台菜单，零风险）</option>
-                                <option value="log">仅记录不拦截（灰度观察）</option>
+                                <option value="off">关闭（不检查，只影响后台菜单）</option>
+                                <option value="log">仅记录不拦截（默认 · 灰度观察）</option>
                                 <option value="on">启用拦截（被关模块 API 返回 4230）</option>
                             </select>
                             <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
@@ -504,6 +613,35 @@
                     <div style="margin:6px 0 12px;font-size:12px;color:var(--text-muted);line-height:1.7;">拖动下方卡片调整顺序。发布按钮悬浮在中间不参与排序，系统会把排序后的项目自动均衡分配到它左右两侧。</div>
                     <div id="nav-sort-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
                     <input type="hidden" id="setting-nav_items_order" value="home,search,messages,favorites,profile">
+
+                    <hr style="margin:22px 0;border:none;border-top:1px solid #e5e5e5;">
+                    <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="gift"></i> 积分商城与大转盘 <span class="sec-hint" style="font-weight:400;font-size:12px;color:var(--text-muted);">后端已在用，此处补回配置界面</span></div>
+                    <div class="switch-grid" style="margin-bottom:12px;">
+                        <div class="switch-card">
+                            <label><input type="checkbox" id="setting-mall_switch"> <span class="sc-title">开启积分商城</span></label>
+                            <div class="sc-desc">关闭后商城入口与兑换接口不再开放</div>
+                        </div>
+                        <div class="switch-card">
+                            <label><input type="checkbox" id="setting-shop_user_post"> <span class="sc-title">允许用户发布商品</span></label>
+                            <div class="sc-desc">普通用户可自行上架商品到积分商城</div>
+                        </div>
+                    </div>
+                    <div class="form-grid2">
+                        <div class="form-group field-wide">
+                            <label>商城公告</label>
+                            <input type="text" class="form-input" id="setting-shop_notice" placeholder="留空则不显示公告">
+                        </div>
+                        <div class="form-group">
+                            <label>大转盘单次消耗积分</label>
+                            <input type="number" class="form-input" id="setting-wheel_cost" min="0" placeholder="20">
+                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">每次转动扣除的积分数（默认 20，设为 0 则免费抽）。</div>
+                        </div>
+                        <div class="form-group">
+                            <label>每日免费抽奖次数</label>
+                            <input type="number" class="form-input" id="setting-wheel_free_daily" min="0" placeholder="1">
+                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">每位用户每天可免费抽奖的次数（默认 1，设为 0 则无免费次数）。</div>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="setting-tab-upload" class="hidden">
@@ -512,22 +650,30 @@
                         <div class="sec-tip">图片和视频支持秒传去重，相同内容的文件只保存一份物理文件，节省存储空间。数量 / 大小上限填 <strong>0</strong> 表示禁止上传该类型文件。</div>
                         <div class="sec-body">
                             <div class="form-group">
-                                <label><input type="checkbox" id="setting-allow_upload_image"> 允许上传图片</label>
+                                <div class="switch-grid upload-switch-grid">
+                                    <div class="switch-card">
+                                        <label><input type="checkbox" id="setting-allow_upload_image"> <span class="sc-title">允许上传图片</span></label>
+                                        <div class="sc-desc">关闭后全站禁止上传图片，动态与评论均不可附图</div>
+                                    </div>
+                                    <div class="switch-card">
+                                        <label><input type="checkbox" id="setting-upload_compress"> <span class="sc-title">上传时压缩图片</span></label>
+                                        <div class="sc-desc">大图自动等比压缩到下方设定的最大宽度</div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="form-group">
-                                <label>单次上传最大数量（0 = 禁止）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_images" min="0" max="50">
-                            </div>
-                            <div class="form-group">
-                                <label>单张最大大小（MB）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_size" min="1" max="100">
-                            </div>
-                            <div class="form-group">
-                                <label><input type="checkbox" id="setting-upload_compress"> 上传时压缩图片</label>
-                            </div>
-                            <div class="form-group">
-                                <label>压缩后最大宽度（像素）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_width" min="100" max="10000">
+                            <div class="form-group field-wide upload-num-grid">
+                                <div class="form-group">
+                                    <label>单次上传最大数量（0 = 禁止）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_images" min="0" max="50">
+                                </div>
+                                <div class="form-group">
+                                    <label>单张最大大小（MB）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_size" min="1" max="100">
+                                </div>
+                                <div class="form-group">
+                                    <label>压缩后最大宽度（像素）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_width" min="100" max="10000">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -537,7 +683,16 @@
                         <div class="sec-tip">云存储直传（OSS / COS / 七牛）由浏览器直接传给对象存储，服务端不接触文件，因此无法加水印；GIF 为保证动图效果会跳过。</div>
                         <div class="sec-body">
                             <div class="form-group">
-                                <label><input type="checkbox" id="setting-watermark_enabled" data-change="toggle-watermark-fields"> 启用水印</label>
+                                <div class="switch-grid upload-switch-grid">
+                                    <div class="switch-card">
+                                        <label><input type="checkbox" id="setting-watermark_enabled" data-change="toggle-watermark-fields"> <span class="sc-title">启用水印</span></label>
+                                        <div class="sc-desc">开启后按下方设置给图片加水印（仅本地存储生效）</div>
+                                    </div>
+                                    <div class="switch-card">
+                                        <label><input type="checkbox" id="setting-watermark_apply_avatar"> <span class="sc-title">对头像也加水印</span></label>
+                                        <div class="sc-desc">开启后用户头像同样会被加上水印</div>
+                                    </div>
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label>水印类型</label>
@@ -588,43 +743,42 @@
                                 </div>
                             </div>
 
-                            <div class="form-group">
-                                <label>水印位置</label>
-                                <select class="form-input" id="setting-watermark_position">
-                                    <option value="top-left">左上</option>
-                                    <option value="top-center">上中</option>
-                                    <option value="top-right">右上</option>
-                                    <option value="middle-left">左中</option>
-                                    <option value="center">居中</option>
-                                    <option value="middle-right">右中</option>
-                                    <option value="bottom-left">左下</option>
-                                    <option value="bottom-center">下中</option>
-                                    <option value="bottom-right">右下</option>
-                                    <option value="tile">平铺</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>不透明度（%，越大越清晰）</label>
-                                <input type="number" class="form-input" id="setting-watermark_opacity" min="0" max="100">
-                            </div>
-                            <div class="form-group">
-                                <label>边距（px）</label>
-                                <input type="number" class="form-input" id="setting-watermark_margin" min="0" max="200">
-                            </div>
-                            <div class="form-group">
-                                <label>旋转角度（顺时针，平铺时常用 30 ~ 45 度）</label>
-                                <input type="number" class="form-input" id="setting-watermark_rotate" min="0" max="360">
-                            </div>
-                            <div class="form-group">
-                                <label>最小尺寸阈值（px，短边小于此值不加水印）</label>
-                                <input type="number" class="form-input" id="setting-watermark_min_size" min="0" max="2000">
-                            </div>
-                            <div class="form-group">
-                                <label><input type="checkbox" id="setting-watermark_apply_avatar"> 对头像也加水印</label>
-                            </div>
-                            <div class="form-group">
-                                <button type="button" class="btn" data-action="preview-watermark">预览效果</button>
-                                <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">按当前表单值生成，无需保存</span>
+                            <div class="watermark-meta-grid field-wide">
+                                <div class="form-group">
+                                    <label>水印位置</label>
+                                    <select class="form-input" id="setting-watermark_position">
+                                        <option value="top-left">左上</option>
+                                        <option value="top-center">上中</option>
+                                        <option value="top-right">右上</option>
+                                        <option value="middle-left">左中</option>
+                                        <option value="center">居中</option>
+                                        <option value="middle-right">右中</option>
+                                        <option value="bottom-left">左下</option>
+                                        <option value="bottom-center">下中</option>
+                                        <option value="bottom-right">右下</option>
+                                        <option value="tile">平铺</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>不透明度（%，越大越清晰）</label>
+                                    <input type="number" class="form-input" id="setting-watermark_opacity" min="0" max="100">
+                                </div>
+                                <div class="form-group">
+                                    <label>边距（px）</label>
+                                    <input type="number" class="form-input" id="setting-watermark_margin" min="0" max="200">
+                                </div>
+                                <div class="form-group">
+                                    <label>旋转角度（顺时针，平铺时常用 30 ~ 45 度）</label>
+                                    <input type="number" class="form-input" id="setting-watermark_rotate" min="0" max="360">
+                                </div>
+                                <div class="form-group">
+                                    <label>最小尺寸阈值（px，短边小于此值不加水印）</label>
+                                    <input type="number" class="form-input" id="setting-watermark_min_size" min="0" max="2000">
+                                </div>
+                                <div class="form-group">
+                                    <button type="button" class="btn" data-action="preview-watermark">预览效果</button>
+                                    <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">按当前表单值生成，无需保存</span>
+                                </div>
                             </div>
                             <div id="watermark-canvas-box" style="display:none;margin-bottom:16px;">
                                 <img id="watermark-canvas-img" style="max-width:100%;border:1px solid var(--border);border-radius:6px;">
@@ -635,16 +789,19 @@
                     <div class="setting-section">
                         <div class="sec-head"><i data-icon="video"></i> 视频上传</div>
                         <div class="sec-body">
-                            <div class="form-group">
-                                <label><input type="checkbox" id="setting-allow_upload_video"> 允许上传视频</label>
-                            </div>
-                            <div class="form-group">
-                                <label>单次上传最大数量（0 = 禁止）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_videos" min="0" max="20">
-                            </div>
-                            <div class="form-group">
-                                <label>单个最大大小（MB）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_video_size" min="1" max="500">
+                            <div class="upload-inline-grid field-wide cols-3">
+                                <div class="switch-card">
+                                    <label><input type="checkbox" id="setting-allow_upload_video"> <span class="sc-title">允许上传视频</span></label>
+                                    <div class="sc-desc">关闭后全站禁止上传视频，动态与评论均不可附视频</div>
+                                </div>
+                                <div class="form-group">
+                                    <label>单次上传最大数量（0 = 禁止）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_videos" min="0" max="20">
+                                </div>
+                                <div class="form-group">
+                                    <label>单个最大大小（MB）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_video_size" min="1" max="500">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -652,20 +809,23 @@
                     <div class="setting-section">
                         <div class="sec-head"><i data-icon="paper-clip"></i> 附件上传</div>
                         <div class="sec-body">
-                            <div class="form-group">
-                                <label><input type="checkbox" id="setting-allow_upload_attachment"> 允许上传附件</label>
-                            </div>
-                            <div class="form-group">
-                                <label>单次上传最大数量（0 = 禁止）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_attachments" min="0" max="50">
-                            </div>
-                            <div class="form-group">
-                                <label>单个最大大小（MB）</label>
-                                <input type="number" class="form-input" id="setting-upload_max_attachment_size" min="1" max="500">
-                            </div>
-                            <div class="form-group">
-                                <label>允许的后缀（英文逗号分隔）</label>
-                                <input type="text" class="form-input" id="setting-upload_attachment_exts" placeholder="zip,rar,7z,pdf,doc,docx,xls,xlsx,ppt,pptx,txt">
+                            <div class="upload-inline-grid field-wide cols-4">
+                                <div class="switch-card">
+                                    <label><input type="checkbox" id="setting-allow_upload_attachment"> <span class="sc-title">允许上传附件</span></label>
+                                    <div class="sc-desc">关闭后全站禁止上传附件</div>
+                                </div>
+                                <div class="form-group">
+                                    <label>单次上传最大数量（0 = 禁止）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_attachments" min="0" max="50">
+                                </div>
+                                <div class="form-group">
+                                    <label>单个最大大小（MB）</label>
+                                    <input type="number" class="form-input" id="setting-upload_max_attachment_size" min="1" max="500">
+                                </div>
+                                <div class="form-group">
+                                    <label>允许的后缀（英文逗号分隔）</label>
+                                    <input type="text" class="form-input" id="setting-upload_attachment_exts" placeholder="zip,rar,7z,pdf,doc,docx,xls,xlsx,ppt,pptx,txt">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -811,6 +971,15 @@
                 </div>
 
                 <div id="setting-tab-security" class="hidden">
+                    <div style="margin-bottom:16px;padding:12px;background:var(--notice-bg);border-left:3px solid var(--warn);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
+                        <strong><i data-icon="shield"></i> 系统维护（高危闸门）</strong><br>
+                        下列开关允许后台执行远程脚本 / 安装操作，属于供应链安全闸门，默认关闭、仅管理员可改且写入审计日志。
+                    </div>
+                    <div class="form-group" style="margin-bottom:16px;">
+                        <label><input type="checkbox" id="setting-ai_auto_install"> 允许后台远程自动安装（默认关闭，开启后才会执行 shell 安装脚本）</label>
+                        <div style="font-size:12px;color:var(--warn);margin-top:4px;">出于供应链安全，默认拒绝任何远程脚本执行；仅在确认可信网络与镜像后临时开启，操作会写入后台审计日志。该开关同时控制「外部服务 → AI 服务」里的一键安装 Ollama 按钮。</div>
+                    </div>
+                    <hr style="margin:20px 0;border:none;border-top:1px solid #e5e5e5;">
                     <div class="form-group">
                         <label>接口限流：每窗口最大请求数</label>
                         <input type="number" class="form-input" id="setting-rate_limit_requests" min="10" max="10000">
@@ -820,12 +989,17 @@
                         <input type="number" class="form-input" id="setting-rate_limit_window" min="10" max="3600">
                     </div>
                     <div class="form-group">
-                        <label>禁用昵称（英文逗号分隔，包含即禁用，如 admin）</label>
-                        <input type="text" class="form-input" id="setting-forbidden_nicknames" placeholder="admin,管理员,root">
+                        <label>网络日志留存天数</label>
+                        <input type="number" class="form-input" id="setting-log_retention_days" min="180" max="3650">
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">《网络安全法》第二十一条要求不少于 180 天，低于下限自动按 180 天执行。延长留存会在隐私政策中说明。</p>
                     </div>
                     <div class="form-group">
-                        <label>允许注册的邮箱后缀（英文逗号分隔，留空表示不限制）</label>
-                        <input type="text" class="form-input" id="setting-allowed_email_domains" placeholder="example.com,gmail.com,qq.com">
+                        <label>个性化推荐总开关</label>
+                        <select class="form-input" id="setting-personalized_recommend_enabled">
+                            <option value="1">开启（用户仍可单独关闭）</option>
+                            <option value="0">关闭（推荐流退化为最新流）</option>
+                        </select>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">对应《算法推荐管理规定》第十七条：关闭后不再计算用户兴趣画像。</p>
                     </div>
                     <hr style="margin:20px 0;border:none;border-top:1px solid #e5e5e5;">
                     <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="lock"></i> 密码策略</div>
@@ -844,18 +1018,6 @@
                     </div>
                     <div class="form-group">
                         <label><input type="checkbox" id="setting-password_require_special"> 密码必须包含特殊字符</label>
-                    </div>
-                    <hr style="margin:20px 0;border:none;border-top:1px solid #e5e5e5;">
-                    <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="globe"></i> 国际化设置</div>
-                    <div class="form-group">
-                        <label>默认语言</label>
-                        <select class="form-input" id="setting-site_language">
-                            <option value="zh-CN">简体中文</option>
-                            <option value="en">English</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label><input type="checkbox" id="setting-allow_language_switch"> 允许用户切换语言</label>
                     </div>
                 </div>
 
@@ -880,9 +1042,8 @@
 
                     <!-- 一键安装 Ollama -->
                     <div style="margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--notice-bg);">
-                        <div class="form-group" style="margin-bottom:10px;">
-                            <label><input type="checkbox" id="setting-ai_auto_install"> 允许后台远程自动安装（默认关闭，开启后才会执行 shell 安装脚本）</label>
-                            <div style="font-size:12px;color:var(--warn);margin-top:4px;">出于供应链安全，默认拒绝任何远程脚本执行；仅在确认可信网络与镜像后临时开启，操作会写入后台审计日志。</div>
+                        <div style="font-size:12px;color:var(--warn);margin-bottom:10px;">
+                            <i data-icon="shield"></i> 一键安装属于高危远程脚本操作，需先在「<strong>安全限流 → 系统维护</strong>」中开启「允许后台远程自动安装」闸门后，下方按钮才会真正执行。
                         </div>
                         <div class="card-head">
                             <div>
@@ -977,6 +1138,80 @@ ollama pull llama3.2</pre>
                     <div class="form-group" style="display:flex;gap:12px;align-items:center;">
                         <button class="btn btn-default" data-action="test-ai-comment">测试 AI 调用</button>
                         <span id="ai-test-result" style="font-size:13px;color:var(--text-secondary);"></span>
+                    </div>
+
+                    <hr style="margin:22px 0;border:none;border-top:1px solid #e5e5e5;">
+                    <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="shield-check"></i> AI 内容审核 <span class="sec-hint" style="font-weight:400;font-size:12px;color:var(--text-muted);">后端审核器已在用，此处补回配置界面</span></div>
+                    <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.6;">
+                        发布内容时调用 AI 做违规/敏感词判定。接口留空时自动沿用上方「AI 自动评论」的 API 配置；默认关闭，需显式开启。
+                    </p>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="setting-ai_audit_enabled"> 启用 AI 内容审核</label>
+                    </div>
+                    <div class="form-group">
+                        <label>服务商</label>
+                        <select class="form-input" id="setting-ai_audit_provider">
+                            <option value="ollama">Ollama（本地部署）</option>
+                            <option value="deepseek">DeepSeek（深度求索）</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="zhipu">智谱 AI（GLM）</option>
+                            <option value="moonshot">Moonshot（月之暗面）</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>API 接口地址（留空沿用 AI 自动评论）</label>
+                        <input type="text" class="form-input" id="setting-ai_audit_api_url" placeholder="http://localhost:11434/v1/chat/completions">
+                    </div>
+                    <div class="form-group">
+                        <label>API Key（留空沿用 AI 自动评论）</label>
+                        <input type="password" class="form-input" id="setting-ai_audit_api_key" placeholder="留空沿用上方配置" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>模型名称（留空沿用 AI 自动评论）</label>
+                        <input type="text" class="form-input" id="setting-ai_audit_model" placeholder="llama3.2">
+                    </div>
+                    <div class="form-group">
+                        <label>自定义敏感词（英文逗号分隔，命中即判定违规）</label>
+                        <textarea class="form-input" id="setting-ai_audit_custom_words" placeholder="词1,词2,词3" style="min-height:70px;resize:vertical;"></textarea>
+                    </div>
+                </div>
+
+                <div id="setting-tab-map" class="hidden">
+                    <div style="margin-bottom:16px;padding:12px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
+                        <strong><i data-icon="map-pin"></i> 地图服务</strong><br>
+                        高德 Web 服务 Key 属于第三方 API 凭证，与定位功能开关（「权限与内容 → 互动功能」）分开管理：开关决定功能是否开放，这里填的凭证决定地名反查精度。
+                    </div>
+                    <div class="form-group field-wide">
+                        <label>高德地图 Web 服务 Key（可选）</label>
+                        <input type="text" class="form-input" id="setting-amap_web_key" placeholder="留空则只显示城市级位置或坐标" autocomplete="off">
+                        <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">
+                            用于把用户定位的经纬度反查成中文地名（如「北京市 · 朝阳区 · 三里屯」）。<br>
+                            <strong>留空也能定位</strong>：只会显示城市级位置或经纬度，用户可在发布页点击位置名称自行修改。<br>
+                            申请：<a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener">高德开放平台控制台</a> → 创建应用 → 添加 Key → 服务平台选「Web服务」。
+                        </div>
+                    </div>
+                </div>
+
+                <div id="setting-tab-i18n" class="hidden">
+                    <div style="margin-bottom:16px;padding:12px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
+                        <strong>英文版内容翻译</strong><br>
+                        翻译 /en/ 下的问题正文、回答、评论等用户内容，结果会缓存，同一段内容只调用一次。接口地址、密钥、模型留空时自动沿用上方「AI 自动评论」的配置。
+                    </div>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="setting-i18n_translate_enabled"> 启用英文版内容自动翻译</label>
+                    </div>
+                    <div class="form-group">
+                        <label>API 接口地址（留空则沿用 AI 自动评论）</label>
+                        <input type="text" class="form-input" id="setting-i18n_translate_api_url" placeholder="https://api.deepseek.com/v1/chat/completions">
+                    </div>
+                    <div class="form-group">
+                        <label>API Key（留空则沿用 AI 自动评论）</label>
+                        <input type="password" class="form-input" id="setting-i18n_translate_api_key" placeholder="留空沿用上方配置" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>模型名称（留空则沿用 AI 自动评论）</label>
+                        <input type="text" class="form-input" id="setting-i18n_translate_model" placeholder="留空沿用上方配置">
                     </div>
                 </div>
 

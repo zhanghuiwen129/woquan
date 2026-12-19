@@ -27,6 +27,20 @@ class Mailer
     }
 
     /**
+     * 邮件模板改名入口：只作用于实际发出的主题/正文，不改模板源码与数据库。
+     *
+     * 与前台一处注入同口径——部署者改了货币显示名后，邮件模板里的默认词同步生效；
+     * 未改名时原样返回，内置验证码/重置密码邮件不会有任何变化。
+     */
+    public static function localize(string $text, array $settings): string
+    {
+        return CurrencyNames::applyToText(
+            $text,
+            CurrencyNames::resolve($settings, (string)($settings['site_language'] ?? 'zh-CN'))
+        );
+    }
+
+    /**
      * 发送邮件（支持 SMTP 和 PHP mail()）
      *
      * @param string $to      收件人邮箱
@@ -37,6 +51,10 @@ class Mailer
     public static function send(string $to, string $subject, string $body, bool $isHtml = true): bool
     {
         $settings = self::getSettings();
+
+        // 货币改名覆盖层：模板里的默认货币名按站点配置下发，不写回模板/数据库
+        $subject = self::localize($subject, $settings);
+        $body    = self::localize($body, $settings);
 
         // mail_enabled 为 '0' 或 mail_host 为空时，回退到 PHP mail()
         $useSmtp = ($settings['mail_enabled'] ?? '0') === '1'

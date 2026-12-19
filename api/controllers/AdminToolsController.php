@@ -62,6 +62,39 @@ class AdminToolsController extends AdminController
                 return Response::error('不支持的导出类型', 400);
         }
 
+        // 合规留痕：数据导出统一审计；携带 case_no 时升级为「协查专用」留痕，
+        // 记录受理/审批/范围/条数/经办，满足 176 号令第七条第（十一）项协助取证要求。
+        $admin = $this->requireAdmin($request);
+        $caseNo = trim((string)$request->getString('case_no'));
+        $rows = is_array($data) ? count($data) : 0;
+        if ($caseNo !== '') {
+            \Hublog\Core\ComplianceAudit::recordAssistExport(
+                (int)($admin['id'] ?? 0),
+                $caseNo,
+                (string)$request->getString('legal_basis'),
+                $request->getInt('approver_id'),
+                $type,
+                $rows,
+                (string)$request->getString('deliver_to'),
+                $request->getIp()
+            );
+        } else {
+            // 常规导出也留底，action 标记为普通数据导出，与协查导出区分
+            try {
+                \Hublog\Core\Database::insert('admin_audit_logs', [
+                    'admin_id' => (int)($admin['id'] ?? 0),
+                    'action' => 'admin.data_export',
+                    'target_type' => 'export',
+                    'target_id' => mb_substr($type, 0, 64),
+                    'detail' => (string)json_encode(['type' => $type, 'format' => $format, 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'ip' => mb_substr($request->getIp(), 0, 45),
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
+            } catch (\Throwable $e) {
+                // 审计失败不阻断导出
+            }
+        }
+
         if ($format === 'csv') {
             // CSV 导出
             header('Content-Type: text/csv; charset=utf-8');
@@ -278,10 +311,10 @@ class AdminToolsController extends AdminController
 
         // 未配置 secret：直接拒绝，防止被空值/默认值绕过
         if ($configuredSecret === '') {
-            return Response::error('未配置自动备份 Cron Secret，已阻止外部调用。请先在后台「系统设置 → 备份」里设置 ≥ 16 位的密钥。', 403);
+            return Response::error('未配置自动备份 Cron Secret，已阻止外部调用。请先在后台「系统设置 → 权限与内容 → 自动备份」里设置 ≥ 16 位的密钥。', 403);
         }
         if (strlen($configuredSecret) < 16) {
-            return Response::error('Cron Secret 长度不足 16 位，不安全，请在后台「系统设置 → 备份」里修改。', 403);
+            return Response::error('Cron Secret 长度不足 16 位，不安全，请在后台「系统设置 → 权限与内容 → 自动备份」里修改。', 403);
         }
 
         // 双验证：cron secret 严格 hash 比较防时序，或管理员身份

@@ -170,7 +170,7 @@ class UserRepository
             "SELECT id, username, nickname, avatar, cover, email, bio,
                     gender, birthday, region, user_tags,
                     privacy_home, allow_search, allow_mention, allow_stranger_msg,
-                    hide_online, font_scale, msg_sound, created_at
+                    hide_online, font_scale, msg_sound, personalized_recommend, created_at
              FROM users WHERE id = ? LIMIT 1",
             [$id]
         ) ?: null;
@@ -191,7 +191,7 @@ class UserRepository
         return Database::fetchOne(
             "SELECT id, username, nickname, avatar, cover, email, role, bio, gender, birthday, region, user_tags,
                     privacy_home, allow_search, allow_mention, allow_stranger_msg, hide_online, font_scale, msg_sound,
-                    created_at
+                    personalized_recommend, created_at
              FROM users WHERE id = ?",
             [$id]
         ) ?: null;
@@ -312,7 +312,8 @@ class UserRepository
     {
         return Database::fetchOne(
             "SELECT privacy_home, allow_search, allow_mention, allow_stranger_msg, hide_online,
-                    font_scale, msg_sound, gender, birthday, region, user_tags, phone, phone_verified_at
+                    font_scale, msg_sound, personalized_recommend, gender, birthday, region, user_tags,
+                    phone, phone_verified_at
              FROM users WHERE id = ?",
             [$id]
         ) ?: null;
@@ -334,9 +335,10 @@ class UserRepository
     public static function findProfileByUsername(string $username): ?array
     {
         return Database::fetchOne(
-            "SELECT id, username, nickname, avatar, cover, bio, user_tags, created_at,
+            "SELECT id, username, nickname, avatar, cover, bio, user_tags, region, points, created_at,
                     realname_verified, realname_verified_at, deleted_at,
-                    vip_level, vip_expire_at, avatar_frame
+                    vip_level, vip_expire_at, avatar_frame,
+                    exp, level, level_at, below_since, level_locked, balance
              FROM users
              WHERE username = ? AND (status = 1 OR deleted_at IS NOT NULL) LIMIT 1",
             [$username]

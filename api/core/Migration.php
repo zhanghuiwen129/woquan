@@ -23,7 +23,8 @@
  *         · MigrationBatchC3.php：migrate82 ~ migrate89
  *         · MigrationBatchC4.php：migrate90 ~ migrate97
  *         · MigrationBatchC5.php：migrate98 ~ migrate108（批次 C 合计 migrate66 ~ migrate108）
- *         主类通过 `use MigrationBatchA, MigrationBatchB, MigrationBatchC1, MigrationBatchC2, MigrationBatchC3, MigrationBatchC4, MigrationBatchC5` 引入，编译期展平进主类，零行为差异。
+ *         · MigrationBatchC6~C13.php：migrate109 ~ migrate118（逐批次一枚版本）
+ *         主类通过 `use MigrationBatchA, ... MigrationBatchC13` 引入，编译期展平进主类，零行为差异。
  *   ④ 辅助方法（now() / log() 等）
  * V1~V25 的历史迁移在 MigrationHistory.php（trait），通过 `use MigrationHistory` 引入。
  *
@@ -57,7 +58,7 @@ namespace Hublog\Core;
 class Migration
 {
     use MigrationHistory;
-    use MigrationBatchA, MigrationBatchB, MigrationBatchC1, MigrationBatchC2, MigrationBatchC3, MigrationBatchC4, MigrationBatchC5;
+    use MigrationBatchA, MigrationBatchB, MigrationBatchC1, MigrationBatchC2, MigrationBatchC3, MigrationBatchC4, MigrationBatchC5, MigrationBatchC6, MigrationBatchC7, MigrationBatchC8, MigrationBatchC9, MigrationBatchC10, MigrationBatchC11, MigrationBatchC12, MigrationBatchC13;
     private static string $versionFile = __DIR__ . '/../../cache/.schema_version';
     // P0-9：本地「已验证」标记文件（version + 时间戳）。原实现每个请求都要
     // GET_LOCK + MAX(version) + information_schema ×15+ ≈ 19 次 SQL 才发现
@@ -99,7 +100,14 @@ class Migration
     // V106: 独立图库两表（gallery_albums 相册分组 + gallery_images 图片）
     // V107: 授权电子合同表 license_contracts（合同号/双状态/不可变快照/手写签名证据）
     // V108: 主题安装状态表 theme_states（与 plugin_states 对称，装/卸/删改造）
-    private static int $currentVersion = 110;
+    // V111: 成长经验系统（user_levels / exp_rules / exp_logs / exp_quotas / level_logs + users 五字段），DDL 落在 MigrationBatchC6
+    // V112: 作者收益结算账户（author_settlements + 三个内容收益策略默认值），DDL 落在 MigrationBatchC7
+    // V113: 内容付费退款子流程（refunds 表 + 四项退款策略 + content_purchase 经验规则），DDL 落在 MigrationBatchC8
+    // V114: 默认成长等级六级模板（user_levels.is_default + 恢复默认/审计），DDL 落在 MigrationBatchC9
+    // V115: 内容付费直接支付闭环（content_orders.channel/expire_at + content_pay_notices 表），DDL 落在 MigrationBatchC10
+    // V116: 内容付费提现单表与冻结余额（withdrawals 表 + users.frozen + 六项提现策略），DDL 落在 MigrationBatchC11
+    // V117: 打款通道适配层（withdrawals 收款账户/通道状态/响应留痕 + 微信支付宝转账开关），DDL 落在 MigrationBatchC12
+    private static int $currentVersion = 118;
     private static bool $checked = false;
     /** 全新安装快速路径同请求只跑一次（install.php 只调用一次，这里防重放） */
     private static bool $freshChecked = false;

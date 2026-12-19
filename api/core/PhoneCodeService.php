@@ -38,8 +38,12 @@ final class PhoneCodeService
      */
     public static function issue(string $phone, string $scene, string $ip): array
     {
-        $fail = static function (string $message, int $status): array {
-            return ['ok' => false, 'status' => $status, 'message' => $message, 'data' => null];
+        // 短信侧提示文案同样走货币术语覆盖层；Sms 类缺失时原样返回，不影响签发主流程
+        $localize = static function (string $message): string {
+            return class_exists(Sms::class) ? Sms::localizeText($message) : $message;
+        };
+        $fail = static function (string $message, int $status) use ($localize): array {
+            return ['ok' => false, 'status' => $status, 'message' => $localize($message), 'data' => null];
         };
 
         if (!preg_match('/^1[3-9]\d{9}$/', $phone)) {
@@ -106,9 +110,9 @@ final class PhoneCodeService
         return [
             'ok'      => true,
             'status'  => 200,
-            'message' => $sent
+            'message' => $localize($sent
                 ? '验证码已发送'
-                : '验证码已生成（未配置短信服务商，已记录服务端日志）',
+                : '验证码已生成（未配置短信服务商，已记录服务端日志）'),
             'data'    => [
                 'sent'       => $sent,
                 'expires_in' => self::TTL,

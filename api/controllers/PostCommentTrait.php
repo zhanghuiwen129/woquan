@@ -14,6 +14,7 @@ use Hublog\Core\VideoCompress;
 use Hublog\Core\Cache;
 use Hublog\Core\Helper;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExpHooks;
 use Hublog\Core\Hook;
 use Hublog\Core\PostRepository;
 use Hublog\Core\PostFormatter;
@@ -54,6 +55,12 @@ trait PostCommentTrait
 
         // V83：点赞是高频操作，节流 120s 只重算一次（点赞数徽章 / 热评徽章）
         BadgeService::evaluateOnAction((int)$user['id']);
+
+        // V111：帖子获赞经验埋点——仅新增点赞时给作者加，取消点赞不加；
+        //       biz_id=帖子ID，同一帖只给作者计一次（幂等）。
+        if ($liked) {
+            ExpHooks::onPostLiked((int)($postExists['user_id'] ?? 0), $postId, (int)$user['id']);
+        }
 
         $likes = PostRepository::fetchPostLikerUsers($postId);
         // 匿名帖的点赞人列表不暴露真实身份（count 仍按原始行数）
@@ -566,6 +573,9 @@ trait PostCommentTrait
         // V83：评论后重算统计类徽章（评论数/楼中楼回复/长评论/沙发等）。
         //      评论较低频，不节流；失败只记日志。
         BadgeService::evaluateOnAction((int)$user['id'], 0);
+
+        // V111：评论经验埋点（幂等 biz_id=评论ID）
+        ExpHooks::onCommentCreated((int)$user['id'], (int)$commentId);
 
         $comment = PostRepository::findCommentWithUser($commentId);
 

@@ -13,6 +13,7 @@
                     <button class="btn btn-default" id="shop-tab-products" data-action="shop-tab" data-value="products">商品管理</button>
                     <button class="btn btn-default" id="shop-tab-orders" data-action="shop-tab" data-value="orders">商城订单</button>
                     <button class="btn btn-default" id="shop-tab-coupons" data-action="shop-tab" data-value="coupons">折扣卡记录</button>
+                    <button class="btn btn-default" id="shop-tab-wheel" data-action="shop-tab" data-value="wheel">大转盘奖品</button>
                 </div>
 
                 <!-- ============ 商品管理 ============ -->
@@ -161,6 +162,51 @@
                         <thead><tr><th>用户</th><th>折扣卡</th><th>折扣</th><th>状态</th><th>有效期</th><th>核销订单</th></tr></thead>
                         <tbody id="shop-coupons-table"></tbody>
                     </table>
+                </div>
+
+                <!-- ============ 大转盘奖品 ============ -->
+                <div id="shop-pane-wheel" class="hidden">
+                    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+                        <p style="font-size:13px;color:var(--text-muted,#888);margin:0;">概率按百分比填写（0-100）。余额型奖品的数值单位是「分」，界面按元展示。总限量 0 = 不限。</p>
+                        <button class="btn btn-primary" data-action="open-wheel-prize-form" style="margin-left:auto;flex-shrink:0;">+ 新增奖品</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>ID</th><th>奖品名</th><th>类型</th><th>价值</th><th>概率</th><th>限量 / 已抽</th><th>排序</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody id="wheel-prizes-table"></tbody>
+                    </table>
+                </div>
+
+                <div id="wheel-prize-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="wheel-prize-title">
+                    <div class="admin-modal-backdrop" data-modal-close></div>
+                    <div class="admin-modal-dialog">
+                        <div class="admin-modal-head"><h3 id="wheel-prize-title">新增奖品</h3><button class="admin-modal-x" type="button" data-modal-close aria-label="关闭"><i data-icon="x"></i></button></div>
+                        <div class="admin-modal-body">
+                            <input type="hidden" id="wheel-p-id">
+                            <div class="form-group"><label>奖品名</label><input type="text" class="form-input" id="wheel-p-name" placeholder="例如：10 积分"></div>
+                            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                                <div class="form-group" style="flex:1;min-width:180px;">
+                                    <label>奖品类型</label>
+                                    <select class="form-input" id="wheel-p-type">
+                                        <option value="points">积分</option>
+                                        <option value="balance">余额（元）</option>
+                                        <option value="vip">会员天数</option>
+                                        <option value="thanks">谢谢参与</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="flex:1;min-width:180px;">
+                                    <label>价值</label>
+                                    <input type="number" class="form-input" id="wheel-p-value" min="0" step="0.01" value="0">
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                                <div class="form-group" style="flex:1;min-width:160px;"><label>中奖概率（%）</label><input type="number" class="form-input" id="wheel-p-probability" min="0" max="100" step="0.001" value="0"></div>
+                                <div class="form-group" style="flex:1;min-width:160px;"><label>总限量（0=不限）</label><input type="number" class="form-input" id="wheel-p-total" min="0" step="1" value="0"></div>
+                                <div class="form-group" style="flex:1;min-width:140px;"><label>排序</label><input type="number" class="form-input" id="wheel-p-sort" min="0" step="1" value="0"></div>
+                            </div>
+                            <div class="form-group"><label><input type="checkbox" id="wheel-p-status" checked> 启用此奖品</label></div>
+                        </div>
+                        <div class="admin-modal-foot"><button class="btn btn-primary" data-action="save-wheel-prize">保存奖品</button><button class="btn btn-default" data-modal-close>取消</button></div>
+                    </div>
                 </div>
             </div>
         </div>

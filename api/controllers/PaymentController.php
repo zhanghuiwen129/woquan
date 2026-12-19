@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace Hublog\Controllers;
 
 use Hublog\Core\BaseController;
+use Hublog\Core\ContentPaySettlementService as Settlement;
+use Hublog\Core\ContentPayDirectService;
 use Hublog\Core\Logger;
 use Hublog\Core\Request;
 use Hublog\Core\Response;
@@ -86,7 +88,15 @@ class PaymentController extends BaseController
         // 全量收支统计（不受上面筛选影响）
         $sum = PaymentRepository::fetchWalletSummary($userId);
 
+        // V112：钱包页触发懒结算 —— 过可退期的作者收入先转余额再展示，
+        // 保证「可结算金额」与这里看到的余额一致；失败不影响钱包主流程。
+        try {
+            Settlement::settleDue($userId);
+        } catch (\Throwable $e) {
+            Logger::error('[Hublog settlement due] ' . $e->getMessage());
+        }
         $row = PaymentRepository::findWalletUser($userId);
+        $earnings = Settlement::summary($userId);
 
         return Response::success([
             'balance' => number_format((float)($row['balance'] ?? 0), 2, '.', ''),
@@ -103,6 +113,13 @@ class PaymentController extends BaseController
                 'count' => (int)($sum['cnt'] ?? 0),
             ],
             'filter' => ['direction' => $direction, 'type' => $type],
+            // V112：内容付费作者收益摘要（六端/App 统一从这里读取，无需额外请求）
+            'contentpay' => [
+                'pending' => $earnings['pending'],
+                'available' => $earnings['available'],
+                'settled' => $earnings['settled'],
+                'points_allowed' => false,
+            ],
         ], '获取成功');
     }
 
@@ -999,6 +1016,23 @@ class PaymentController extends BaseController
             return Response::error('订单未支付', 400);
         }
 
+        // V115：CT 前缀 = 内容付费直接支付订单，走内容发货链路（余额支付不走这里）。
+        // 与普通充值共用回调地址，部署者无需重配 notify_url。
+        if (str_starts_with($orderNo, ContentPayDirectService::ORDER_PREFIX)) {
+            $res = ContentPayDirectService::markPaid(
+                ContentPayDirectService::CH_WXPAY,
+                $orderNo,
+                (string)($query['transaction_id'] ?? ''),
+                (int)($query['amount_total'] ?? 0),
+                (string)$raw
+            );
+            if (!$res['ok']) {
+                Logger::error('[Hublog notifyWxpay] 内容订单发货失败 ' . $orderNo . ' ' . ($res['reason'] ?? ''));
+                return Response::error($res['reason'] ?? '发货失败', 500);
+            }
+            return Response::success(null, 'success');
+        }
+
         // P1-2：回调金额一致性校验（settings 开关渐进式）。
         // 微信 v3 查单 amount.total 的字段路径曾被静态追踪确认为 data 顶层；
         // 但线上版本/配置差异不能靠"假设正确"来保证，先用 log 模式只探测不拦截，
@@ -1067,9 +1101,27 @@ class PaymentController extends BaseController
             exit;
         }
 
+        // V115：CT 前缀 = 内容付费直接支付订单，走内容发货链路。
+        $orderNo = (string)($post['out_trade_no'] ?? '');
+        if (str_starts_with($orderNo, ContentPayDirectService::ORDER_PREFIX)) {
+            $res = ContentPayDirectService::markPaid(
+                ContentPayDirectService::CH_ALIPAY,
+                $orderNo,
+                (string)($post['trade_no'] ?? ''),
+                isset($post['total_amount']) ? (int)round((float)$post['total_amount'] * 100) : 0,
+                http_build_query($post)
+            );
+            if (!$res['ok']) {
+                Logger::error('[Hublog notifyAlipay] 内容订单发货失败 ' . $orderNo . ' ' . ($res['reason'] ?? ''));
+                echo 'fail';
+                exit;
+            }
+            echo 'success';
+            exit;
+        }
+
         // P1-2：支付宝无字段不确定性（total_amount 为元、与本地 amount 同单位），
         // 验签通过后直接强校验，防止"小额回调 + 篡改单号"走向入账。
-        $orderNo = (string)($post['out_trade_no'] ?? '');
         $order = PaymentRepository::findRechargeOrder($orderNo);
         $paid = isset($post['total_amount']) ? round((float)$post['total_amount'], 2) : null;
         if (!$order || $paid === null || abs($paid - round((float)$order['amount'], 2)) > 0.01) {

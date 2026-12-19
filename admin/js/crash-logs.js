@@ -41,6 +41,10 @@ export async function loadCrashLogs(page) {
         }
         box.innerHTML = `今日新增异常 <b>${data.today}</b> 条${alertHtml}`;
 
+        // 回填告警阈值输入框（若阈值区在当前页存在）
+        const thInput = document.getElementById('crash-alert-threshold');
+        if (thInput) thInput.value = th;
+
         const topBody = document.getElementById('crash-top-table');
         topBody.innerHTML = (data.top && data.top.length)
             ? data.top.map(t => `
@@ -122,6 +126,16 @@ export function closeCrashDetail() {
     document.getElementById('crash-detail-mask').classList.add('hidden');
 }
 
+export async function saveCrashThreshold() {
+    const el = document.getElementById('crash-alert-threshold');
+    const threshold = Math.max(0, parseInt(el?.value, 10) || 0);
+    try {
+        await request('/admin/crash-alert-threshold', { method: 'PUT', body: { threshold } });
+        showToast('告警阈值已保存');
+        loadCrashLogs(crashCurrentPage);
+    } catch (e) { showToast(e.message); }
+}
+
 // B4a 委托化：异常详情 / 翻页
 registerActions({
     'show-crash-detail': (d) => showCrashDetail(+d.id),
@@ -129,6 +143,7 @@ registerActions({
     // B4b 委托化：静态查询 / 重置 / 关闭
     'load-crash-logs': (d) => loadCrashLogs(+(d.page || 1)),
     'reset-crash-filters': () => resetCrashFilters(),
+    'save-crash-threshold': () => saveCrashThreshold(),
     'close-crash-detail': () => closeCrashDetail(),
     // B5 委托化：遮罩层点击关闭（原 if(event.target===this) 守卫，仅点遮罩空白处生效）
     'close-crash-detail-mask': (d, el, e) => { if (e.target === el) closeCrashDetail(); },

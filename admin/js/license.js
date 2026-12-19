@@ -2,7 +2,7 @@
 // license.js — 授权管理
 // 由 V166 后台拆分脚本从 admin/index.html 切出，内容与源文件逐字节一致
 // ============================================================
-import { escapeHtml, registerActions, request, showToast, confirmModal } from './core.js';
+import { escapeHtml, registerActions, request, requestBlob, showToast, confirmModal } from './core.js';
 
 
 
@@ -14,6 +14,8 @@ export function licenseSwitchTab(tab) {
     document.querySelectorAll('#page-license .setting-tab').forEach(el => el.classList.remove('active'));
     const activeBtn = document.querySelector('#page-license .setting-tab[data-tab="license-' + tab + '"]');
     if (activeBtn) activeBtn.classList.add('active');
+    // 合同历史：首次切入时懒加载一次（其余靠「查询」按钮刷新）
+    if (tab === 'contracts') loadLicenseContracts();
 }
 
 // B2 委托化：授权 Tab 切换（data-action="license-switch-tab"，data-tab 值带 license- 前缀需剥离）
@@ -33,6 +35,11 @@ registerActions({
     'license-contract-cancel': () => licenseContractClose(),
     'license-contract-clear-sign': () => _contractResetSign(),
     'license-contract-submit': () => licenseContractSubmit(),
+    // 合同历史 + 签名预览
+    'license-load-contracts': () => loadLicenseContracts(),
+    'license-load-contracts-all': () => loadLicenseContracts(true),
+    'license-view-signature': (d) => licenseViewSignature(d.no),
+    'license-signature-close': () => licenseSignatureClose(),
 });
 
 // 签署表单变化 → 更新提交按钮可用态（事件委托，禁内联）
@@ -638,4 +645,62 @@ export async function licenseTestRemote() {
         box.style.border = '1px solid #ffa39e';
         box.textContent = `接口错误：${e.message}`;
     }
+}
+
+// ============ 授权合同历史 + 签名预览 ============
+export async function loadLicenseContracts(forceAll = false) {
+    const tbody = document.getElementById('license-contracts-table');
+    if (!tbody) return;
+    const keyEl = document.getElementById('license-contract-key');
+    const licenseKey = (!forceAll && keyEl) ? keyEl.value.replace(/\s+/g, '') : '';
+    const url = '/admin/license/contracts' + (licenseKey ? '?license_key=' + encodeURIComponent(licenseKey) : '');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">加载中...</td></tr>';
+    try {
+        const data = await request(url);
+        const list = (data && data.list) ? data.list : [];
+        const statusLabel = (s) => ({ draft: '草稿', signed: '已签署', active: '生效中', void: '已作废' }[s] || s || '-');
+        const syncLabel = (s) => ({ synced: '已同步', pending: '待同步', failed: '同步失败' }[s] || s || '-');
+        tbody.innerHTML = list.length ? list.map(c => `
+            <tr>
+                <td data-label="合同编号"><code>${escapeHtml(c.contract_no || '-')}</code></td>
+                <td data-label="客户名称">${escapeHtml(c.customer_name || '-')}</td>
+                <td data-label="签署人">${escapeHtml(c.signer_name || '-')}</td>
+                <td data-label="签署时间">${escapeHtml(c.signed_at || '-')}</td>
+                <td data-label="状态">${escapeHtml(statusLabel(c.status))}</td>
+                <td data-label="同步状态">${escapeHtml(syncLabel(c.sync_status))}</td>
+                <td data-label="操作" data-actions>
+                    <button class="btn btn-default" data-action="license-view-signature" data-no="${escapeHtml(c.contract_no || '')}">签名</button>
+                </td>
+            </tr>`).join('')
+            : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">暂无合同记录</td></tr>';
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);">加载失败：' + escapeHtml(e.message) + '</td></tr>';
+    }
+}
+
+let _signatureObjectUrl = '';
+export async function licenseViewSignature(contractNo) {
+    const modal = document.getElementById('license-signature-modal');
+    const body = document.getElementById('license-signature-body');
+    const noEl = document.getElementById('license-signature-no');
+    if (!modal || !body) return;
+    if (!contractNo) { showToast('合同编号缺失'); return; }
+    if (noEl) noEl.textContent = '· ' + contractNo;
+    body.innerHTML = '加载中...';
+    modal.classList.remove('hidden');
+    // 释放上一次的 objectURL，避免内存泄漏
+    if (_signatureObjectUrl) { URL.revokeObjectURL(_signatureObjectUrl); _signatureObjectUrl = ''; }
+    try {
+        const blob = await requestBlob('/admin/license/contract-signature?contract_no=' + encodeURIComponent(contractNo));
+        _signatureObjectUrl = URL.createObjectURL(blob);
+        body.innerHTML = `<img src="${_signatureObjectUrl}" alt="手写签名" style="max-width:100%;max-height:60vh;background:#fff;border:1px solid var(--border);">`;
+    } catch (e) {
+        body.innerHTML = '<span style="color:var(--danger);">' + escapeHtml(e.message) + '</span>';
+    }
+}
+
+export function licenseSignatureClose() {
+    const modal = document.getElementById('license-signature-modal');
+    if (modal) modal.classList.add('hidden');
+    if (_signatureObjectUrl) { URL.revokeObjectURL(_signatureObjectUrl); _signatureObjectUrl = ''; }
 }

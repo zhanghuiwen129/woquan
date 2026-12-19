@@ -29,6 +29,7 @@ use Hublog\Core\PointRepository;
 use Hublog\Core\Auth;
 use Hublog\Core\Helper;
 use Hublog\Core\BadgeService;
+use Hublog\Core\ExpHooks;
 
 class PointController extends BaseController
 {
@@ -143,6 +144,9 @@ class PointController extends BaseController
 
         // V83：连续签到天数变化 → 重算「连续打卡7/30/100天」等徽章（每日一次，不节流）
         BadgeService::evaluateOnAction($userId, 0);
+
+        // V111：签到经验埋点（biz_id=当日 YYYYMMDD；日限由 exp_rules 控制）
+        ExpHooks::onSignin($userId, $today);
 
         return Response::success([
             'already' => false,

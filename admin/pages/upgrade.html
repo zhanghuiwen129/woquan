@@ -13,17 +13,53 @@
             </div>
 
             <div class="card">
-                <h3 style="margin-bottom:16px;"><i data-icon="rocket"></i>在线升级</h3>
+                <h3 style="margin-bottom:16px;"><i data-icon="rocket"></i>在线升级（远程仓库）</h3>
+                <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;line-height:1.7;">
+                    从已配置的 Gitee / GitHub / GitLab 仓库拉取源码。标准流程：<b>预检 → 差异预览 → 确认执行</b>。执行时系统会自动备份数据库与代码文件，再做迁移。
+                </p>
+                <div class="form-group" style="max-width:320px;">
+                    <label>分支 / Tag（留空用默认分支）</label>
+                    <input type="text" class="form-input" id="online-ref" placeholder="main">
+                </div>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+                    <button class="btn btn-default" data-action="online-preflight" id="btn-online-preflight">远程预检</button>
+                    <button class="btn btn-default" data-action="online-compare" id="btn-online-compare">差异预览</button>
+                    <button class="btn btn-primary" data-action="online-run" id="btn-online-run">执行在线升级</button>
+                </div>
+                <div id="online-preflight-result" style="font-size:13px;line-height:1.7;"></div>
+                <div id="online-compare-result" style="font-size:13px;line-height:1.7;margin-top:8px;"></div>
+                <div id="online-run-result" style="font-size:13px;line-height:1.7;margin-top:8px;"></div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:16px;"><i data-icon="rocket"></i>上传包升级</h3>
                 <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">上传从 Gitee 下载的最新版本 zip 安装包，系统将自动备份数据库与代码文件，然后执行升级与数据库迁移。</p>
                 <form id="upgrade-form">
                     <div class="form-group">
                         <input type="file" id="upgrade-package" accept=".zip" style="font-size:14px;">
                     </div>
                     <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                        <button class="btn btn-default" data-action="compare-upload" id="btn-compare-upload">只看差异</button>
                         <button class="btn btn-primary" data-action="do-upgrade" id="btn-upgrade">立即升级</button>
                     </div>
                 </form>
-                <div id="upgrade-result" style="margin-top:16px;font-size:14px;"></div>
+                <div id="upgrade-compare-result" style="margin-top:16px;font-size:13px;"></div>
+                <div id="upgrade-result" style="margin-top:8px;font-size:14px;"></div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:16px;"><i data-icon="database"></i>数据备份</h3>
+                <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;line-height:1.7;">
+                    手动备份会打包核心数据表到 <code>backups/</code> 目录（该目录禁止外部下载，需通过 FTP / SFTP 获取）。自动备份的开关、保留份数与 Cron Secret 在「系统设置 → 权限与内容 → 自动备份」中配置。
+                </p>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" data-action="manual-backup" id="btn-manual-backup">立即手动备份</button>
+                    <button class="btn btn-default" data-action="auto-backup-now" id="btn-auto-backup-now">执行一次自动备份</button>
+                    <button class="btn btn-default" data-action="cleanup-backups" id="btn-cleanup-backups">清理旧备份</button>
+                </div>
+                <div id="backup-result" style="font-size:13px;line-height:1.7;margin-top:12px;"></div>
+                <div id="auto-backup-result" style="font-size:13px;line-height:1.7;margin-top:6px;"></div>
+                <div id="cleanup-backup-result" style="font-size:13px;line-height:1.7;margin-top:6px;"></div>
             </div>
 
             <div class="card">

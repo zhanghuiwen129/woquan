@@ -270,6 +270,12 @@ class AppCenterStore
         ];
     }
 
+    /** 是否已有基线（轻量判断，不扫描文件、不算哈希）。 */
+    public static function hasBaseline(string $type, string $slug): bool
+    {
+        return is_file(self::baselineFile($type, $slug));
+    }
+
     /** 删除基线。 */
     public static function deleteBaseline(string $type, string $slug): bool
     {

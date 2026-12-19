@@ -126,6 +126,8 @@ CREATE TABLE `questions` (
     `id`         INTEGER PRIMARY KEY AUTOINCREMENT,
     `post_id`    INTEGER NOT NULL,
     `question`   TEXT    DEFAULT NULL,
+    `bounty_points` INTEGER NOT NULL DEFAULT 0,
+    `bounty_status` INTEGER NOT NULL DEFAULT 0,
     `created_at` TEXT    DEFAULT NULL
 );
 CREATE TABLE `teams` (
@@ -293,7 +295,7 @@ SQL);
         // 帖型附加表：问答 / 组队 / 打卡，逐字段对照迁移前 INSERT
         PostRepository::insertPostTypeExtras(101, 'question', ['question' => 'Q?'], 1);
         $this->assertRowEquals(
-            ['id' => 1, 'post_id' => 101, 'question' => 'Q?', 'created_at' => $this->pdo()
+            ['id' => 1, 'post_id' => 101, 'question' => 'Q?', 'bounty_points' => 0, 'bounty_status' => 0, 'created_at' => $this->pdo()
                 ->query('SELECT created_at FROM questions WHERE post_id = 101')->fetchColumn()],
             $this->pdo()->query('SELECT * FROM questions WHERE post_id = 101')->fetch(PDO::FETCH_ASSOC)
         );
