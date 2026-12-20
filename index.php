@@ -88,16 +88,43 @@ if (is_array($pathAlias) && isset($pathAlias['path']) && is_string($pathAlias['p
     $frontLang = (string)($pathAlias['lang'] ?? 'zh');
 }
 
-// /robots.txt 与 /sitemap.xml 由前台直接输出。
-if (preg_match('#^' . preg_quote($base, '#') . '/(robots\.txt|sitemap\.xml)$#', $path, $seoMatches)) {
+// /robots.txt、/sitemap.xml、/llms.txt 与 IndexNow 的 /{key}.txt 由前台直接输出。
+// {key}.txt 直接读库校验：请求文件名必须等于已配置的 seo_push_indexnow_key
+// 且为 8-128 位 hex 才原样输出；不匹配就落空，交给后续路由返回 404。
+// 分支与 robots/sitemap 同处一处，避免被 FrontRouter 提前吞掉。
+if (preg_match('#^' . preg_quote($base, '#') . '/(robots\.txt|sitemap\.xml|llms\.txt|([0-9a-fA-F]{8,128})\.txt)$#', $path, $seoMatches)) {
     if ($seoMatches[1] === 'robots.txt') {
         header('Content-Type: text/plain; charset=utf-8');
         echo \Hublog\Core\Sitemap::robots($siteSettings, $base);
-    } else {
+        exit;
+    }
+    if ($seoMatches[1] === 'sitemap.xml') {
         header('Content-Type: application/xml; charset=utf-8');
         echo \Hublog\Core\Sitemap::xml($siteSettings, $base);
+        exit;
     }
-    exit;
+    if ($seoMatches[1] === 'llms.txt') {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo \Hublog\Core\Sitemap::llms($siteSettings, $base);
+        exit;
+    }
+    // IndexNow key 校验文件不经过插件 init()，直接读 plugin_configs
+    try {
+        $seoPushKeyRow = \Hublog\Core\Database::fetchOne(
+            "SELECT `config_value` FROM `plugin_configs` WHERE `plugin_name` = 'SeoPush' AND `config_key` = 'seo_push_indexnow_key' LIMIT 1"
+        );
+        $seoPushKey = $seoPushKeyRow === null ? '' : trim((string)($seoPushKeyRow['config_value'] ?? ''));
+        if ($seoPushKey !== ''
+            && preg_match('/^[0-9a-fA-F]{8,128}$/', $seoPushKey) === 1
+            && hash_equals(strtolower($seoPushKey), strtolower((string)($seoMatches[2] ?? '')))
+        ) {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo $seoPushKey;
+            exit;
+        }
+    } catch (\Throwable $e) {
+        // 配置读取失败时落空，交由后续 404 处理，不影响其它前台页面
+    }
 }
 
 $theme = \Hublog\Core\Theme::resolve(isset($siteSettings['active_theme']) ? (string)$siteSettings['active_theme'] : null);
@@ -159,7 +186,7 @@ $themeOpts = $seoResult['derived']['themeOpts'];
 
 // ThemeSsr::inject 含 </head>，结构化数据注入必须最后一步。
 $ssrRenderer = new \Hublog\Core\SsrRenderer($base, $path, $themeDir);
-$ssrResult = $ssrRenderer->render($html, $route, ['pageBase' => $pageBase, 'themeOpts' => $themeOpts]);
+$ssrResult = $ssrRenderer->render($html, $route, ['pageBase' => $pageBase, 'themeOpts' => $themeOpts, 'siteSettings' => $siteSettings]);
 $html = $ssrResult['html'];
 $ssrMap = $ssrResult['ssrMap'];
 $ssrData = $ssrResult['ssrData'];
@@ -176,6 +203,18 @@ $html = \Hublog\Core\Hook::applyFilter('front_html', $html, [
     'settings' => $siteSettings,
     'themeOpts' => is_array($themeOpts) ? $themeOpts : [],
 ]);
+
+// 货币命名（术语覆盖层）：全站一处注入显示名 + 服务端受控替换，主题无需逐文件改。
+// 放在 front_html 之后，确保插件改写后的最终 HTML 也参与替换。
+$html = \Hublog\Core\CurrencyNames::injectIntoHtml($html, $siteSettings, $frontLang);
+
+// GEO/AEO：FAQPage 结构化数据。站点级通用能力，不绑定主题或插件。
+// 必须放在所有文本替换之后——从最终可见问答现场解析，保证 JSON-LD 与页面逐条一致。
+$html = \Hublog\Core\FaqSchema::inject($html);
+
+// GEO/AEO：BreadcrumbList 同样从最终可见面包屑现场解析，层级与链接自动跟页面一致。
+// origin 与 SeoInjector 同源（后台 site_url 优先），确保相对链接绝对化后与 canonical 同域。
+$html = \Hublog\Core\BreadcrumbSchema::inject($html, \Hublog\Core\PathResolver::origin($siteSettings));
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');

@@ -13,6 +13,9 @@ namespace Hublog\Core;
 
 final class SeoInjector
 {
+    /** 导航系主题：共用 /sites、/apps 搜索入口与 sitelinks searchbox 标记 */
+    private const NAV_THEMES = ['daohangzhuti', 'navqa'];
+
     /**
      * @param array<string, mixed> $env 只读依赖袋（站点变量在入口已全部就绪）
      * @param HeadInjector $head 由入口构造并独占传入，保证 add()/apply() 顺序不被打乱
@@ -201,10 +204,16 @@ final class SeoInjector
         $themeHomeTitle = is_array($themeOptsRaw)
             ? trim((string)($themeOptsRaw['seo_home_title'] ?? ''))
             : '';
+        // 主题外观「浏览器标题品牌名」：统一替换导航类标题里的 AI工具导航，
+        // 不配置时回退原品牌名，老站零改动。
+        $themeBrand = is_array($themeOptsRaw)
+            ? trim((string)($themeOptsRaw['seo_brand_name'] ?? ''))
+            : '';
+        $navBrand = $themeBrand !== '' ? $themeBrand : 'AI工具导航';
 
         if ($type === 'home') {
             $title = $themeHomeTitle !== '' ? $themeHomeTitle
-                : ($homeTitle !== '' ? $homeTitle : ('AI工具导航 - 精选AI工具与网站 | ' . $siteName));
+                : ($homeTitle !== '' ? $homeTitle : ($navBrand . ' - 精选AI工具与网站 | ' . $siteName));
             $description = $homeDesc !== '' ? $homeDesc : $siteDescription;
             $keywords = $siteKeywords !== '' ? $siteKeywords : 'AI工具,AI导航,人工智能工具';
             return [$title, $description, $keywords];
@@ -234,7 +243,7 @@ final class SeoInjector
         }
         if ($type === 'sites') {
             $label = $category !== '' ? $category : '全部AI工具';
-            $title = $label . ' - AI工具导航 | ' . $siteName;
+            $title = $label . ' - ' . $navBrand . ' | ' . $siteName;
             $description = $category !== ''
                 ? ('按分类浏览' . $category . '相关AI工具，收录名称、简介、适用场景、价格与免费额度，持续更新。')
                 : $siteDescription;
@@ -420,6 +429,10 @@ final class SeoInjector
         } elseif ($ogImage !== '' && !preg_match('#^https?://#i', $ogImage) && str_starts_with($ogImage, '/')) {
             $ogImage = $siteOrigin . $ogImage;
         }
+        // 未配置站点 logo 时用主题预览图兜底，保证社交分享始终有缩略图
+        if ($ogImage === '') {
+            $ogImage = ($base === '' ? '' : rtrim($base, '/')) . '/templates/' . $theme . '/preview.png';
+        }
         $ogImage = htmlspecialchars((string)$ogImage, ENT_QUOTES, 'UTF-8');
         $ogTitle = isset($pageTitle) ? $pageTitle : ($indexTitle ?? $siteName);
         $ogDesc = isset($pageDescription) ? $pageDescription : ($siteDescription ?? '');
@@ -437,6 +450,25 @@ final class SeoInjector
         $headInjector->add($ogTags);
 
         // V36 新增：注入 JSON-LD 结构化数据（SEO 优化）
+        // 实体 @id 锚点：schema.org 靠 @id 把分散在文章页/列表页的同一实体关联起来。
+        // 用站点配置地址（无配置则请求 origin）+ 固定锚点，禁止用当前页 URL 当实体 ID
+        // （那样每篇文章都会生成一个新 Organization，等于没做实体消歧）。
+        $entityBase = rtrim($siteOrigin . rtrim($base, '/'), '/');
+        $orgId = $entityBase . '/#organization';
+        $websiteId = $entityBase . '/#website';
+        $siteUrlConfigured = trim((string)($siteSettings['site_url'] ?? ''));
+        $org = ['@type' => 'Organization', '@id' => $orgId, 'name' => $siteName, 'url' => $entityBase];
+        if ($siteUrlConfigured !== '' && preg_match('#^https?://#i', $siteUrlConfigured)) {
+            $org['sameAs'] = $siteUrlConfigured;
+        }
+        $logoUrl = trim((string)($siteSettings['site_logo'] ?? ''));
+        if ($logoUrl !== '') {
+            if (!preg_match('#^https?://#i', $logoUrl) && str_starts_with($logoUrl, '/')) {
+                $logoUrl = $siteOrigin . $logoUrl;
+            }
+            $org['logo'] = ['@type' => 'ImageObject', '@id' => $orgId . '#logo', 'url' => $logoUrl];
+        }
+
         // 文章页必须用真实发布时间与作者：datePublished 若取服务器当前时间，会让全站文章
         // 时间雷同、都被判定为「刚发布」，是结构化数据的典型错误。
         if ($postDetail) {
@@ -444,6 +476,21 @@ final class SeoInjector
             if ($authorName === '') {
                 $authorName = $siteName;
             }
+            // 作者主页 URL 与 FrontRouter / sitemap 同源：统一走 UrlRule 模板 + pageUrl，
+            // 用户主页模板开启自定义后实体 @id 仍指向真实可访问地址。
+            // 无 username（作者已注销等）时退化为站点组织，不编造 URL。
+            $authorUsername = trim((string)($postDetail['username'] ?? ''));
+            $authorUrl = $authorUsername !== '' && preg_match('/^[a-zA-Z0-9_-]+$/', $authorUsername)
+                ? \Hublog\Core\PathResolver::pageUrl(
+                    \Hublog\Core\UrlRule::render('user', ['username' => $authorUsername], $siteSettings),
+                    $siteSettings,
+                    [],
+                    $base
+                )
+                : '';
+            $author = $authorUrl !== ''
+                ? ['@type' => 'Person', '@id' => $authorUrl . '#person', 'name' => $authorName, 'url' => $authorUrl]
+                : $org;
             $publishedAt = !empty($postDetail['created_at']) ? strtotime((string)$postDetail['created_at']) : time();
             $modifiedAt = !empty($postDetail['updated_at']) ? strtotime((string)$postDetail['updated_at']) : $publishedAt;
             $jsonLd = [
@@ -455,8 +502,8 @@ final class SeoInjector
                 'url' => $currentUrlRaw,
                 'datePublished' => date('c', $publishedAt),
                 'dateModified' => date('c', $modifiedAt),
-                'author' => ['@type' => 'Person', 'name' => $authorName],
-                'publisher' => ['@type' => 'Organization', 'name' => $siteName],
+                'author' => $author,
+                'publisher' => ['@id' => $orgId],
             ];
             if ($postImagesAbs) {
                 $jsonLd['image'] = $postImagesAbs;
@@ -465,13 +512,7 @@ final class SeoInjector
             if ($articleBody !== '') {
                 $jsonLd['articleBody'] = $articleBody;
             }
-            $logoUrl = trim((string)($siteSettings['site_logo'] ?? ''));
-            if ($logoUrl !== '') {
-                if (!preg_match('#^https?://#i', $logoUrl) && str_starts_with($logoUrl, '/')) {
-                    $logoUrl = $siteOrigin . $logoUrl;
-                }
-                $jsonLd['publisher']['logo'] = ['@type' => 'ImageObject', 'url' => $logoUrl];
-            }
+            // logo 已随上方 $org 定义（带 @id），publisher 用 @id 引用即可，避免重复实体。
 
             // 一期：付费墙合规结构化标记。首屏正文已由 FrontRouter 按 preview_ratio 服务端裁剪，
             // 这里声明 isAccessibleForFree + hasPart（扁平、不嵌套），让 Google 识别为合法付费墙而非 cloaking。
@@ -488,13 +529,16 @@ final class SeoInjector
             $jsonLd = [
                 '@context' => 'https://schema.org',
                 '@type' => 'WebSite',
+                '@id' => $websiteId,
                 'name' => $siteName,
                 'description' => $siteDesc,
-                'url' => $currentUrlRaw
+                'url' => $currentUrlRaw,
+                'publisher' => ['@id' => $orgId],
             ];
-            // 【2026-12-07 P0-4】导航主题首页加 SearchAction：让 Google 识别站内搜索框。
+            // 【2026-12-07 P0-4】导航系主题首页加 SearchAction：让 Google 识别站内搜索框。
+            // navqa 与 daohangzhuti 的首页搜索框同为 /sites?q=，二者共用同一 target 规则。
             // 仅首页（canonicalPath === '/'）加，避免每个详情页重复声明同一 Website 实体。
-            if ($theme === 'daohangzhuti' && $canonicalPath === '/') {
+            if (in_array($theme, self::NAV_THEMES, true) && $canonicalPath === '/') {
                 // schema.org 规范要求占位符原样出现，不经 urlencode，故按 pageUrl 的前缀规则手拼
                 $searchRewrite = ($siteSettings['url_rewrite'] ?? '0') === '1';
                 $searchPrefix = $searchRewrite ? '' : '/index.php';
@@ -506,7 +550,11 @@ final class SeoInjector
                 ];
             }
         }
-        $headInjector->add('<script type="application/ld+json">' . json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>');
+        $ldFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG;
+        // 先定义实体本体，再让 WebSite/BlogPosting 用 @id 引用：
+        // 每页都带同一份 Organization，跨页才能消歧为同一个发布方。
+        $headInjector->add('<script type="application/ld+json">' . json_encode($org, $ldFlags) . '</script>');
+        $headInjector->add('<script type="application/ld+json">' . json_encode($jsonLd, $ldFlags) . '</script>');
 
         // 一期：Applebot 需在页面级 WebPage 上读到 isAccessibleForFree（它不完全消费 Article.hasPart）。
         // 独立节点，不嵌套进上面的 BlogPosting，避免与 Google 的 Article 标记互相干扰。
@@ -532,12 +580,13 @@ final class SeoInjector
         // 但不让无限 URL 空间进入索引。canonical 仍指向自身，避免与首页争权重。
         // 搜索结果页（带关键词）同样 noindex：任意关键词组合都能生成一个页面，
         // 收录只会制造重复内容并稀释权重。
-        // 【2026-12-07 修订】导航主题的 /sites?q=与 /apps?q= 也是搜索结果页，同样 noindex；
-        // 仅导航主题生效（$theme 守卫），其他主题的扩展页不受影响。canonical 已按白名单
+        // 【2026-12-07 修订】导航系主题的 /sites?q=与 /apps?q= 也是搜索结果页，同样 noindex；
+        // navqa 与 daohangzhuti 共用搜索入口，二者都需防任意关键词组合制造重复内容。
+        // 仅导航系主题生效（$theme 守卫），其他主题的扩展页不受影响。canonical 已按白名单
         // 丢掉 q，指向干净路径，不会因 noindex 页与筛选页争权重。
         $hasQuery = trim((string)($_GET['q'] ?? '')) !== '';
         $isSearchResult = $canonicalPath === '/search' && $hasQuery;
-        $isNavSearch = $theme === 'daohangzhuti'
+        $isNavSearch = in_array($theme, self::NAV_THEMES, true)
             && in_array($canonicalPath, ['/sites', '/apps'], true)
             && $hasQuery;
         if (!empty($isUnknownPath) || $isSearchResult || $isNavSearch) {
@@ -599,16 +648,9 @@ final class SeoInjector
             $html = str_replace('{{POST_IMAGE}}', htmlspecialchars($postImageText, ENT_QUOTES, 'UTF-8'), $html);
             $html = str_replace('{{POST_COVER}}', $postCoverHtml, $html);
 
-            // 面包屑结构化数据（配合页面上的可见面包屑）
-            $breadcrumbLd = [
-                '@context' => 'https://schema.org',
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => '首页', 'item' => $siteOrigin . '/'],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => '正文', 'item' => $currentUrlRaw],
-                ],
-            ];
-            $headInjector->add('<script type="application/ld+json">' . json_encode($breadcrumbLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>');
+            // 面包屑标记已改由 BreadcrumbSchema 在最终 HTML 上现场解析可见面包屑生成。
+            // 原硬编码「首页→正文」两级与多数主题页面不符（多数 post.html 根本没有可见面包屑），
+            // 属于搜索引擎会忽略的假标记，故不再在此注入。
         }
 
         // 所有片段累积完成后一次性落盘：implode("\n", ...) + "\n</head>" 与原 7 次注入的字节序完全一致。
@@ -635,6 +677,25 @@ final class SeoInjector
             'friend_links' => $friendLinks
         ];
         $html = str_replace('</body>', "<script>window.HUBLOG_FOOTER_DATA=" . json_encode($footerData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ";</script>\n</body>", $html);
+
+        // 友情链接服务端直出：不依赖前端等待 /auth/me 后再调 renderFooter()，
+        // 首屏即显示；JS 的 renderFooter() 会用同样内容重设 innerHTML，不会重复。
+        if (!empty($friendLinks)) {
+            $friendLinksHtml = '<span class="footer-label">友情链接：</span>' . implode('<span class="footer-dot"></span>', array_map(
+                static function ($link) {
+                    $name = htmlspecialchars((string)($link['name'] ?? ''), ENT_QUOTES, 'UTF-8');
+                    $url = htmlspecialchars((string)($link['url'] ?? ''), ENT_QUOTES, 'UTF-8');
+                    $title = htmlspecialchars((string)($link['description'] ?? ''), ENT_QUOTES, 'UTF-8');
+                    return '<a href="' . $url . '" target="_blank" rel="noopener" title="' . $title . '">' . $name . '</a>';
+                },
+                $friendLinks
+            ));
+            $html = str_replace(
+                '<div class="footer-friend-links" id="footer-friend-links"></div>',
+                '<div class="footer-friend-links" id="footer-friend-links">' . $friendLinksHtml . '</div>',
+                $html
+            );
+        }
 
         // 注入统计代码（放在 </body> 前）
         if ($statsCode) {

@@ -16,6 +16,14 @@
 
                 <div id="setting-tab-site">
                     <!-- V175：前台主题卡片已迁至「外观管理」页（主题属可插拔外观包） -->
+                    <div class="notice" style="margin-bottom:16px;">
+                        <span class="ico"><i data-icon="link"></i></span>
+                        <div>
+                            <strong>URL 伪静态设置</strong>在当前页的「URL 伪静态」子标签里（原「链接规则」）：
+                            <button type="button" class="btn" data-action="switch-setting-sub-tab" data-tab="site" data-sub="url-rules">打开 URL 伪静态</button>
+                            <span style="display:block;margin-top:6px;color:var(--text-muted,#888);font-size:12px;">含伪静态开关与网址自定义；改前请确认服务器已配置重写规则，否则整站可能 404。</span>
+                        </div>
+                    </div>
                     <div class="form-group">
                         <label>站点名称</label>
                         <input type="text" class="form-input" id="setting-site_name">
@@ -350,7 +358,7 @@
                             <div class="form-group field-wide">
                                 <label><input type="checkbox" id="setting-url_rule_enabled"> 开启网址自定义</label>
                                 <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
-                                    默认关闭。开启后动态详情按下方模板生成新地址，旧 <code>/p/{id}</code> 自动 301 到新地址；关闭后新地址 301 回默认路径，模板配置保留不丢失。
+                                    默认关闭。开启后动态详情与导航站点详情按下方模板生成新地址，旧 <code>/p/{id}</code>、<code>/site?id={id}</code> 与 <code>/site/{id}</code> 自动 301 到新地址；关闭后新地址 301 回默认路径，模板配置保留不丢失。
                                 </div>
                             </div>
                             <div class="url-rule-grid field-wide">
@@ -362,12 +370,19 @@
                                     </div>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="setting-url_rule_category">分类聚合模板（P1 开放，当前灰显）</label>
-                                    <input type="text" class="form-input" id="setting-url_rule_category" value="/c/{id}" disabled autocomplete="off">
+                                    <label class="form-label" for="setting-url_rule_site">导航站点详情模板</label>
+                                    <input type="text" class="form-input" id="setting-url_rule_site" placeholder="/site/{id}.htmls" value="/site/{id}" autocomplete="off">
+                                    <div style="margin-top:6px;font-size:12px;color:var(--text-muted);line-height:1.6;">
+                                        默认 <code>/site/{id}</code>（原 <code>/site?id={id}</code> 兼容）；可改为 <code>/site/{id}.htmls</code>、<code>/tool-{id}.html</code> 等，必须包含一次 <code>{id}</code>。
+                                    </div>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="setting-url_rule_user">用户主页模板（P1 开放，当前灰显）</label>
-                                    <input type="text" class="form-input" id="setting-url_rule_user" value="/u/{username}" disabled autocomplete="off">
+                                    <label class="form-label" for="setting-url_rule_category">分类聚合模板</label>
+                                    <input type="text" class="form-input" id="setting-url_rule_category" value="/c/{id}" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="setting-url_rule_user">用户主页模板</label>
+                                    <input type="text" class="form-input" id="setting-url_rule_user" value="/u/{username}" autocomplete="off">
                                 </div>
                             </div>
                             <div id="url-rule-feedback" style="min-height:20px;margin:6px 0;font-size:13px;line-height:1.6;"></div>
@@ -377,7 +392,7 @@
                                 <div>
                                     <strong>.html 后缀的服务器要求：</strong>nginx / Apache / Caddy 已原生支持「不存在的 .html 回退到 PHP」；IIS 需使用本项目 <code>web.config</code>（已内置 Front Html Fallback 规则）。<br>
                                     共享主机无法改重写规则时：保持 URL 伪静态关闭（地址形如 <code>/index.php/p/4.html</code>），或改用无后缀模板（如 <code>/article/{id}</code>）。<br>
-                                    历史自定义路径的 301（多次改规则场景）将在 P1 支持；恢复默认后旧自定义地址不会 301。
+                                    四类模板（动态详情 / 导航站点详情 / 分类聚合 / 用户主页）均已生效：开启时旧地址会自动 301 到新地址，关闭时新地址 301 回默认地址；恢复默认后旧自定义地址不会 301。
                                 </div>
                             </div>
                             <div style="margin-top:12px;">

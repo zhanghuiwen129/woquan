@@ -44,6 +44,7 @@ final class SsrRenderer
         $paywallHtml = $route['paywallHtml'] ?? null;
         $pageBase = (string)($derived['pageBase'] ?? '');
         $themeOpts = $derived['themeOpts'] ?? null;
+        $siteSettings = is_array($derived['siteSettings'] ?? null) ? $derived['siteSettings'] : [];
         $base = $this->base;
         $path = $this->path;
         $themeDir = $this->themeDir;
@@ -107,6 +108,11 @@ final class SsrRenderer
                             'origin'    => $ssrOrigin,
                             'baseUrl'   => $ssrOrigin . $base,
                             'themeOpts' => $themeOpts ?? [],
+                            // 网址自定义：用户主页模板可能不含 /u/，由 FrontRouter 解析后透传用户名
+                            'userHint'  => (string)($route['userHint'] ?? ''),
+                            // 导航站点详情模板可能不含 /site 前缀，由 FrontRouter 解析后透传站点 ID
+                            'siteId'    => (int)($route['siteId'] ?? 0),
+                            'siteSettings' => $siteSettings,
                         ]);
                         if (is_array($ssrData)) {
                             // 数据驱动：渲染器返回 feed / hero / channels 等键，自动映射为

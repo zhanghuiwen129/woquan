@@ -53,6 +53,10 @@ final class I18nServer
         '查看' => 'View',
         '提交收录的AI工具与网站，含简介、适用场景与价格信息。' => 'submitted AI tools and websites, with descriptions, use cases and pricing.',
         'AI工具,AI导航,人工智能工具' => 'AI tools,AI directory,artificial intelligence tools',
+        // 问答/社区页走全站默认 TDK，未命中导航专用模板时至少给出可读英文标题。
+        '我圈 - 轻量级多用户社区博客系统' => 'Woquan - Community & Q&A',
+        '轻量级多用户社区博客系统，分享生活点滴。' => 'Community discussions, Q&A and shared discoveries.',
+        '我圈,博客,社区,朋友圈' => 'community,blog,Q&A,directory',
     ];
 
     public function __construct(private string $themeDir)
@@ -88,21 +92,33 @@ final class I18nServer
 
     private function loadDict(): void
     {
-        $file = rtrim($this->themeDir, '/') . '/assets/js/i18n-dict.json';
-        if (!is_file($file)) {
-            return;
+        $dir = rtrim($this->themeDir, '/');
+        $files = [$dir . '/assets/js/i18n-dict.json'];
+        // navqa 首页/导航页与问答页是两套独立字典：问答页的静态文案更多，必须一起合并，
+        // 否则 /en/questions 等页面只在客户端翻译少量节点，SSR 首屏仍是中文。
+        if (basename($dir) === 'navqa') {
+            $files[] = $dir . '/assets/qa/js/i18n-dict.json';
         }
-        $raw = file_get_contents($file);
-        if ($raw === false) {
-            return;
+        foreach ($files as $file) {
+            if (!is_file($file)) {
+                continue;
+            }
+            $raw = file_get_contents($file);
+            if ($raw === false) {
+                continue;
+            }
+            $data = json_decode($raw, true);
+            if (!is_array($data)) {
+                continue;
+            }
+            // 后加载的问答字典覆盖同名键，保证问答文案优先。
+            $this->dict = array_merge($this->dict, is_array($data['dict'] ?? null) ? $data['dict'] : []);
+            $this->patterns = array_merge($this->patterns, is_array($data['patterns'] ?? null) ? $data['patterns'] : []);
+            $this->themeTextMap = array_merge(
+                $this->themeTextMap,
+                is_array($data['themeTextMap'] ?? null) ? $data['themeTextMap'] : []
+            );
         }
-        $data = json_decode($raw, true);
-        if (!is_array($data)) {
-            return;
-        }
-        $this->dict = is_array($data['dict'] ?? null) ? $data['dict'] : [];
-        $this->patterns = is_array($data['patterns'] ?? null) ? $data['patterns'] : [];
-        $this->themeTextMap = is_array($data['themeTextMap'] ?? null) ? $data['themeTextMap'] : [];
     }
 
     /**
@@ -155,6 +171,14 @@ final class I18nServer
         }, $html) ?? $html;
 
         // 7) 主题可配文案的英文版（管理员自定义值也能翻）
+        //    先保护 href/src 属性值：品牌名替换不得污染 URL（如 woquan.com.cn → "Clean Directory.com.cn"）。
+        $attrProtected = [];
+        $html = preg_replace_callback('/\b(href|src)\s*=\s*(["\'])(.*?)\2/is', function ($m) use (&$attrProtected) {
+            $key = "\x00ATTR" . count($attrProtected) . "\x00";
+            $attrProtected[$key] = $m[0];
+            return $key;
+        }, $html) ?? $html;
+
         foreach ($this->themeTextMap as $zh => $enKey) {
             if ($zh === '' || !isset($themeOpts[$enKey])) {
                 continue;
@@ -164,6 +188,11 @@ final class I18nServer
                 continue;
             }
             $html = str_replace($zh, $en, $html);
+        }
+
+        // 7.5) 还原 href/src 属性值
+        foreach ($attrProtected as $key => $snippet) {
+            $html = str_replace($key, $snippet, $html);
         }
 
         // 8) 还原 script/style
@@ -286,6 +315,10 @@ final class I18nServer
             if (preg_match('#^/?(?:en(?:/|$)|api/|admin/|uploads/|plugins/|assets/|templates/|index\.php/api)#i', $href)) {
                 return $m[0];
             }
+            // 全站 SEO 资源只有一份（同时收录中英 URL），不能加 /en 前缀，否则 404。
+            if (preg_match('#^(?:/index\.php)?/(?:sitemap\.xml|robots\.txt|[0-9a-f]{8,128}\.txt)$#i', $href)) {
+                return $m[0];
+            }
             // PATH_INFO 模式：/index.php/sites -> /index.php/en/sites
             if (preg_match('#^(/index\.php)(/.*)$#', $href, $pm)) {
                 return $m[1] . $pm[1] . '/en' . $pm[2] . $m[3];
@@ -346,7 +379,8 @@ final class I18nServer
             $suffix = $m[1];
         }
         $key = $trimmed;
-        if (preg_match('/^([·•]+\s*)/u', $key, $m)) {
+        // 与客户端 i18n.js 一致：# / · / • 前缀不计入字典键，保证「#对话助手」也能命中分类英文名。
+        if (preg_match('/^([·•#]+\s*)/u', $key, $m)) {
             $prefix .= $m[1];
             $key = mb_substr($key, mb_strlen($m[1], 'UTF-8'));
         }

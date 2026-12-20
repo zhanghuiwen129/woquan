@@ -111,6 +111,9 @@ if (!defined('APP_CENTER_URL')) {
     define('APP_CENTER_URL', 'https://addon.woquan.com.cn/api.php');
 }
 
+// 本地 PHP 未配置 curl.cainfo 时，可指定 CA 证书包路径（文件不存在会自动忽略）。
+// defined('APP_CENTER_CAINFO') || define('APP_CENTER_CAINFO', 'D:/BtSoft/php/81/extras/ssl/cacert.pem');
+
 // 应用中心包下载验签（响应签名，与 /api/client/* 请求签名互相独立）：
 // required=默认且未配置等价于 required：缺失/格式错/验签失败/未内置公钥一律拒绝安装；
 // permissive=仅供灰度回退时显式配置（老中心无签名字段放行，但有签名必验）。

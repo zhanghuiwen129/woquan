@@ -93,10 +93,11 @@ SQL);
             );
         }
 
-        $this->assertContains('https://sitemap.test/u/alice', $locs, '公开且允许搜索的用户仍应收录');
+        // 用户主页 loc 与 canonical 同源：未开伪静态时统一带 /index.php 前缀（与详情 loc 同规则）
+        $this->assertContains('https://sitemap.test/index.php/u/alice', $locs, '公开且允许搜索的用户仍应收录');
         foreach (['bob', 'carol', 'dave'] as $username) {
             $this->assertFalse(
-                in_array('https://sitemap.test/u/' . $username, $locs, true),
+                in_array('https://sitemap.test/index.php/u/' . $username, $locs, true),
                 "隐私主页 / 禁止搜索 / 已注销用户 {$username} 不得出现在 sitemap"
             );
         }
@@ -114,10 +115,10 @@ SQL);
         $xml = Sitemap::xml(['site_url' => 'https://sitemap.test']);
 
         $this->assertStringContainsString('<loc>https://sitemap.test/index.php/p/1</loc>', $xml);
-        $this->assertStringContainsString('<loc>https://sitemap.test/u/alice</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://sitemap.test/index.php/u/alice</loc>', $xml);
         $this->assertStringContainsString('<lastmod>2026-01-02</lastmod>', $xml);
         $this->assertStringNotContainsString('<loc>https://sitemap.test/index.php/p/2</loc>', $xml);
-        $this->assertStringNotContainsString('<loc>https://sitemap.test/u/bob</loc>', $xml);
+        $this->assertStringNotContainsString('<loc>https://sitemap.test/index.php/u/bob</loc>', $xml);
     }
 
     public function testTopicAggregationOnlyCountsPublicPosts(): void

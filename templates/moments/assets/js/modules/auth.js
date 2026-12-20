@@ -582,6 +582,16 @@ export function renderFooter(app) {
     const icpEl = document.getElementById('footer-icp');
     if (icpEl) {
         const icp = data.site_icp || '';
-        icpEl.innerHTML = icp ? `<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">${app.escapeHtml(icp)}</a>` : '';
+        // 公安联网备案号（176号令第七条第（一）项）：与 ICP 并列展示，共用 footer-icp 锚点，
+        // 避免引入新 DOM id 触发跨主题契约基线（本 auth.js 为多主题共享模块）。
+        const police = data.site_police_beian || '';
+        const parts = [];
+        if (icp) {
+            parts.push(`<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">${app.escapeHtml(icp)}</a>`);
+        }
+        if (police) {
+            parts.push(`<a href="https://www.beian.gov.cn/portal/registerSystemInfo" target="_blank" rel="noopener">${app.escapeHtml(police)}</a>`);
+        }
+        icpEl.innerHTML = parts.join(' · ');
     }
 }

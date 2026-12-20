@@ -5,6 +5,8 @@
  * 注意：所有模块导入需带 ?v= 版本号，避免浏览器缓存旧版模块导致功能异常。
  * 更新任意模块后，请同步递增所有导入路径中的版本号（建议使用日期戳 YYYYMMDD + 序号）。
  */
+import './refund-notice.js?v=20261214.2';
+import './contentpay-direct.js?v=20261215.1';
 import * as api from './modules/api.js?v=20261117.1';
 import * as auth from './modules/auth.js?v=20261129.15';
 import * as timeline from './modules/timeline.js?v=20261129.15';
@@ -18,7 +20,7 @@ import * as follow from './modules/follow.js?v=20261117.1';
 import * as search from './modules/search.js?v=20261117.1';
 import * as favorite from './modules/favorite.js?v=20261117.1';
 import * as report from './modules/report.js?v=20261117.1';
-import * as notification from './modules/notification.js?v=20261116.2';
+import * as notification from './modules/notification.js?v=20261208.1';
 import * as chat from './modules/chat.js?v=20261117.3';
 import { renderBottomNav, updateMessagesBadge } from './modules/nav.js?v=20261206.1';
 import './modules/theme.js?v=20261117.1';

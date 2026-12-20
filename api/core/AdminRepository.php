@@ -604,7 +604,7 @@ WHERE p.id = ? AND p.status = 1 AND p.visibility = 'public' LIMIT 1",
                             (SELECT COUNT(*) FROM follows WHERE following_id = u.id) * 3
                         ) AS score
                     FROM users u
-                    WHERE u.status = 1
+                    WHERE u.status = 1 AND " . SystemAccount::where('u') . "
                     HAVING score > 0
                     ORDER BY score DESC, u.created_at ASC
                     LIMIT ?",
@@ -629,7 +629,7 @@ WHERE p.id = ? AND p.status = 1 AND p.visibility = 'public' LIMIT 1",
                         (SELECT COUNT(*) FROM follows WHERE following_id = u.id) * 3
                     ) AS score
                 FROM users u
-                WHERE u.status = 1
+                WHERE u.status = 1 AND " . SystemAccount::where('u') . "
                 HAVING score > 0
                 ORDER BY score DESC, u.created_at ASC
                 LIMIT ?",
@@ -649,7 +649,7 @@ WHERE p.id = ? AND p.status = 1 AND p.visibility = 'public' LIMIT 1",
                     (SELECT COUNT(*) FROM favorites WHERE post_id = p.id) AS fav_count
                 FROM posts p
                 INNER JOIN users u ON u.id = p.user_id
-                WHERE p.status = 1{$w}
+                WHERE p.status = 1{$w} AND " . SystemAccount::where('u') . "
                 ORDER BY (like_count * 3 + comment_count * 2 + fav_count * 5) DESC, p.created_at DESC
                 LIMIT ?",
             [$limit]

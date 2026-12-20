@@ -39,6 +39,12 @@ final class UrlRule
             'placeholders' => ['username'],
             'label' => '用户主页',
         ],
+        'site' => [
+            'key' => 'url_rule_site',
+            'default' => '/site/{id}',
+            'placeholders' => ['id'],
+            'label' => '导航站点详情',
+        ],
     ];
 
     /** 占位符白名单：取值格式强校验，未知占位符一律拒绝 */
@@ -52,11 +58,12 @@ final class UrlRule
         'post' => '/p/{id}',
         'category' => '/c/{id}',
         'user' => '/u/{username}',
+        'site' => '/site/{id}',
     ];
 
     /** R8 系统保留前缀（大小写不敏感） */
     private const RESERVED_PREFIXES = [
-        'api', 'admin', 'index.php', 'robots.txt', 'sitemap.xml', 'install',
+        'api', 'admin', 'index.php', 'robots.txt', 'sitemap.xml', 'llms.txt', 'install',
         'health', 'metrics', 'cron', 'uploads', 'templates', 'assets', 'plugins',
         'data', 'config.php', 'bootstrap.php',
     ];
@@ -65,7 +72,7 @@ final class UrlRule
     private const FIXED_ROUTES = [
         'search', 'login', 'pinned', 'favorites', 'followers', 'following', 'go',
         'circles', 'circle', 'chat', 'messages', 'wallet', 'points',
-        'reset-password', 'site', 'sites', 'app', 'apps', 'submit', 'navadmin',
+        'reset-password', 'sites', 'app', 'apps', 'submit', 'navadmin',
     ];
 
     /**
@@ -295,7 +302,9 @@ final class UrlRule
                 }
                 return self::renderWithTemplate($type, $default, $safe);
             } catch (\Throwable $e2) {
-                return $type === 'user' ? '/u/0' : ($type === 'category' ? '/c/0' : '/p/0');
+                return $type === 'user' ? '/u/0'
+                    : ($type === 'category' ? '/c/0'
+                    : ($type === 'site' ? '/site/0' : '/p/0'));
             }
         }
     }

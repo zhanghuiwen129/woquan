@@ -14,12 +14,13 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^admin(/.*)?$ admin/index.html [L]
 
-    # 顶层 API 端点：/health /robots.txt /sitemap.xml → api/index.php
-    # 这三个端点注册在 api/routes.php 顶层（不在 /api 组内），
+    # 顶层 API 端点：/health /robots.txt /sitemap.xml /llms.txt → api/index.php
+    # 这四个端点注册在 api/routes.php 顶层（不在 /api 组内），
     # 若落到前台入口 index.php 会被主题页分支排除（health 在保留字里），/health 返回首页 HTML 而不是 JSON
     RewriteRule ^health/?$ api/index.php [L,QSA]
     RewriteRule ^robots\.txt$ api/index.php [L,QSA]
     RewriteRule ^sitemap\.xml$ api/index.php [L,QSA]
+    RewriteRule ^llms\.txt$ api/index.php [L,QSA]
 
     # 首页：根目录是真实目录（上面的兜底条件 !-d 会跳过它），单独指向前台入口
     RewriteRule ^$ index.php [L,QSA]

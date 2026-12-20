@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "author": "woquan",
   "description": "官方默认主题：原生 HTML + CSS + ES Modules 骨架，微信朋友圈风格。作为其它主题的契约基准与 JS/图片复用源。",
-  "preview": "preview.svg",
+  "preview": "preview.jpg",
   "contract": "1.0",
   "inherits_js": "moments",
   "content_format": "markdown",

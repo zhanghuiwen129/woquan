@@ -37,8 +37,9 @@ final class I18nHooks
      */
     public static function onPathAlias(array $ctx, string $base, array $settings): array
     {
-        // 仅导航主题启用本双语方案；其他主题（如问答主题）有各自的 /en/ 实现，避免重复处理。
-        if (($settings['active_theme'] ?? '') !== 'daohangzhuti') {
+        // 导航系主题共用本双语方案：daohangzhuti 与融合主题 navqa。
+        // 其他主题（如 wendazhuti）有各自的 /en/ 实现，避免重复处理。
+        if (!in_array(($settings['active_theme'] ?? ''), ['daohangzhuti', 'navqa'], true)) {
             return $ctx;
         }
         $path = (string)($ctx['path'] ?? '');
@@ -60,19 +61,37 @@ final class I18nHooks
      */
     public static function onFrontHtml(string $html, array $context): string
     {
-        if (($context['lang'] ?? 'zh') !== 'en' || $html === '') {
+        if ($html === '') {
             return $html;
         }
-        if (($context['theme'] ?? '') !== 'daohangzhuti') {
-            return $html;
-        }
-        $themeDir = (string)($context['themeDir'] ?? '');
-        if ($themeDir === '') {
+        if (!in_array(($context['theme'] ?? ''), ['daohangzhuti', 'navqa'], true)) {
             return $html;
         }
         $base = (string)($context['base'] ?? '');
         $zhPath = (string)($context['path'] ?? '/');
-        $enPath = $base . '/en' . ($zhPath === '/' || $zhPath === $base . '/' ? '/' : $zhPath);
+        $isRoot = $zhPath === '/' || $zhPath === $base . '/';
+        $zhUrl = $base . ($isRoot ? '/' : $zhPath);
+        $enUrl = $base . '/en' . ($isRoot ? '/' : $zhPath);
+
+        // 中文页补 hreflang 互指：英文页由 I18nServer 输出，中文页此前没有，导致互指不闭环
+        if (($context['lang'] ?? 'zh') !== 'en') {
+            if (strpos($html, 'hreflang="zh-CN"') !== false) {
+                return $html;
+            }
+            $esc = static fn(string $u): string => htmlspecialchars($u, ENT_QUOTES, 'UTF-8');
+            $links = '<link rel="alternate" hreflang="zh-CN" href="' . $esc($zhUrl) . '">'
+                . '<link rel="alternate" hreflang="en" href="' . $esc($enUrl) . '">'
+                . '<link rel="alternate" hreflang="x-default" href="' . $esc($zhUrl) . '">';
+            return strpos($html, '</head>') !== false
+                ? str_replace('</head>', $links . '</head>', $html)
+                : $links . $html;
+        }
+
+        $themeDir = (string)($context['themeDir'] ?? '');
+        if ($themeDir === '') {
+            return $html;
+        }
+        $enPath = $base . '/en' . ($isRoot ? '/' : $zhPath);
 
         return (new I18nServer($themeDir))->render(
             $html,
@@ -92,7 +111,7 @@ final class I18nHooks
      */
     public static function onSitemapUrls(array $urls, array $settings, string $base): array
     {
-        if (($settings['active_theme'] ?? '') !== 'daohangzhuti') {
+        if (!in_array(($settings['active_theme'] ?? ''), ['daohangzhuti', 'navqa'], true)) {
             return $urls;
         }
         $extra = [];

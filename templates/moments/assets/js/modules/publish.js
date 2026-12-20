@@ -118,7 +118,10 @@ export async function publishPost(app) {
         }
         if (isAnonymous) body.is_anonymous = true;
         if (isOriginal) body.is_original = true;
-        
+
+        // 一期：发布端自主定价（服务端权威校验价格与试读比例）
+        try { var paidCfg = window.HublogPaidPublish && window.HublogPaidPublish.collect(); if (paidCfg) Object.assign(body, paidCfg); } catch (e) {}
+
         const mentions = extractMentions(content);
         if (mentions.length > 0) {
             body.mentions = mentions;

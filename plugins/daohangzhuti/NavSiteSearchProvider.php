@@ -16,6 +16,8 @@ namespace Hublog\Plugin\daohangzhuti;
 use Hublog\Core\Database;
 use Hublog\Core\SearchProviderInterface;
 use Hublog\Core\Logger;
+use Hublog\Core\SettingsRepository;
+use Hublog\Core\UrlRule;
 
 final class NavSiteSearchProvider implements SearchProviderInterface
 {
@@ -78,7 +80,8 @@ final class NavSiteSearchProvider implements SearchProviderInterface
         $total = count($scored);
         $offset = ($page - 1) * $limit;
         $slice = array_slice($scored, $offset, $limit);
-        // 转成统一 items 结构（含站内详情链接所需 id）
+        // 转成统一 items 结构（含站内详情链接所需 id）；详情路径与后台网址自定义规则同源
+        $navSettings = SettingsRepository::all();
         $items = [];
         foreach ($slice as $row) {
             $items[] = [
@@ -91,7 +94,7 @@ final class NavSiteSearchProvider implements SearchProviderInterface
                 'category_id' => (int)($row['category_id'] ?? 0),
                 'category_name' => (string)($row['category_name'] ?? ''),
                 'clicks' => (int)($row['clicks'] ?? 0),
-                'url' => '/site?id=' . (int)$row['id'],
+                'url' => UrlRule::render('site', ['id' => (int)$row['id']], $navSettings),
                 'score' => (int)$row['_score'],
             ];
         }

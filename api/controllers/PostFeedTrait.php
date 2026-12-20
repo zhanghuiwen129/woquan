@@ -849,7 +849,8 @@ trait PostFeedTrait
         // 不升版本号的话线上旧缓存最多 5 分钟内仍返回不带结构化数据的列表
         // P0-11：再嵌 popular 命名空间版本号（失效 = 换版本，旧 key 靠 TTL 过期）
         // v4：响应内容增加付费墙裁剪（scrubBatch），v3 的缓存可能含未裁剪的类型帖正文。
-        $cacheKey = "popular_v4_v" . Cache::nsVersion('popular') . "_{$type}_{$limit}_{$userId}";
+        // v5：系统账号作者退出热门榜，换 key 让旧缓存立刻失效。
+        $cacheKey = "popular_v5_v" . Cache::nsVersion('popular') . "_{$type}_{$limit}_{$userId}";
 
         $result = Cache::remember($cacheKey, function () use ($userId, $type, $limit) {
             // V56：可见范围过滤（热门榜公示全部可见的动态，私密/好友可见不进榜）

@@ -75,9 +75,14 @@ class Sitemap
                  LIMIT " . self::MAX_USERS
             );
             foreach ($users as $user) {
-                // P1：用户主页模板 /u/{username} 纳入后，loc 改走 UrlRule::render('user', ...) + pageUrl()
+                // 网址自定义：用户主页 loc 与 canonical 同源，模板由 UrlRule 权威渲染
                 $urls[] = [
-                    'loc' => $root . '/u/' . urlencode((string)$user['username']),
+                    'loc' => PathResolver::pageUrl(
+                        UrlRule::render('user', ['username' => (string)$user['username']], $settings),
+                        $settings,
+                        [],
+                        $base
+                    ),
                     'changefreq' => 'weekly',
                     'priority' => '0.6',
                 ];
@@ -90,9 +95,14 @@ class Sitemap
         try {
             $categories = Database::fetchAll("SELECT id FROM categories WHERE status = 1");
             foreach ($categories as $cat) {
-                // P1：分类聚合模板 /c/{id} 纳入后，loc 改走 UrlRule::render('category', ...) + pageUrl()
+                // 网址自定义：分类聚合 loc 与 canonical 同源，模板由 UrlRule 权威渲染
                 $urls[] = [
-                    'loc' => $root . '/c/' . (int)$cat['id'],
+                    'loc' => PathResolver::pageUrl(
+                        UrlRule::render('category', ['id' => (int)$cat['id']], $settings),
+                        $settings,
+                        [],
+                        $base
+                    ),
                     'changefreq' => 'weekly',
                     'priority' => '0.5',
                 ];
@@ -247,6 +257,67 @@ class Sitemap
         }
         $xml .= "</urlset>\n";
         return $xml;
+    }
+
+    /**
+     * 生成 llms.txt（AI 引擎站点说明，2026-12-20）
+     *
+     * 与 robots/sitemap 同源：根目录 /llms.txt 直出，absolute URL 由 PathResolver::origin 拼。
+     * 只暴露公开入口（首页/工具目录/帮助/sitemap），绝不列用户主页、私信、后台或任何隐私页。
+     * 纯文本 Markdown，不依赖 JS，生成的每行都能脱离上下文独立读懂——这是 RAG 分块能被
+     * 直接引用的前提。active_theme=navqa 时额外给出问答社区入口。
+     */
+    public static function llms(array $settings = [], string $base = ''): string
+    {
+        $origin = PathResolver::origin($settings);
+        if ($origin === '') {
+            return "# AI 站点说明\n\n未配置站点地址（site_url），暂不生成入口链接。\n";
+        }
+        $root = $origin . rtrim($base, '/');
+        $name = trim((string)($settings['site_name'] ?? ''));
+        $name = $name !== '' ? $name : '站点';
+        $desc = trim((string)($settings['site_description'] ?? ''));
+        if ($desc === '') {
+            $desc = trim((string)($settings['site_desc'] ?? ''));
+        }
+        if ($desc === '') {
+            $desc = '精选 AI 工具与网站导航，收录名称、功能简介、适用场景、价格与免费额度，持续更新。';
+        }
+        // 链接标题/说明里的方括号会破坏 Markdown 链接语法，统一去掉；换行折叠为空格
+        $clean = static fn(string $s): string => trim(preg_replace('/\s+/u', ' ', str_replace(['[', ']'], '', $s)) ?? $s);
+        $desc = $clean($desc);
+        $theme = (string)($settings['active_theme'] ?? '');
+
+        $lines = [
+            '# ' . $clean($name),
+            '',
+            '> ' . $desc,
+            '',
+            '本站是公开可访问的 AI 工具导航与社区站点。下列入口均为服务端直出页面，',
+            '无需执行 JavaScript 即可读取正文；每页有唯一 canonical，与 sitemap.xml 中的地址一致。',
+            '引用本站内容时请注明来源页面，并保持事实（名称、价格、适用场景）与原文一致。',
+            '',
+            '## 核心入口',
+            '',
+            '- [' . $clean($name) . ' 首页](' . $root . '/): 按分类浏览精选 AI 工具与网站。',
+            '- [全部工具](' . $root . '/sites): 完整工具目录，支持分类、关键词与免费筛选。',
+            '- [帮助中心](' . $root . '/help): 提问、回答、采纳、积分与账号使用的常见问题解答。',
+        ];
+        if ($theme === 'navqa') {
+            $lines[] = '- [问答社区](' . $root . '/questions): 用户提问与社区回答，含悬赏采纳。';
+        }
+        $lines = array_merge($lines, [
+            '- [站点地图](' . $root . '/sitemap.xml): 全部公开页面的 URL 索引与最后更新时间。',
+            '- [爬虫协议](' . $root . '/robots.txt): 抓取规则声明。',
+            '',
+            '## 内容说明',
+            '',
+            '工具详情页包含名称、功能简介、适用场景、不适用场景、价格与免费额度、信息核实日期。',
+            '价格为收录时核对结果，可能随官方调整变化，引用时请同时标注核对日期。',
+            '用户生成内容（提问、回答、评论）保留原作者语言，本站不代为翻译。',
+            '',
+        ]);
+        return implode("\n", $lines);
     }
 
     /**

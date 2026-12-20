@@ -2,7 +2,7 @@
 /**
  * @name 导航站
  * @description 导航数据与管理接口
- * @version 1.0.0
+ * @version 1.1.0
  * @author woquan
  */
 namespace Hublog\Plugin\daohangzhuti;
@@ -26,6 +26,8 @@ require_once __DIR__ . '/NavSiteSearchProvider.php';
 require_once __DIR__ . '/SearchLogger.php';
 require_once __DIR__ . '/I18nServer.php';
 require_once __DIR__ . '/I18nHooks.php';
+require_once __DIR__ . '/SeoEnhancer.php';
+require_once __DIR__ . '/NavPresetAggregator.php';
 
 class Plugin
 {
@@ -37,6 +39,7 @@ class Plugin
         Hook::addAction('routes_register', [self::class, 'registerRoutes']);
         // 双语前台扩展点：路径别名 / HTML 后处理 / sitemap 英文版
         I18nHooks::register();
+        SeoEnhancer::register();
     }
 
     public static function registerRoutes(Router $router): void
@@ -69,6 +72,7 @@ class Plugin
         $router->delete('/api/nav/admin/category', [self::class, 'deleteCategory']);
         $router->post('/api/nav/admin/import-presets', [self::class, 'importPresets']);
         $router->post('/api/nav/admin/update-presets', [self::class, 'updatePresets']);
+        $router->post('/api/nav/admin/expand-presets', [self::class, 'expandPresets']);
         $router->get('/api/nav/admin/promotion-price', [self::class, 'adminPromotionPrice']);
         $router->post('/api/nav/admin/promotion-price', [self::class, 'adminPromotionPriceSave']);
     }
@@ -672,6 +676,86 @@ class Plugin
             'crawled'     => $stats['crawled'],
             'crawl_error' => $stats['crawl_error'],
         ]);
+    }
+
+    /**
+     * 从开放目录批量扩充站点（只新增，绝不修改/删除已有数据）。
+     *
+     * 数据源固定为 bestofai.io 开放索引，避免任意 URL 造成服务端请求伪造；
+     * 新条目 source=expanded，后续「同步预设数据」不会把它们当旧预设删掉。
+     */
+    public static function expandPresets(Request $request): Response
+    {
+        Auth::admin($request);
+        $limit = max(1, min(2000, $request->getInt('limit', 800)));
+        $source = trim((string)$request->getString('source'));
+        if ($source !== '' && parse_url($source, PHP_URL_HOST) !== 'bestofai.io') {
+            return Response::error('数据源仅支持 bestofai.io', 400);
+        }
+
+        $existing = [];
+        foreach (Database::fetchAll('SELECT url FROM plugin_nav_sites') as $row) {
+            $key = NavPresetUpdater::normalizeUrl((string)$row['url']);
+            if ($key !== '') {
+                $existing[$key] = true;
+            }
+        }
+        try {
+            $result = NavPresetAggregator::collect($existing, $limit, $source !== '' ? $source : null);
+        } catch (\RuntimeException $e) {
+            return Response::error('扩充失败：' . $e->getMessage(), 400);
+        } catch (\Throwable $e) {
+            \Hublog\Core\Logger::error('[nav expandPresets] ' . $e->getMessage());
+            return Response::error('扩充失败，请稍后重试', 500);
+        }
+
+        $catMap = [];
+        foreach (Database::fetchAll('SELECT id, name FROM plugin_nav_categories') as $c) {
+            $catMap[(string)$c['name']] = (int)$c['id'];
+        }
+        $fallback = NavPresetUpdater::FALLBACK_CATEGORY;
+        if (!isset($catMap[$fallback])) {
+            $catMap[$fallback] = (int)Database::insert('plugin_nav_categories', [
+                'name' => $fallback,
+                'description' => '开放目录补充收录',
+                'icon' => 'sparkles',
+                'sort_order' => 110,
+                'status' => 1,
+            ]);
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $inserted = 0;
+        $maxSort = (int)Database::fetchColumn('SELECT COALESCE(MAX(sort_order),0) FROM plugin_nav_sites');
+        foreach ($result['items'] as $item) {
+            $catId = $catMap[(string)$item['category']] ?? $catMap[$fallback];
+            $maxSort += 10;
+            try {
+                Database::insert('plugin_nav_sites', [
+                    'name' => $item['name'],
+                    'url' => $item['url'],
+                    'category_id' => $catId,
+                    'description' => $item['description'],
+                    'price' => $item['price'],
+                    'sort_order' => $maxSort,
+                    'status' => 1,
+                    'source' => 'expanded',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $inserted++;
+            } catch (\Throwable $e) {
+                // 网址唯一键冲突或单条异常不影响其余条目
+                continue;
+            }
+        }
+        PluginConfigRepository::set('daohangzhuti', 'preset_expanded_at', $now);
+        return Response::success([
+            'ok' => true,
+            'added' => $inserted,
+            'scanned' => $result['stats']['scanned'],
+            'total' => (int)Database::fetchColumn('SELECT COUNT(*) FROM plugin_nav_sites'),
+        ], '扩充完成');
     }
 
     /**

@@ -408,7 +408,7 @@ tbody tr:last-child td { border-bottom: none; }
 #page-settings input[type="color"].form-input { max-width: 90px; }
 #page-settings .form-group input.form-input:not([type="number"]):not([type="color"]):not([type="checkbox"]):not([type="file"]):not([type="hidden"]):is(
     #setting-site_icp,
-    #setting-url_rule_post, #setting-url_rule_category, #setting-url_rule_user,
+    #setting-url_rule_post, #setting-url_rule_site, #setting-url_rule_category, #setting-url_rule_user,
     #setting-sms_aliyun_sign_name, #setting-sms_aliyun_template_code,
     #setting-sms_tencent_app_id, #setting-sms_tencent_sign_name,
     #setting-sms_tencent_template_id, #setting-sms_tencent_region,
@@ -428,10 +428,10 @@ tbody tr:last-child td { border-bottom: none; }
     #setting-shop_notice, #setting-upload_attachment_exts
 ) { max-width: 420px; }
 
-/* 网址自定义：三个模板路径都是短串，并排三列，避免一行只放一个短框 */
-.url-rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
-@media (max-width: 1100px) { .url-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .url-rule-grid { grid-template-columns: 1fr; } }
+/* 网址自定义：四个模板路径都是短串，并排四列，避免一行只放两个短框 */
+.url-rule-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-items: start; }
+@media (max-width: 900px) { .url-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .url-rule-grid { grid-template-columns: 1fr; } }
 
 /* 上传上限三连：列宽压到 240，三个数字框紧凑靠左，不铺满整行 */
 #page-settings .upload-num-grid { grid-template-columns: repeat(3, minmax(0, 240px)); justify-content: start; }

@@ -948,8 +948,39 @@ function initNavIconFallback() {
     setTimeout(sweep, 12000);
 }
 
+/**
+ * 首页卡片入场动效：卡片在首屏下方，加载即播用户根本看不到。
+ * 用 IntersectionObserver 在卡片进入视口时逐张加 .fx-in 触发，每批错峰 40ms。
+ * 只对「简洁导航首页 + 非 static + 未开启减少动态效果」生效；
+ * 不支持 IO 时直接全部显示，绝不把卡片永久藏起来。
+ */
+function initHomeCardFx() {
+    if (document.body.dataset.page !== 'nav-home') return;
+    if (!document.body.classList.contains('home-style-simple')) return;
+    if (document.body.classList.contains('home-fx-static')) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rows = [...document.querySelectorAll('.nav-feed--grid .nav-row')];
+    if (!rows.length || !('IntersectionObserver' in window)) return;
+
+    // JS 已接管：此刻起未进入视口的卡片才允许被 CSS 藏起来
+    document.body.classList.add('fx-ready');
+
+    const reveal = (row, i) => {
+        row.style.setProperty('--fx-i', String(Math.min(i, 7)));
+        row.classList.add('fx-in');
+    };
+    const io = new IntersectionObserver((entries) => {
+        // 同一批进入视口的卡片按出现顺序错峰
+        const entering = entries.filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
+        entering.forEach((e, i) => { reveal(e.target, i); io.unobserve(e.target); });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.01 });
+    rows.forEach((row) => io.observe(row));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initNavIconFallback();
+    initHomeCardFx();
     initNavAuth();
     initNavSearch();
     initNavSuggest();

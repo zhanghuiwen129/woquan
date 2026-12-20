@@ -455,7 +455,7 @@ if (!class_exists(SsrRenderer::class, false)) {
             }
             try {
                 $rows = Database::fetchAll(
-                    'SELECT id, name, description FROM plugin_nav_sites
+                    'SELECT id, name, icon, url FROM plugin_nav_sites
                      WHERE status = 1 AND category_id = ? AND id <> ?
                      ORDER BY clicks DESC, id ASC LIMIT 6',
                     [$categoryId, $excludeId]
@@ -466,11 +466,34 @@ if (!class_exists(SsrRenderer::class, false)) {
             if (!$rows) {
                 return '';
             }
-            $html = '<section class="nav-related"><h2>同分类的其他工具</h2><ul>';
+            $esc = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+            $html = '<section class="nav-related">'
+                . '<div class="nav-related__head"><h2>同分类的其他工具</h2>'
+                . '<span class="nav-related__count">' . count($rows) . '</span></div><ul>';
             foreach ($rows as $row) {
-                $name = htmlspecialchars((string)$row['name'], ENT_QUOTES, 'UTF-8');
+                $rawName = (string)$row['name'];
+                $name = $esc($rawName);
+                [, , $abbr] = $this->brandStyle($rawName);
+                $icon = trim((string)($row['icon'] ?? ''));
+                $iconSrc = $icon !== '' && preg_match('#^(?:https?://|/)[^\s\"\'<>]+$#i', $icon)
+                    ? $icon
+                    : $this->faviconUrl($row);
+                if ($iconSrc !== '') {
+                    $sources = $this->faviconSources($row);
+                    $sourcesAttr = $sources
+                        ? ' data-favicon-sources="' . $esc(implode('|', $sources)) . '"'
+                        : '';
+                    $iconHtml = '<img class="nav-related__icon" src="' . $esc($iconSrc) . '"'
+                        . ' data-icon-fallback="' . $esc($abbr) . '"' . $sourcesAttr
+                        . ' alt="" loading="lazy">';
+                } else {
+                    $iconHtml = '<span class="nav-row__avatar">' . $esc($abbr) . '</span>';
+                }
                 $url = $this->pageBase . '/site?id=' . (int)$row['id'];
-                $html .= '<li><a href="' . $url . '">' . $name . '</a></li>';
+                $html .= '<li><a href="' . $url . '" title="' . $name . '">'
+                    . $iconHtml
+                    . '<span class="nav-related__name">' . $name . '</span>'
+                    . '</a></li>';
             }
             return $html . '</ul></section>';
         }
@@ -562,7 +585,6 @@ if (!class_exists(SsrRenderer::class, false)) {
                 . '<a class="btn btn-default" href="' . $this->pageBase . '/sites">浏览全部工具</a>'
                 . '<button type="button" class="btn btn-default" id="nav-profile-edit" hidden onclick="app.openProfileModal()">编辑资料</button>'
                 . '<button type="button" class="btn btn-default" id="nav-profile-logout" hidden onclick="app.logout()">退出登录</button>'
-                . '<button type="button" class="btn btn-primary" id="btn-follow" hidden>关注</button>'
                 . '</div></section>';
 
             $sitesHtml = $rows

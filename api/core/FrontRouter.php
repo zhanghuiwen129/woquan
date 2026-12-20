@@ -55,8 +55,27 @@ final class FrontRouter
         $searchQuery = null;
         $isUnknownPath = null;
         $earlyExit = null;
-        // 网址自定义：仅动态详情页产出干净路径，供 SeoInjector 单点覆盖 canonical/og/JSON-LD/面包屑
+        // 网址自定义：命中的页面产出干净路径，供 SeoInjector 单点覆盖 canonical/og/JSON-LD/面包屑
         $canonicalPath = null;
+        // 301/404 提前返回统一走这里；此时 navMeta 尚未生成，earlyExit 分支不需要它。
+        $earlyReturn = function () use (
+            &$templatePath, &$postDetail, &$categoryDetail, &$paywallHtml, &$searchQuery,
+            &$isUnknownPath, &$canonicalPath, &$earlyExit, &$ssrVisWhere, &$ssrVisParams
+        ) {
+            return [
+                'templatePath' => $templatePath,
+                'postDetail' => $postDetail,
+                'categoryDetail' => $categoryDetail,
+                'paywallHtml' => $paywallHtml,
+                'searchQuery' => $searchQuery,
+                'isUnknownPath' => $isUnknownPath,
+                'ssrVisWhere' => $ssrVisWhere,
+                'ssrVisParams' => $ssrVisParams,
+                'canonicalPath' => $canonicalPath,
+                'earlyExit' => $earlyExit,
+            ];
+        };
+        $userHint = '';
         // 导航主题 TDK 元数据（2026-12-07）：仅 daohangzhuti 生成，其他主题恒 null。
         // 只携带"原始素材"（名称/描述/分类），模板拼装在 SeoInjector 完成，
         // 这样 FrontRouter 不必依赖 siteName/siteSettings，也不改 index.php 注入顺序。
@@ -145,7 +164,71 @@ final class FrontRouter
             }
         }
 
-        if ($postRuleHandled) {
+        // 导航站点旧 query 地址 /site?id=12：ACTIVE 下 301 到当前规范路径
+        $cleanPath = $this->normalizeCleanPath($this->path);
+        if (UrlRule::isActive('site', $this->siteSettings)
+            && $cleanPath === '/site' && (int)($_GET['id'] ?? 0) > 0) {
+            $canonical = UrlRule::render('site', ['id' => (int)$_GET['id']], $this->siteSettings);
+            $location = PathResolver::pageUrl($canonical, $this->siteSettings, [], $this->base);
+            if ($location !== '') {
+                $earlyExit = ['status' => 301, 'location' => $location, 'body' => ''];
+                return $earlyReturn();
+            }
+        }
+
+        // ===== 网址自定义（P1）：分类聚合 / 用户主页 / 导航站点详情 =====
+        // 与详情页同构：ACTIVE 下新形状直达、旧默认路径 301；REVERTING 下已保存形状 301 回默认路径。
+        // 只接管精确命中的路径，/u/{username}/followers 等子页仍走原固定路由链。
+        $customRuleHandled = false;
+        $siteId = 0;
+        foreach (['category', 'user', 'site'] as $type) {
+            if (!UrlRule::isActive($type, $this->siteSettings)) {
+                $legacyPath = UrlRule::customToLegacy($type, $cleanPath, $this->siteSettings);
+                if ($legacyPath !== null) {
+                    $location = PathResolver::pageUrl($legacyPath, $this->siteSettings, [], $this->base);
+                    if ($location !== '') {
+                        $earlyExit = ['status' => 301, 'location' => $location, 'body' => ''];
+                        return $earlyReturn();
+                    }
+                }
+                continue;
+            }
+            $customParams = UrlRule::match($type, $cleanPath, $this->siteSettings);
+            if ($customParams !== null) {
+                if ($type === 'category') {
+                    $templatePath = $this->themeDir . 'category.html';
+                    try {
+                        $stmt = Database::getInstance()->prepare(
+                            "SELECT id, name FROM categories WHERE id = ? LIMIT 1"
+                        );
+                        $stmt->execute([(int)($customParams['id'] ?? 0)]);
+                        $categoryDetail = $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+                    } catch (\Throwable $e) {
+                        $categoryDetail = null;
+                    }
+                } elseif ($type === 'site') {
+                    $templatePath = $this->themeDir . 'site.html';
+                    $siteId = (int)($customParams['id'] ?? 0);
+                    $_GET['id'] = $siteId;
+                } else {
+                    $templatePath = $this->themeDir . 'user.html';
+                    $userHint = (string)($customParams['username'] ?? '');
+                }
+                $canonicalPath = UrlRule::render($type, $customParams, $this->siteSettings);
+                $customRuleHandled = true;
+                break;
+            }
+            $customPath = UrlRule::legacyToCustom($type, $cleanPath, $this->siteSettings);
+            if ($customPath !== null) {
+                $location = PathResolver::pageUrl($customPath, $this->siteSettings, [], $this->base);
+                if ($location !== '') {
+                    $earlyExit = ['status' => 301, 'location' => $location, 'body' => ''];
+                    return $earlyReturn();
+                }
+            }
+        }
+
+        if ($postRuleHandled || $customRuleHandled) {
             // 自定义模板已命中：模板与详情数据均已在上支路就绪，跳过固定路由链
         } elseif (preg_match('#^' . preg_quote($this->base, '#') . '/p/(\d+)/?$#', $this->path, $matches)) {
             $templatePath = $this->themeDir . 'post.html';
@@ -232,6 +315,20 @@ final class FrontRouter
         } elseif (preg_match('#^' . preg_quote($this->base, '#') . '/points/?$#', $this->path)) {
             // V68：积分中心（月签到 / 积分任务 / 积分流水）
             $templatePath = $this->themeDir . 'points.html';
+        } elseif ($cleanPath === '/site' && (int)($_GET['id'] ?? 0) > 0) {
+            // NEUTRAL 态旧 query 地址 /site?id=12 → 301 到默认路径式 /site/12（ACTIVE 态已在上方跳转）
+            $canonical = UrlRule::render('site', ['id' => (int)$_GET['id']], $this->siteSettings);
+            $location = PathResolver::pageUrl($canonical, $this->siteSettings, [], $this->base);
+            if ($location !== '') {
+                $earlyExit = ['status' => 301, 'location' => $location, 'body' => ''];
+                return $earlyReturn();
+            }
+            $templatePath = $this->themeDir . 'site.html';
+        } elseif (preg_match('#^' . preg_quote($this->base, '#') . '/site/([0-9]+)/?$#', $this->path, $matches)) {
+            // 导航站点详情默认路径 /site/{id}（NEUTRAL 态；ACTIVE 态由自定义规则分支接管）
+            $templatePath = $this->themeDir . 'site.html';
+            $siteId = (int)$matches[1];
+            $_GET['id'] = $siteId;
         } elseif (preg_match('#^' . preg_quote($this->base, '#') . '/([a-z0-9_-]+)/?$#', $this->path, $matches)
             && !in_array($matches[1], ['index', 'install', 'health', 'api', 'admin', 'cron'], true)
             && file_exists($this->themeDir . $matches[1] . '.html')) {
@@ -259,7 +356,8 @@ final class FrontRouter
         }
 
         // 路由已定，生成导航主题 TDK 元数据（首页/分类/详情/用户页）
-        $navMeta = $this->buildNavMeta($templatePath);
+        // 自定义用户模板路径未必含 /u/，把解析出的用户名显式传给 TDK 构造。
+        $navMeta = $this->buildNavMeta($templatePath, $userHint);
 
         return [
             'templatePath' => $templatePath,
@@ -272,6 +370,8 @@ final class FrontRouter
             'ssrVisWhere' => $ssrVisWhere,
             'ssrVisParams' => $ssrVisParams,
             'canonicalPath' => $canonicalPath,
+            'userHint' => $userHint,
+            'siteId' => $siteId,
             'earlyExit' => $earlyExit,
         ];
     }
@@ -380,7 +480,7 @@ final class FrontRouter
      *
      * @return array{type:string,name:string,category:string,desc:string,best_for:string,price:string}|null
      */
-    private function buildNavMeta(string $templatePath): ?array
+    private function buildNavMeta(string $templatePath, string $userHint = ''): ?array
     {
         // 主题守卫：只有导航系主题生成；用 themeDir 末段判定，零额外查库。
         $theme = basename(rtrim($this->themeDir, '/\\'));
@@ -425,8 +525,14 @@ final class FrontRouter
                 }
                 return ['type' => 'sites', 'name' => '', 'category' => $catName, 'desc' => '', 'best_for' => '', 'price' => ''];
             }
-            if ($baseName === 'user' && preg_match('#/u/([a-zA-Z0-9_-]+)#', $this->path, $m)) {
-                return ['type' => 'user', 'name' => $m[1], 'category' => '', 'desc' => '', 'best_for' => '', 'price' => ''];
+            if ($baseName === 'user') {
+                $username = $userHint;
+                if ($username === '' && preg_match('#/u/([a-zA-Z0-9_-]+)#', $this->path, $m)) {
+                    $username = $m[1];
+                }
+                if ($username !== '') {
+                    return ['type' => 'user', 'name' => $username, 'category' => '', 'desc' => '', 'best_for' => '', 'price' => ''];
+                }
             }
         } catch (\Throwable $e) {
             // TDK 取数失败一律降级：返回 null，SeoInjector 走全站默认，绝不 500

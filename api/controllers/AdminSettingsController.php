@@ -109,8 +109,8 @@ class AdminSettingsController extends AdminController
         // seo_robots_txt 由 /robots.txt 读取，此前漏在白名单外导致框架读得到、后台改不了。
         // 内容是纯文本，Security::purify 只做清理与 trim，不会吃掉换行。
         $allowed = ['site_name', 'site_url', 'site_desc', 'site_icp', 'site_police_beian', 'site_keywords', 'site_description', 'site_stats_code', 'seo_robots_txt', 'homepage_cover', 'active_theme', 'allow_register', 'allow_post', 'allow_like', 'allow_comment', 'allow_guest_download_attachment', 'allow_upload_image', 'allow_upload_video', 'allow_upload_attachment', 'allow_mention', 'allow_location', 'allow_anonymous_post', 'allow_circle', 'mention_max_count', 'upload_max_images', 'upload_max_videos', 'upload_max_size', 'upload_max_video_size', 'upload_compress', 'upload_max_width', 'upload_max_attachments', 'upload_max_attachment_size', 'upload_attachment_exts', 'upload_max_avatar_size', 'post_max_length', 'post_collapse_length', 'post_title_preview_length', 'category_required', 'title_required', 'url_rewrite', 'rate_limit_requests', 'rate_limit_window', 'log_retention_days', 'personalized_recommend_enabled', 'forbidden_nicknames', 'allowed_email_domains', 'nav_publish_enabled', 'nav_items_order', 'nav_search_enabled', 'nav_messages_enabled', 'nav_favorites_enabled', 'nav_profile_enabled',
-            // 网址自定义：总开关 + 三类模板（category/user 为 P1 灰显位，引擎已支持）
-            'url_rule_enabled', 'url_rule_post', 'url_rule_category', 'url_rule_user',
+            // 网址自定义：总开关 + 四类模板（分类聚合 / 用户主页 / 导航站点详情）
+            'url_rule_enabled', 'url_rule_post', 'url_rule_category', 'url_rule_user', 'url_rule_site',
             // V43：图片水印
             'watermark_enabled', 'watermark_type', 'watermark_text', 'watermark_font_size', 'watermark_color',
             'watermark_opacity', 'watermark_position', 'watermark_margin', 'watermark_rotate', 'watermark_shadow',

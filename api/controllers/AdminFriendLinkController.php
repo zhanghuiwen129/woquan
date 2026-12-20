@@ -60,6 +60,7 @@ class AdminFriendLinkController extends AdminController
         }
 
         Cache::delete('friend_links');
+        Cache::delete('friend_links_public'); // 前台页脚 HUBLOG_FOOTER_DATA 走此缓存键，保存后立即生效
         return Response::success(null, '保存成功');
     }
 
@@ -72,6 +73,7 @@ class AdminFriendLinkController extends AdminController
         }
         FriendLinkRepository::deleteFriendLink($id);
         Cache::delete('friend_links');
+        Cache::delete('friend_links_public');
         return Response::success(null, '删除成功');
     }
 

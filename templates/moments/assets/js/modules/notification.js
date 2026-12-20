@@ -366,37 +366,53 @@ export async function loadMoreNotifications(app) {
     }
 }
 
+/** 系统类通知（徽章/站点/分类）由服务端以「系统通知」身份下发，展示层统一口径，不拼接用户动作 */
+const SYSTEM_NOTICE_TYPES = ['badge', 'system', 'category'];
+
+/** 系统通知铃铛图标（线性 SVG，与全站图标风格一致） */
+const SYSTEM_BELL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+
+/** 全部通知类型的标题文案；未列入的历史类型一律按「系统通知」兜底，绝不再误显示成「评论了你的动态」 */
+function notificationVerb(n) {
+    switch (n.type) {
+        case 'like': return '赞了你的动态';
+        case 'comment': return '评论了你的动态';
+        case 'comment_like': return '赞了你的评论';
+        case 'reply': return '回复了你的评论';
+        case 'follow': return '关注了你';
+        case 'mention': return '在动态中 @了你';
+        case 'message': case 'chat': return '给你发了一条私信';
+        case 'badge': return '你获得了一枚新徽章';
+        default: return '系统通知';
+    }
+}
+
 export function buildNotificationItem(app, n, idx) {
+    const isSystem = SYSTEM_NOTICE_TYPES.includes(n.type) || n.sender?.username === 'system_notice';
     const senderName = app.escapeHtml(n.sender?.nickname || n.sender?.username || '有人');
-    // V71：通知里的操作人也显示会员徽章
-    const senderVip = app.vipBadge(n.sender?.vip_level, 14);
-    let text = '';
+    // V71：通知里的操作人也显示会员徽章（系统通知不显示会员徽章）
+    const senderVip = isSystem ? '' : app.vipBadge(n.sender?.vip_level, 14);
+    const text = isSystem
+        ? `<strong class="notification-system-name">系统通知</strong><span class="notification-system-tag">${notificationVerb(n)}</span>`
+        : `<strong>${senderName}</strong>${senderVip} ${notificationVerb(n)}`;
     let clickAction = '';
-    if (n.type === 'like') {
-        text = `<strong>${senderName}</strong>${senderVip} 赞了你的动态`;
-    } else if (n.type === 'reply') {
-        text = `<strong>${senderName}</strong>${senderVip} 回复了你的评论`;
-    } else if (n.type === 'follow') {
-        text = `<strong>${senderName}</strong>${senderVip} 关注了你`;
-    } else if (n.type === 'mention') {
-        text = `<strong>${senderName}</strong>${senderVip} 在动态中 @了你`;
-    } else if (n.type === 'chat') {
-        text = `<strong>${senderName}</strong>${senderVip} 给你发了一条私信`;
+    if ((n.type === 'chat' || n.type === 'message') && !isSystem) {
         // 私信通知点击跳转到对应会话
         const convId = n.conversation_id || '';
         const base = (typeof window.HUBLOG_PAGE_BASE === 'string') ? window.HUBLOG_PAGE_BASE : '';
         clickAction = convId ? `onclick="app.handleNotificationClick(${n.id}, ${idx}, '${base}/chat#conv=${convId}')"` : '';
-    } else {
-        text = `<strong>${senderName}</strong>${senderVip} 评论了你的动态`;
     }
     if (!clickAction) {
-        clickAction = n.post_id ? `onclick="app.handleNotificationClick(${n.id}, ${idx}, '', ${n.post_id})"` : (n.sender?.username ? `onclick="app.handleNotificationClick(${n.id}, ${idx}, '', 0, '${app.escapeJs(n.sender.username)}')"` : '');
+        clickAction = n.post_id ? `onclick="app.handleNotificationClick(${n.id}, ${idx}, '', ${n.post_id})"` : (!isSystem && n.sender?.username ? `onclick="app.handleNotificationClick(${n.id}, ${idx}, '', 0, '${app.escapeJs(n.sender.username)}')"` : '');
     }
     const content = n.content ? `<div class="notification-content">${app.escapeHtml(n.content)}</div>` : '';
     const time = formatTimeAgo(n.created_at);
+    const avatar = isSystem
+        ? `<span class="notification-avatar notification-avatar-system">${SYSTEM_BELL_SVG}</span>`
+        : `<img src="${app.escapeHtml(app.resolveAvatar(n.sender?.avatar))}" class="notification-avatar" alt="" loading="lazy">`;
     return `
-        <div class="notification-item ${n.is_read ? '' : 'unread'}" data-idx="${idx}" data-id="${n.id}" data-post-id="${n.post_id || ''}" ${clickAction}>
-            <img src="${app.escapeHtml(app.resolveAvatar(n.sender?.avatar))}" class="notification-avatar" alt="" loading="lazy">
+        <div class="notification-item ${n.is_read ? '' : 'unread'}${isSystem ? ' notification-system' : ''}" data-idx="${idx}" data-id="${n.id}" data-post-id="${n.post_id || ''}" ${clickAction}>
+            ${avatar}
             <div class="notification-body">
                 <div class="notification-text">${text}</div>
                 ${content}

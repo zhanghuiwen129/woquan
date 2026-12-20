@@ -77,7 +77,7 @@ export const SETTING_TAB_PANELS = {
 // V174（自 yigengan 移植）：双层标签——主标签 → 子标签（一子页一面板）。
 // 映射按本站（www2）实际面板结构适配：只有多面板的主标签才出子标签条。
 const SETTING_SUBTABS = {
-    site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }, { sub: 'url-rules', label: '链接规则' }],
+    site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }, { sub: 'url-rules', label: 'URL 伪静态' }],
     content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'content-rules', label: '内容规则' }, { sub: 'interaction', label: '互动功能' }],
     storage:  [{ sub: 'upload', label: '上传设置' }, { sub: 'cloud', label: '云存储' }],
     security: [{ sub: 'security', label: '安全限流' }],
@@ -491,6 +491,7 @@ export function loadFeatureSwitches(data) {
 // ============================================================
 const URL_RULE_TYPES = {
     post:     { key: 'url_rule_post',     default: '/p/{id}',       label: '动态详情', placeholders: ['id'] },
+    site:     { key: 'url_rule_site',     default: '/site/{id}',    label: '导航站点详情', placeholders: ['id'] },
     category: { key: 'url_rule_category', default: '/c/{id}',       label: '分类聚合', placeholders: ['id'] },
     user:     { key: 'url_rule_user',     default: '/u/{username}', label: '用户主页', placeholders: ['username'] },
 };
@@ -502,7 +503,7 @@ const URL_RULE_RESERVED = [
 const URL_RULE_FIXED = [
     'search', 'login', 'pinned', 'favorites', 'followers', 'following', 'go',
     'circles', 'circle', 'chat', 'messages', 'wallet', 'points',
-    'reset-password', 'site', 'sites', 'app', 'apps', 'submit', 'navadmin',
+    'reset-password', 'sites', 'app', 'apps', 'submit', 'navadmin',
 ];
 
 function normalizeUrlRuleTemplate(value) {
@@ -590,15 +591,21 @@ function collectUrlRuleTemplates() {
     return out;
 }
 
-/** 即时校验 + 预览：非法时红字提示并禁用保存按钮 */
+/** 即时校验 + 预览：非法时红字提示并禁用保存按钮（四类模板逐一校验） */
 export function renderUrlRulePreview() {
     const box = document.getElementById('url-rule-preview');
     if (!box) return;
     const feedback = document.getElementById('url-rule-feedback');
-    const input = document.getElementById('setting-url_rule_post');
     const enabled = !!(document.getElementById('setting-url_rule_enabled') || {}).checked;
-    const tpl = normalizeUrlRuleTemplate(input ? input.value : '/p/{id}');
-    const check = validateUrlRule('post', tpl, collectUrlRuleTemplates());
+    const templates = collectUrlRuleTemplates();
+    let check = { ok: true, reason: '', normalized: '' };
+    for (const type of Object.keys(URL_RULE_TYPES)) {
+        const spec = URL_RULE_TYPES[type];
+        const el = document.getElementById('setting-' + spec.key);
+        const res = validateUrlRule(type, templates[type], templates);
+        if (el) el.style.borderColor = res.ok ? '' : '#ff4d4f';
+        if (!res.ok && check.ok) check = res;
+    }
 
     if (feedback) {
         feedback.textContent = check.ok
@@ -606,7 +613,6 @@ export function renderUrlRulePreview() {
             : check.reason;
         feedback.style.color = check.ok ? 'var(--success, #52c41a)' : '#ff4d4f';
     }
-    if (input) input.style.borderColor = check.ok ? '' : '#ff4d4f';
     document.querySelectorAll('[data-action="save-settings"]').forEach(function (btn) {
         btn.disabled = !check.ok;
     });
@@ -615,15 +621,16 @@ export function renderUrlRulePreview() {
         box.innerHTML = '模板非法，无法预览：' + escapeHtml(check.reason);
         return;
     }
-    const sample = tpl.replace('{id}', '4').replace('{username}', 'demo');
+    const sample = templates.post.replace('{id}', '4').replace('{username}', 'demo');
     const legacy = '/p/4';
-    if (!enabled || sample === legacy) {
-        box.innerHTML = '当前未启用，链接保持系统默认：<code>' + escapeHtml(legacy) + '</code>';
+    const siteSample = templates.site.replace('{id}', '12').replace('{username}', 'demo');
+    if (!enabled || (sample === legacy && siteSample === '/site/12')) {
+        box.innerHTML = '当前未启用，链接保持系统默认：<code>' + escapeHtml(legacy) + '</code>、<code>/site/12</code>';
         return;
     }
     box.innerHTML = ''
-        + '新地址：<code>' + escapeHtml(sample) + '</code><br>'
-        + '旧地址：<code>' + escapeHtml(legacy) + '</code> 将 301 跳转到新地址<br>'
+        + '新地址：<code>' + escapeHtml(sample) + '</code> / <code>' + escapeHtml(siteSample) + '</code><br>'
+        + '旧地址：<code>' + escapeHtml(legacy) + '</code>、<code>/site?id=12</code> 将 301 跳转到新地址<br>'
         + 'canonical / og:url / JSON-LD / 面包屑 / sitemap 均指向：<code>' + escapeHtml(sample) + '</code>';
 }
 
@@ -646,6 +653,7 @@ export async function resetUrlRules() {
             body: {
                 url_rule_enabled: '0',
                 url_rule_post: '/p/{id}',
+                url_rule_site: '/site/{id}',
                 url_rule_category: '/c/{id}',
                 url_rule_user: '/u/{username}',
             },
@@ -659,7 +667,7 @@ export async function resetUrlRules() {
 /** 绑定即时校验（幂等，由 initSettingsPage 调用） */
 function initUrlRules() {
     if (window.__urlRulesBound) return;
-    const ids = ['setting-url_rule_enabled', 'setting-url_rule_post', 'setting-url_rule_category', 'setting-url_rule_user'];
+    const ids = ['setting-url_rule_enabled', 'setting-url_rule_post', 'setting-url_rule_site', 'setting-url_rule_category', 'setting-url_rule_user'];
     ids.forEach(function (id) {
         const el = document.getElementById(id);
         if (!el) return;
@@ -1048,6 +1056,7 @@ export async function saveSettings() {
             // 网址自定义：关闭总开关也保留模板值（REVERTING 态需要它识别反向 301）
             url_rule_enabled: (document.getElementById('setting-url_rule_enabled') || {}).checked ? '1' : '0',
             url_rule_post: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_post') || {}).value) || '/p/{id}',
+            url_rule_site: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_site') || {}).value) || '/site/{id}',
             url_rule_category: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_category') || {}).value) || '/c/{id}',
             url_rule_user: normalizeUrlRuleTemplate((document.getElementById('setting-url_rule_user') || {}).value) || '/u/{username}',
             allow_upload_image: document.getElementById('setting-allow_upload_image').checked ? '1' : '0',

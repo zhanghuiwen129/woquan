@@ -54,8 +54,8 @@ class AdminStatsController extends AdminController
     {
         $limit = min($request->getInt('limit', 10), 50);
 
-        // 缓存键带 _v2：多加 bio 之后换 key，避免旧缓存把 bio 字段吞掉（缓存 10 分钟）
-        $result = Cache::remember("user_ranking_{$limit}_v3", function () use ($limit) {
+        // 缓存键 _v4：系统账号（管理员/AI评论家/系统通知）退出榜单，必须让 10 分钟旧缓存立即失效。
+        $result = Cache::remember("user_ranking_{$limit}_v4", function () use ($limit) {
             // 综合评分 = 动态数*3 + 评论数*2 + 获赞数*4 + 收藏数*2 + 粉丝数*3
             return AdminRepository::fetchUserRanking($limit);
         }, 600); // 缓存 10 分钟
@@ -84,8 +84,8 @@ class AdminStatsController extends AdminController
         }
         $limit = min(max($request->getInt('limit', 20), 1), 50);
 
-        // 缓存键带 _v1：第一批上线，先用独立 key 避免与旧接口缓存串味（10 分钟）
-        $result = Cache::remember("site_ranking_{$type}_{$period}_{$limit}_v2", function () use ($type, $period, $limit) {
+        // 缓存键 _v3：用户榜/热帖榜排除系统账号后失效旧缓存（10 分钟）。
+        $result = Cache::remember("site_ranking_{$type}_{$period}_{$limit}_v3", function () use ($type, $period, $limit) {
             switch ($type) {
                 case 'post':
                     return self::rankingPosts($period, $limit);

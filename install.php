@@ -365,6 +365,13 @@ $pdoMysqlOk = checkExtension('pdo_mysql');
 $gdOk = checkExtension('gd');
 $jsonOk = checkExtension('json');
 $fileinfoOk = checkExtension('fileinfo');
+// cURL / OpenSSL / mbstring 是运行时强依赖，但设为「醒目警告、不阻断安装」：
+// cURL 用于支付/实名/短信/AI/授权校验等 20+ 处；OpenSSL 用于授权 RSA 验签、支付 AES-GCM
+// 加密、OAuth token 加密、升级包验签；mbstring 用于中文截断且无兜底守卫。
+// 缺失时安装能完成，但对应功能运行时报错，因此显著提示、不加入 $allOk。
+$curlOk = checkExtension('curl');
+$opensslOk = checkExtension('openssl');
+$mbstringOk = checkExtension('mbstring');
 // fileinfo 为推荐扩展（用于上传 MIME 校验），缺失时降级为扩展名+文件头校验，不阻断安装
 $allOk = $phpOk && $pdoOk && $pdoMysqlOk && $gdOk && $jsonOk;
 
@@ -473,6 +480,27 @@ $allWritable = !in_array(false, $dirStatus, true);
             <span>JSON 扩展</span>
             <span class="status <?php echo $jsonOk?'ok':'fail'; ?>"><?php echo $jsonOk?'已安装':'未安装'; ?></span>
         </div>
+        <div class="check-item">
+            <span>mbstring 扩展 <small style="color:#ad6800;">(运行时必需)</small></span>
+            <span class="status <?php echo $mbstringOk?'ok':'warning'; ?>"><?php echo $mbstringOk?'已安装':'未安装(可继续)'; ?></span>
+        </div>
+        <div class="check-item">
+            <span>cURL 扩展 <small style="color:#ad6800;">(运行时必需)</small></span>
+            <span class="status <?php echo $curlOk?'ok':'warning'; ?>"><?php echo $curlOk?'已安装':'未安装(可继续)'; ?></span>
+        </div>
+        <div class="check-item">
+            <span>OpenSSL 扩展 <small style="color:#ad6800;">(运行时必需)</small></span>
+            <span class="status <?php echo $opensslOk?'ok':'warning'; ?>"><?php echo $opensslOk?'已安装':'未安装(可继续)'; ?></span>
+        </div>
+        <?php if (!$mbstringOk || !$curlOk || !$opensslOk): ?>
+        <div style="margin:2px 0 12px; padding:10px 12px; background:#fffbe6; border:1px solid #ffe58f; border-left:4px solid #fa8c16; border-radius:4px; font-size:12px; color:#ad6800; line-height:1.7;">
+            <strong style="color:#ad4e00;">注意：以下扩展安装器不拦截，但源码强依赖，缺失会在用到时报错——</strong>
+            <?php if (!$curlOk): ?><br>· <b>cURL</b>：支付网关、实名认证、短信、AI 服务、授权校验等 20+ 处调用；<?php endif; ?>
+            <?php if (!$opensslOk): ?><br>· <b>OpenSSL</b>：授权 RSA 验签、支付 AES-GCM 加密、OAuth token 加密、升级包验签；<?php endif; ?>
+            <?php if (!$mbstringOk): ?><br>· <b>mbstring</b>：中文昵称/内容截断，无兜底守卫，会触发致命错误。<?php endif; ?>
+            <br>请在面板 PHP 设置里安装后刷新本页，避免上线后出现功能不可用。
+        </div>
+        <?php endif; ?>
         <div class="check-item">
             <span>Fileinfo 扩展 <small style="color:#999;">(推荐)</small></span>
             <span class="status <?php echo $fileinfoOk?'ok':'warning'; ?>"><?php echo $fileinfoOk?'已安装':'未安装(可继续)'; ?></span>

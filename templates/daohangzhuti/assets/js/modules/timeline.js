@@ -572,12 +572,19 @@ export async function loadPostDetail(app, postId) {
                     if (btn.disabled) return;
                     btn.disabled = true; const old = btn.textContent; btn.textContent = '处理中…';
                     try {
-                        await app.request('/content-pay/buy', {
-                            method: 'POST',
-                            body: { product_type: card.dataset.productType, target_id: Number(card.dataset.targetId), use_points: 0 },
-                        });
-                        app.showToast('解锁成功');
-                        await loadPostDetail(app, postId); // 重渲染全文
+                        const paid = window.HublogDirectPay
+                            ? await window.HublogDirectPay.buy(app, {
+                                productType: card.dataset.productType, targetId: Number(card.dataset.targetId),
+                                onSuccess: async () => { app.showToast('解锁成功'); await loadPostDetail(app, postId); },
+                                onCancel: () => { btn.disabled = false; btn.textContent = old; },
+                            })
+                            : 'cancelled';
+                        if (paid === 'paid' || paid === 'already') {
+                            app.showToast('解锁成功');
+                            await loadPostDetail(app, postId); // 重渲染全文
+                        } else if (paid === 'cancelled') {
+                            btn.disabled = false; btn.textContent = old;
+                        }
                     } catch (e) {
                         app.showToast(e.message || '解锁失败，请重试');
                         btn.disabled = false; btn.textContent = old;

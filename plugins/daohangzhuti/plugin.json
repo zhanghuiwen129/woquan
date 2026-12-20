@@ -1,8 +1,8 @@
 {
   "name": "daohangzhuti",
   "title": "导航站",
-  "description": "为站点提供导航数据、分类与站点管理接口",
-  "version": "1.0.0",
+  "description": "导航数据、分类与站点管理接口；兼容 navqa 融合主题，提供双语直出、SEO 增强与开放目录扩充",
+  "version": "1.1.0",
   "author": "woquan",
   "link": "https://woquan.com.cn",
   "core_version": ">=2.16.0",

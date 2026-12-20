@@ -12,6 +12,7 @@ $router->get('/api/csrf', [Hublog\Controllers\AuthController::class, 'csrf'], ['
 // SEO 路由（公开，不需要 CSRF，但需要限流）
 $router->get('/sitemap.xml', [Hublog\Controllers\AdminToolsController::class, 'sitemap'], ['RateLimitMiddleware']);
 $router->get('/robots.txt', [Hublog\Controllers\AdminToolsController::class, 'robots'], ['RateLimitMiddleware']);
+$router->get('/llms.txt', [Hublog\Controllers\AdminToolsController::class, 'llms'], ['RateLimitMiddleware']);
 
 // V94：健康检查端点（运维可观测性，免鉴权、只读、无用户输入）
 // 监控探针（负载均衡 / 云监控 / 宝塔）频繁打此端点，不挂限流也不要求 token。

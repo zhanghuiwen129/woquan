@@ -6,8 +6,8 @@
     <meta name="description" content="{{PAGE_DESCRIPTION}}">
     <meta name="keywords" content="{{PAGE_KEYWORDS}}">
     <title>{{PAGE_TITLE}}</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=20261207.3">
-    <link rel="stylesheet" href="assets/css/nav.css?v=20261208.20">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261208.1">
+    <link rel="stylesheet" href="assets/css/nav.css?v=20261208.28">
     <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <script>window.HUBLOG_BASE_URL=window.HUBLOG_BASE_URL||'/';window.HUBLOG_PAGE_BASE=window.HUBLOG_PAGE_BASE||'';</script>
     <link rel="stylesheet" href="assets/css/mobile-fix.css">
@@ -17,6 +17,15 @@
     <!-- @include partials/nav-topbar.html -->
     <main class="nav-page nav-page--profile">
         <nav class="nav-breadcrumb" aria-label="面包屑"><a href="{{PAGE_BASE}}/">首页</a><span>/</span><span>用户主页</span></nav>
+        <!-- 继承 moments JS 契约的静态锚点；展示内容由 SSR_NAV_PROFILE 渲染，避免重复 id -->
+        <div id="nav-profile-contract" hidden aria-hidden="true">
+            <div id="cover-bg"></div>
+            <div id="profile-name"></div>
+            <div id="profile-bio"></div>
+            <span id="stat-followers">0</span>
+            <button type="button" id="btn-follow" class="btn btn-primary" hidden>关注</button>
+            <button type="button" id="btn-block-user" hidden>拉黑</button>
+        </div>
         {{SSR_NAV_PROFILE}}
         {{SSR_NAV_USER_SITES}}
     </main>
@@ -86,6 +95,9 @@
     document.addEventListener('DOMContentLoaded', () => {
         const app = window.app;
         const wrap = document.querySelector('.nav-profile__actions');
+        // 将静态契约锚点移入 SSR 输出的操作区，保证 id 唯一且沿用导航按钮样式
+        const followBtn = document.getElementById('btn-follow');
+        if (followBtn && wrap) wrap.appendChild(followBtn);
         if (!app || !wrap) return;
 
         const username = (wrap.dataset.username || '').toLowerCase();

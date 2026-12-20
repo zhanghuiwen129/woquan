@@ -1844,7 +1844,10 @@ class PostRepository
             'favorites' => '(SELECT COUNT(*) FROM favorites WHERE post_id = p.id)',
             default => '(SELECT COUNT(*) FROM comments WHERE post_id = p.id)',
         };
-        $sql = "SELECT p.id, p.post_type FROM posts p WHERE p.status = 1 AND {$visWhere} ORDER BY {$orderField} DESC, p.created_at DESC LIMIT ?";
+        // 系统账号（管理员 / AI评论家 / 系统通知）不参与任何榜单，作者命中即排除；
+        // NOT EXISTS 写法容忍历史孤立帖子没有对应 users 行，不误伤普通数据。
+        $systemWhere = SystemAccount::notExists('p.user_id');
+        $sql = "SELECT p.id, p.post_type FROM posts p WHERE p.status = 1 AND {$visWhere} AND {$systemWhere} ORDER BY {$orderField} DESC, p.created_at DESC LIMIT ?";
         return Database::fetchAll($sql, array_merge($visParams, [$limit]));
     }
 

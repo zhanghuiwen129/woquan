@@ -33,7 +33,7 @@ class FeatureGuardMiddleware
     private const NEVER_BLOCK = [
         '/api/admin/settings', '/api/auth/', '/api/app/config', '/api/site/config',
         '/api/pay/notify/', '/api/cron/', '/api/csrf',
-        '/health', '/sitemap.xml', '/robots.txt',
+        '/health', '/sitemap.xml', '/robots.txt', '/llms.txt',
     ];
 
     public function handle(Request $request): ?Response

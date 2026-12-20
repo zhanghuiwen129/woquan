@@ -403,7 +403,8 @@ async function saveThemeOptions() {
 
 /** 外观面板 action：一键更新 = 采集新站点 + 清理失效站点，已有站点一律不动 */
 async function navUpdatePresets(dataset, el) {
-    const def = 'https://gh-proxy.com/https://raw.githubusercontent.com/ikaijua/Awesome-AITools/master/README.md';
+    // gh-proxy 已失效，后端默认源走 gcore.jsdelivr 镜像；留空即使用后端默认源。
+    const def = 'https://gcore.jsdelivr.net/gh/ikaijua/Awesome-AITools@master/README.md';
     const url = await promptModal(
         '采集源地址（社区维护的 AI 工具列表）。留空或点确定使用默认源。\n\n已有站点的名称、网址、描述一律不动，只新增数据里的新站点、清理确实打不开（404/410）的失效站点。',
         def,
@@ -449,6 +450,28 @@ async function navImportPresets(dataset, el) {
         showToast(e.message || '同步失败');
     } finally {
         if (el) { el.disabled = false; el.textContent = dataset.button || '立即同步'; }
+    }
+}
+
+/** 批量扩充 = 从开放目录只增新站点，已有站点一律不动 */
+async function navExpandPresets(dataset, el) {
+    if (!await confirmModal('从 bestofai.io 开放目录批量新增工具？只新增、不改不删已有数据，最多 800 条。', { title: '批量扩充导航数据' })) return;
+    const hint = document.querySelector(`[data-action-hint="${dataset.actionKey || 'expand_nav_presets'}"]`);
+    if (el) { el.disabled = true; el.textContent = '扩充中…'; }
+    if (hint) hint.textContent = '正在拉取开放目录并去重，约需十几秒…';
+    try {
+        const data = await request('/nav/admin/expand-presets', {
+            method: 'POST', body: { limit: 800 }, timeout: 180000
+        });
+        const text = `完成：扫描 ${data.scanned || 0} 条，新增 ${data.added || 0} 条，当前共 ${data.total || 0} 个站点。已有站点未改动。`;
+        if (hint) hint.textContent = text;
+        showToast('批量扩充完成：新增 ' + (data.added || 0), 6000);
+        await alertModal(text, { title: '批量扩充完成' });
+    } catch (e) {
+        if (hint) hint.textContent = '扩充失败：' + (e.message || '未知错误');
+        showToast(e.message || '扩充失败');
+    } finally {
+        if (el) { el.disabled = false; el.textContent = dataset.button || '立即扩充'; }
     }
 }
 
@@ -688,6 +711,7 @@ registerActions({
     'reset-theme-options': () => resetThemeOptions(),
     'nav-import-presets': (d, el) => navImportPresets(d, el),
     'nav-update-presets': (d, el) => navUpdatePresets(d, el),
+    'nav-expand-presets': (d, el) => navExpandPresets(d, el),
     'upload-theme-image': (d) => pickAndUploadThemeImage(d.optTarget),
     'switch-plugin-tab': (d) => switchPluginTab(d.tab),
     'install-extension': (d) => installExtension(d.extType, d.slug),

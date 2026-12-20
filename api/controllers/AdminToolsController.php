@@ -432,6 +432,27 @@ class AdminToolsController extends AdminController
         exit;
     }
 
+    /**
+     * 生成 llms.txt（AI 引擎站点说明）
+     *
+     * 与根路径 /llms.txt 共用 Hublog\Core\Sitemap::llms()，保证两处输出字节一致。
+     */
+    public function llms(Request $request): Response
+    {
+        $settings = Cache::remember('site_settings', function () {
+            $rows = SettingsRepository::fetchKeyValueRows();
+            $result = [];
+            foreach ($rows as $row) {
+                $result[$row['key']] = $row['value'];
+            }
+            return $result;
+        }, 300);
+
+        header('Content-Type: text/plain; charset=utf-8');
+        echo Sitemap::llms($settings, PathResolver::baseUrl());
+        exit;
+    }
+
     /* ================================================================
      * 私信管理接口
      * ================================================================ */
