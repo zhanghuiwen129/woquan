@@ -100,9 +100,18 @@ final class ContractService
      */
     public static function canonical(array $body): string
     {
-        $normalize = function ($value) use (&$normalize) {
+        // array_is_list() 是 PHP 8.1 才引入的函数；线上站点为 PHP 8.0，
+        // 直接调用会抛 "Call to undefined function"，导致合同预览/签署失败。
+        // 低版本用等价实现回退（空数组视为 list），保证两端规范化结果一致。
+        $isListFn = function (array $arr): bool {
+            if (function_exists('array_is_list')) {
+                return array_is_list($arr);
+            }
+            return $arr === [] || array_keys($arr) === range(0, count($arr) - 1);
+        };
+        $normalize = function ($value) use (&$normalize, $isListFn) {
             if (is_array($value)) {
-                $isList = array_is_list($value);
+                $isList = $isListFn($value);
                 $out = [];
                 foreach ($value as $k => $v) {
                     $out[$k] = $normalize($v);
