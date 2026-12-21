@@ -17,6 +17,7 @@ namespace Hublog\Controllers;
 use Hublog\Core\BaseController;
 use Hublog\Core\CronAuth;
 use Hublog\Core\HeartbeatReporter;
+use Hublog\Core\ContractSyncService;
 use Hublog\Core\Request;
 use Hublog\Core\Response;
 
@@ -39,7 +40,9 @@ class CronHeartbeatController extends BaseController
 
         try {
             $reported = HeartbeatReporter::reportNow();
-            return Response::success(['reported' => $reported]);
+            // cron 兜底：合同归档补偿不受 5 分钟门控影响，强制尽力同步一次
+            $sync = ContractSyncService::syncPending();
+            return Response::success(['reported' => $reported, 'contract_sync' => $sync]);
         } catch (\Throwable $e) {
             // 上报器对外承诺不抛异常，这里仍兜底，保证 cron 端点自身永不 500
             return Response::success(['reported' => false]);

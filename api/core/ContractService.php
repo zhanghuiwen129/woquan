@@ -21,8 +21,8 @@ namespace Hublog\Core;
 
 final class ContractService
 {
-    /** 合同模板版本：条款与档位价表随之固化 */
-    public const TEMPLATE_VERSION = 'v1.0';
+    /** 合同模板版本：条款与档位价表随之固化（v1.1 起含完整合同正文章节） */
+    public const TEMPLATE_VERSION = 'v1.1';
 
     /** 档位标准价表（与合同条款文本 4.5 款一致，随 template_version 固化） */
     public const TIER_PRICES = [
@@ -159,6 +159,10 @@ final class ContractService
             'signer_name'      => (string)($extra['signer_name'] ?? ''),
             'viewed_notices'   => is_array($extra['viewed_notices'] ?? null) ? $extra['viewed_notices'] : [],
             'notice_expanded'  => is_array($extra['notice_expanded'] ?? null) ? $extra['notice_expanded'] : [],
+            // v1.1：完整合同正文（结构化章节），随快照固化并参与验真 hash。
+            // 乙方名称/邮箱在 preview（payload）与 confirm（extra）口径下可能不同，
+            // 统一以 extra 优先，保证签署快照与用户填写一致。
+            'contract_chapters'=> ContractText::chapters($payload, $extra),
             // 签名字段由 applySignature() 填充，预览时为空
             'signature_image_hash' => '',
             'signature_image_path' => '',

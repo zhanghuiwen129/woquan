@@ -1058,7 +1058,7 @@
                     <!-- 一键安装 Ollama -->
                     <div style="margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--notice-bg);">
                         <div style="font-size:12px;color:var(--warn);margin-bottom:10px;">
-                            <i data-icon="shield"></i> 一键安装属于高危远程脚本操作，需先在「<strong>安全限流 → 系统维护</strong>」中开启「允许后台远程自动安装」闸门后，下方按钮才会真正执行。
+                            <i data-icon="shield"></i> 一键安装属于高危远程脚本操作，需先在「<strong>安全限流 → 系统维护</strong>」中开启「允许后台远程自动安装」开关并保存后，下方按钮才会真正执行；未开启时按钮会提示具体开启路径。
                         </div>
                         <div class="card-head">
                             <div>
@@ -1190,6 +1190,27 @@ ollama pull llama3.2</pre>
                         <label>自定义敏感词（英文逗号分隔，命中即判定违规）</label>
                         <textarea class="form-input" id="setting-ai_audit_custom_words" placeholder="词1,词2,词3" style="min-height:70px;resize:vertical;"></textarea>
                     </div>
+
+                    <hr style="margin:22px 0;border:none;border-top:1px solid #e5e5e5;">
+                    <div style="margin-bottom:12px;font-size:14px;font-weight:600;"><i data-icon="language"></i> 英文版内容翻译</div>
+                    <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 14px;line-height:1.6;">
+                        翻译 /en/ 下的问题正文、回答、评论等用户内容，结果会缓存，同一段内容只调用一次。接口地址、密钥、模型留空时自动沿用上方「AI 自动评论」的配置。
+                    </p>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="setting-i18n_translate_enabled"> 启用英文版内容自动翻译</label>
+                    </div>
+                    <div class="form-group">
+                        <label>API 接口地址（留空则沿用 AI 自动评论）</label>
+                        <input type="text" class="form-input" id="setting-i18n_translate_api_url" placeholder="https://api.deepseek.com/v1/chat/completions">
+                    </div>
+                    <div class="form-group">
+                        <label>API Key（留空则沿用 AI 自动评论）</label>
+                        <input type="password" class="form-input" id="setting-i18n_translate_api_key" placeholder="留空沿用上方配置" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>模型名称（留空则沿用 AI 自动评论）</label>
+                        <input type="text" class="form-input" id="setting-i18n_translate_model" placeholder="留空沿用上方配置">
+                    </div>
                 </div>
 
                 <div id="setting-tab-map" class="hidden">
@@ -1205,28 +1226,6 @@ ollama pull llama3.2</pre>
                             <strong>留空也能定位</strong>：只会显示城市级位置或经纬度，用户可在发布页点击位置名称自行修改。<br>
                             申请：<a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener">高德开放平台控制台</a> → 创建应用 → 添加 Key → 服务平台选「Web服务」。
                         </div>
-                    </div>
-                </div>
-
-                <div id="setting-tab-i18n" class="hidden">
-                    <div style="margin-bottom:16px;padding:12px;background:var(--notice-bg);border-radius:6px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
-                        <strong>英文版内容翻译</strong><br>
-                        翻译 /en/ 下的问题正文、回答、评论等用户内容，结果会缓存，同一段内容只调用一次。接口地址、密钥、模型留空时自动沿用上方「AI 自动评论」的配置。
-                    </div>
-                    <div class="form-group">
-                        <label><input type="checkbox" id="setting-i18n_translate_enabled"> 启用英文版内容自动翻译</label>
-                    </div>
-                    <div class="form-group">
-                        <label>API 接口地址（留空则沿用 AI 自动评论）</label>
-                        <input type="text" class="form-input" id="setting-i18n_translate_api_url" placeholder="https://api.deepseek.com/v1/chat/completions">
-                    </div>
-                    <div class="form-group">
-                        <label>API Key（留空则沿用 AI 自动评论）</label>
-                        <input type="password" class="form-input" id="setting-i18n_translate_api_key" placeholder="留空沿用上方配置" autocomplete="off">
-                    </div>
-                    <div class="form-group">
-                        <label>模型名称（留空则沿用 AI 自动评论）</label>
-                        <input type="text" class="form-input" id="setting-i18n_translate_model" placeholder="留空沿用上方配置">
                     </div>
                 </div>
 

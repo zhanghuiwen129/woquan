@@ -70,7 +70,7 @@ export const SETTING_TAB_PANELS = {
     content:  ['permission', 'content-rules', 'interaction'], // 基础权限 + 内容规则 + 互动功能
     storage:  ['upload', 'cloud'],        // 上传设置 + 云存储直传
     security: ['security'],               // 安全限流（含系统维护高危闸门）
-    service:  ['ai', 'map', 'i18n', 'mail', 'sms'], // AI 智能 + 地图服务 + 英文翻译 + 邮件设置 + 短信服务
+    service:  ['ai', 'map', 'mail', 'sms'], // AI 智能（含英文翻译配置） + 地图服务 + 邮件设置 + 短信服务
     feature:  ['feature']                 // 功能开关（V69-B：底部导航栏并入此面板，和帖子类型/工具栏开关放一起）
 };
 
@@ -81,7 +81,7 @@ const SETTING_SUBTABS = {
     content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'content-rules', label: '内容规则' }, { sub: 'interaction', label: '互动功能' }],
     storage:  [{ sub: 'upload', label: '上传设置' }, { sub: 'cloud', label: '云存储' }],
     security: [{ sub: 'security', label: '安全限流' }],
-    service:  [{ sub: 'ai', label: 'AI 服务' }, { sub: 'map', label: '地图服务' }, { sub: 'i18n', label: '英文翻译' }, { sub: 'mail', label: '邮件设置' }, { sub: 'sms', label: '短信服务' }],
+    service:  [{ sub: 'ai', label: 'AI 服务' }, { sub: 'map', label: '地图服务' }, { sub: 'mail', label: '邮件设置' }, { sub: 'sms', label: '短信服务' }],
     feature:  [{ sub: 'feature', label: '功能开关' }]
 };
 

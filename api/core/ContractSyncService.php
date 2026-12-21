@@ -28,6 +28,39 @@ final class ContractSyncService
     /** 最大重试次数（超过则仅告警，不再指数退避轰炸） */
     private const MAX_RETRY = 20;
 
+    /** 前台/心跳自动补偿的限频键与间隔（秒）：5 分钟最多查一次 pending */
+    private const AUTO_GATE_KEY = 'license_contract_sync_gate';
+    private const AUTO_GATE_TTL = 300;
+
+    /**
+     * 尽力而为的自动补偿（由心跳 / 前台 shutdown 钩子调用）。
+     *
+     * 与手动 syncPending() 的区别：
+     *   - 独立低频门控，避免 each request 都查库；
+     *   - 全吞异常，绝不影响页面渲染与心跳主流程；
+     *   - 仅在没有可同步合同时静默返回，不写失败日志噪声。
+     *
+     * 修复背景：原实现只在「激活」那一刻同步一次，一旦当时网络/配置未就绪，
+     * 合同永久停留 pending；注释声称「由心跳补偿」但心跳从未调用，链路断裂。
+     */
+    public static function syncPendingBestEffort(): void
+    {
+        try {
+            // 限频：门控未过期直接跳过，避免前台热路径反复查库
+            if (\Hublog\Core\Cache::get(self::AUTO_GATE_KEY) !== null) {
+                return;
+            }
+            \Hublog\Core\Cache::set(self::AUTO_GATE_KEY, 1, self::AUTO_GATE_TTL);
+            self::syncPending();
+        } catch (\Throwable $e) {
+            // 静默：补偿失败不影响任何业务流程，留待下次门控到期重试
+            try {
+                Logger::error('[ContractSync] best-effort skipped: ' . $e->getMessage());
+            } catch (\Throwable $ignored) {
+            }
+        }
+    }
+
     /**
      * 同步所有 pending 合同（供后台手动/定时调用）。
      *
@@ -76,6 +109,25 @@ final class ContractSyncService
                 return false;
             }
 
+            // 旧版本（v1.0）签署的合同快照无 contract_chapters，重推时按当前模板现场补全，
+            // 让历史合同也能在授权中心查看/导出完整正文。B 端验真用落盘时自算的 stored_hash，
+            // 不校验 A 端 body_hash，故补章节不影响验签；只在缺失时补，不覆盖已有正文。
+            if (empty($body['contract_chapters']) || !is_array($body['contract_chapters'])) {
+                $payloadForText = is_array($body['payload'] ?? null) ? $body['payload'] : [];
+                $extraForText = [
+                    'customer_name'  => (string)($body['customer_name'] ?? ''),
+                    'customer_email' => (string)($body['customer_email'] ?? ''),
+                ];
+                $chapters = ContractText::chapters($payloadForText, $extraForText);
+                if (!empty($chapters)) {
+                    $body['contract_chapters'] = $chapters;
+                    if (empty($body['template_version'])) {
+                        $body['template_version'] = ContractService::TEMPLATE_VERSION;
+                    }
+                }
+            }
+            $bodyJson = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
             $licenseKey = trim((string)(License::getSetting('license_key', '')));
             $fingerprint = InstallationIdentity::getFingerprint();
             $remoteUrl = trim((string)(License::getSetting('license_remote_url', '')));
@@ -115,7 +167,7 @@ final class ContractSyncService
                 'signature_image_b64'  => $sigBase64,
                 'signature_image_hash' => $sigHash,
                 'signature_input_type' => (string)($body['signature_input_type'] ?? ''),
-                'json_body'            => (string)($row['body_json'] ?? '{}'),
+                'json_body'            => $bodyJson,
             ];
 
             $url = rtrim($remoteUrl, '/') . '/remote_verify.php';

@@ -198,6 +198,73 @@ class AdminLicenseContractController extends AdminLicenseController
     }
 
     /**
+     * 手动重新同步单个合同到授权中心（后台「待同步」按钮触发）。
+     *
+     * 复用激活时那条同步链路（ContractSyncService::syncOne），幂等：
+     * B 端按 contract_no 更新，重复点击不会产生重复合同。成功后返回最新 sync_status。
+     */
+    public function licenseContractSync(Request $request): Response
+    {
+        $this->requireAdmin($request);
+        $contractNo = $request->getString('contract_no');
+        if ($contractNo === '') {
+            return Response::error('合同编号不能为空', 400);
+        }
+        $contract = \Hublog\Core\ContractRepository::findByContractNo($contractNo);
+        if ($contract === null) {
+            return Response::error('合同不存在', 404);
+        }
+        try {
+            // 预检：把 syncOne 内部的 early-return 原因显式化，便于后台定位（避免只报笼统的"检查连通性"）
+            $precheck = [];
+            $bodyHash = (string)($contract['body_hash'] ?? '');
+            $body = json_decode((string)($contract['body_json'] ?? '{}'), true);
+            $licenseKey = trim((string)\Hublog\Core\License::getSetting('license_key', ''));
+            $remoteUrl = trim((string)\Hublog\Core\License::getSetting('license_remote_url', ''));
+            $pubPem = trim((string)\Hublog\Core\License::getSetting('license_remote_pubkey', ''));
+            if ($bodyHash === '') $precheck[] = '合同 body_hash 为空（数据异常）';
+            if (!is_array($body)) $precheck[] = '合同正文 JSON 解析失败';
+            if ($licenseKey === '') $precheck[] = '未配置授权码 license_key';
+            if ($remoteUrl === '') $precheck[] = '未配置远程地址 license_remote_url';
+            if ($pubPem === '') $precheck[] = '未配置验签公钥 license_remote_pubkey';
+            if ($remoteUrl !== '') {
+                $chk = \Hublog\Core\Security::validateOutboundUrl(
+                    rtrim($remoteUrl, '/') . '/remote_verify.php',
+                    ['allowHttp' => true]
+                );
+                if (empty($chk['ok'])) {
+                    $precheck[] = '远程地址校验未通过：' . (string)($chk['reason'] ?? '未知原因');
+                }
+            }
+            if (!empty($precheck)) {
+                return Response::error(
+                    '同步预检未通过：' . implode('；', $precheck),
+                    500,
+                    ['contract_no' => $contractNo, 'problems' => $precheck]
+                );
+            }
+
+            $ok = \Hublog\Core\ContractSyncService::syncOne($contract);
+            $fresh = \Hublog\Core\ContractRepository::findByContractNo($contractNo) ?: $contract;
+            $syncStatus = (string)($fresh['sync_status'] ?? 'pending');
+            if (!$ok) {
+                return Response::error(
+                    '同步未成功（预检通过，通常是远程端验签失败或网络不通）。远程地址：' . $remoteUrl,
+                    500,
+                    ['contract_no' => $contractNo, 'sync_status' => $syncStatus]
+                );
+            }
+            return Response::success([
+                'contract_no'  => $contractNo,
+                'sync_status'  => $syncStatus,
+                'message'      => '同步成功，合同已归档',
+            ]);
+        } catch (\Throwable $e) {
+            return Response::error('同步失败: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
      * 签名图像（需管理员，校验路径白名单 + hash 一致）。
      */
     public function licenseContractSignature(Request $request): Response

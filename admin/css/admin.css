@@ -934,6 +934,11 @@ body.modal-open { overflow: hidden; }
 .license-notice-title { font-weight: 650; color: var(--text); }
 .license-notice-text { margin-top: 4px; color: var(--text-secondary); }
 .license-notice-tag { font-size: 11px; font-weight: 600; color: var(--danger); border: 1px solid var(--danger); border-radius: 3px; padding: 1px 5px; margin-left: 6px; }
+/* 完整合同正文：章节 + 普通条款（特别注意条款沿用 .license-notice 高亮） */
+.license-contract-chapter { margin-bottom: 16px; }
+.license-chapter-title { font-weight: 700; color: var(--text); padding: 6px 0; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.license-clause { color: var(--text-secondary); margin-bottom: 5px; padding-left: 2px; }
+.license-clause-no { display: inline-block; min-width: 34px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .license-tier-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
 .license-tier-table th, .license-tier-table td { padding: 8px 10px; border: 1px solid var(--border); text-align: left; }
 .license-tier-table th { background: var(--surface-2); }

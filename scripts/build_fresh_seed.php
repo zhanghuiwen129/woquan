@@ -83,6 +83,16 @@ $data['users'] = array_values(array_filter($data['users'], static function (arra
     return in_array($u['username'] ?? '', ['ai_assistant', 'system_notice'], true);
 }));
 
+// 授权中心默认站点地址：参考库里该项通常为空，全新安装必须带上内置默认值，
+// 否则合同归档(syncOne)/吊销清单同步在管理员从未配置远程地址时会永久失败。
+// 域名与 License::DEFAULT_REMOTE_URL 保持一致；改域名时两处同步改。
+foreach ($data['settings'] as &$sRow) {
+    if (($sRow['key'] ?? '') === 'license_remote_url') {
+        $sRow['value'] = 'https://woquan.com.cn';
+    }
+}
+unset($sRow);
+
 $php = [];
 $php[] = '<?php';
 $php[] = '/**';

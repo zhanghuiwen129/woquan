@@ -65,6 +65,7 @@ class Plugin
         $router->get('/api/nav/admin/applications', [self::class, 'adminApplications']);
         $router->post('/api/nav/admin/application/review', [self::class, 'reviewApplication']);
         $router->get('/api/nav/admin/sites', [self::class, 'adminSites']);
+        $router->post('/api/nav/admin/sites/reorder', [self::class, 'reorderSites']);
         $router->get('/api/nav/admin/categories', [self::class, 'adminCategories']);
         $router->post('/api/nav/admin/site', [self::class, 'saveSite']);
         $router->delete('/api/nav/admin/site', [self::class, 'deleteSite']);
@@ -104,7 +105,7 @@ class Plugin
         $rows = Database::fetchAll(
             "SELECT * FROM plugin_nav_sites WHERE {$sqlWhere}
              ORDER BY (is_pinned = 1 AND (pin_until IS NULL OR pin_until > NOW())) DESC,
-                      pin_bid DESC, sort_order ASC, id DESC LIMIT ?, ?",
+                      pin_bid DESC, (is_sponsored = 1) DESC, sort_order ASC, id DESC LIMIT ?, ?",
             array_merge($args, [$offset, $limit])
         );
         // 【2026-12-07 决策1】导航主题列表对游客完全公开：移除 paywall 字段，
@@ -355,6 +356,77 @@ class Plugin
             array_merge($args, [$offset, $limit])
         );
         return Response::success(Helper::paginatedResponse($rows, $page, $limit, $total));
+    }
+
+    /**
+     * 重排计划（纯函数，便于行为测试）：付费/推广站点永不参与，其余按 mode 给出新顺序。
+     * 生效中的置顶（pin_until 为空或未来）、推广标记、付费内容均视为受保护站点。
+     *
+     * @return array{ids:int[],skipped:int}
+     */
+    public static function planReorder(array $rows, string $mode, ?int $now = null): array
+    {
+        $now ??= time();
+        $normal = [];
+        $skipped = 0;
+        foreach ($rows as $row) {
+            $pinActive = (int)($row['is_pinned'] ?? 0) === 1
+                && (empty($row['pin_until']) || strtotime((string)$row['pin_until']) > $now);
+            if ($pinActive || (int)($row['is_sponsored'] ?? 0) === 1 || (int)($row['is_paid_content'] ?? 0) === 1) {
+                $skipped++;
+                continue;
+            }
+            $normal[] = (int)$row['id'];
+        }
+        if ($mode === 'random' && count($normal) > 1) {
+            // Fisher-Yates：用 CSPRNG 保证每次结果都不同，而非时间戳伪随机。
+            for ($i = count($normal) - 1; $i > 0; $i--) {
+                $j = random_int(0, $i);
+                [$normal[$i], $normal[$j]] = [$normal[$j], $normal[$i]];
+            }
+        }
+        return ['ids' => $normal, 'skipped' => $skipped];
+    }
+
+    /**
+     * 批量重排站点序号（管理员）。
+     * sequential：普通站点按当前顺序重编为 1..N 连续数字；
+     * random：普通站点洗牌后重编 1..N，让原本沉在尾部的站点有机会排到前面。
+     * 付费/推广站点（未过期置顶、推广标记、付费内容）完全不动，始终排在前面。
+     */
+    public static function reorderSites(Request $request): Response
+    {
+        Auth::admin($request);
+        $mode = $request->getString('mode');
+        if (!in_array($mode, ['sequential', 'random'], true)) {
+            return Response::error('排序方式无效');
+        }
+        $rows = Database::fetchAll(
+            'SELECT id, is_pinned, pin_until, is_sponsored, is_paid_content
+             FROM plugin_nav_sites ORDER BY sort_order ASC, id ASC'
+        );
+        $plan = self::planReorder($rows, $mode);
+        $normal = $plan['ids'];
+        $skipped = $plan['skipped'];
+        if (!$normal) {
+            return Response::success(['ok' => true, 'updated' => 0, 'skipped' => $skipped, 'mode' => $mode]);
+        }
+        Database::beginTransaction();
+        try {
+            foreach ($normal as $index => $id) {
+                Database::update('plugin_nav_sites', ['sort_order' => $index + 1], 'id = ?', [$id]);
+            }
+            Database::commit();
+        } catch (\Throwable $e) {
+            Database::rollBack();
+            throw $e;
+        }
+        return Response::success([
+            'ok' => true,
+            'updated' => count($normal),
+            'skipped' => $skipped,
+            'mode' => $mode,
+        ]);
     }
 
     public static function adminCategories(Request $request): Response

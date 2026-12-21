@@ -1,0 +1,62 @@
+{
+  "name": "VisitorTracker",
+  "title": "访客记录与网站统计",
+  "description": "站点访客统计：PV/UV/IP/在线人数、访问趋势、来源分析、页面排行、终端分布与实时访客明细，展示在后台「概览与数据 → 数据统计」",
+  "version": "1.0.0",
+  "author": "woquan",
+  "link": "https://woquan.com.cn",
+  "core_version": ">=2.16.0",
+  "permissions": [],
+  "hooks": ["front_html", "routes_register"],
+  "required_tables": [
+    {
+      "name": "plugin_visitor_logs",
+      "primary_key": "id",
+      "columns": [
+        { "name": "id", "type": "bigint", "unsigned": true, "auto_increment": true },
+        { "name": "visitor_id", "type": "varchar", "length": 64, "default": "", "comment": "匿名访客ID（前端cookie经服务端HMAC）" },
+        { "name": "ip", "type": "varchar", "length": 45, "default": "" },
+        { "name": "ip_hash", "type": "varchar", "length": 64, "default": "", "comment": "IP摘要，用于独立IP去重" },
+        { "name": "page_path", "type": "varchar", "length": 191, "default": "", "comment": "不含查询串的访问路径" },
+        { "name": "page_url", "type": "varchar", "length": 512, "default": "" },
+        { "name": "page_title", "type": "varchar", "length": 255, "default": "" },
+        { "name": "referer", "type": "varchar", "length": 512, "default": "" },
+        { "name": "referer_host", "type": "varchar", "length": 191, "default": "" },
+        { "name": "source_type", "type": "varchar", "length": 16, "default": "direct", "comment": "direct/search/external/internal" },
+        { "name": "search_engine", "type": "varchar", "length": 32, "default": "" },
+        { "name": "device_type", "type": "varchar", "length": 16, "default": "desktop", "comment": "desktop/mobile/tablet/bot" },
+        { "name": "os", "type": "varchar", "length": 32, "default": "未知" },
+        { "name": "browser", "type": "varchar", "length": 32, "default": "未知" },
+        { "name": "user_agent", "type": "varchar", "length": 512, "default": "" },
+        { "name": "screen", "type": "varchar", "length": 32, "default": "" },
+        { "name": "language", "type": "varchar", "length": 16, "default": "" },
+        { "name": "region", "type": "varchar", "length": 64, "default": "", "comment": "预留IP归属地" },
+        { "name": "user_id", "type": "bigint", "unsigned": true, "default": 0 },
+        { "name": "is_new", "type": "tinyint", "default": 0, "comment": "当日新访客" },
+        { "name": "is_heartbeat", "type": "tinyint", "default": 0, "comment": "0=页面访问 1=停留心跳" },
+        { "name": "duration_sec", "type": "int", "default": 0 },
+        { "name": "created_at", "type": "datetime" },
+        { "name": "updated_at", "type": "datetime" },
+        { "name": "deleted_at", "type": "datetime", "nullable": true }
+      ],
+      "indexes": [
+        { "name": "idx_created_visitor", "columns": ["created_at", "visitor_id"] },
+        { "name": "idx_created_ip", "columns": ["created_at", "ip_hash"] },
+        { "name": "idx_created_page", "columns": ["created_at", "page_path"] },
+        { "name": "idx_updated_visitor", "columns": ["updated_at", "visitor_id"] },
+        { "name": "idx_source_created", "columns": ["source_type", "created_at"] }
+      ]
+    }
+  ],
+  "required_columns": [],
+  "drop_tables_on_uninstall": false,
+  "admin_menu": [],
+  "admin_settings": {
+    "page": "settings.html",
+    "config_scope": "visitor_tracker",
+    "title": "访客统计设置"
+  },
+  "install_hook": false,
+  "uninstall_hook": false,
+  "upgrade_hook": false
+}

@@ -38,6 +38,7 @@ registerActions({
     // 合同历史 + 签名预览
     'license-load-contracts': () => loadLicenseContracts(),
     'license-load-contracts-all': () => loadLicenseContracts(true),
+    'license-sync-contract': (d) => licenseSyncContract(d.no),
     'license-view-signature': (d) => licenseViewSignature(d.no),
     'license-signature-close': () => licenseSignatureClose(),
 });
@@ -446,18 +447,36 @@ function _contractRender(data) {
 
     const terms = document.getElementById('license-contract-terms');
     if (terms) {
-        const noticesHtml = LICENSE_CONTRACT_NOTICES.map(n => `
-            <div class="license-notice">
-                <div class="license-notice-title">${escapeHtml(n.id)}　${escapeHtml(n.title)}　<span class="license-notice-tag">特别注意</span></div>
-                <div class="license-notice-text">${escapeHtml(n.text)}</div>
-            </div>`).join('');
-        terms.innerHTML = `
+        // v1.1：后端下发完整合同正文章节 → 渲染全文；老版本/缓存回退到 10 条特别注意摘要。
+        const chapters = Array.isArray(data.body?.contract_chapters) ? data.body.contract_chapters : [];
+        const intro = `
             <div class="license-contract-intro">
                 甲方授予乙方源码软件商业使用许可。合同编号：<code>${escapeHtml(data.contract_no || '')}</code>　模板版本：<code>${escapeHtml(data.template_version || '')}</code>。
                 下列条款中标注「特别注意」的部分与乙方有重大利害关系，已加粗并默认展开，请重点阅读。
-            </div>
-            ${noticesHtml}
-            <div class="license-contract-note">完整条款以本合同正文为准，签署后固化快照不可变更；终端用户不是本合同当事人。</div>`;
+            </div>`;
+        if (chapters.length > 0) {
+            const bodyHtml = chapters.map(ch => `
+                <div class="license-contract-chapter">
+                    <div class="license-chapter-title">${escapeHtml(ch.no)}　${escapeHtml(ch.title || '')}</div>
+                    ${(Array.isArray(ch.clauses) ? ch.clauses : []).map(cl => cl.notice
+                        ? `<div class="license-notice">
+                             <div class="license-notice-title">${escapeHtml(cl.no)}　<span class="license-notice-tag">特别注意</span></div>
+                             <div class="license-notice-text">${escapeHtml(cl.text)}</div>
+                           </div>`
+                        : `<div class="license-clause"><span class="license-clause-no">${escapeHtml(cl.no)}</span>${escapeHtml(cl.text)}</div>`
+                    ).join('')}
+                </div>`).join('');
+            terms.innerHTML = intro + bodyHtml + `
+                <div class="license-contract-note">以上为合同完整正文，签署后固化快照不可变更；终端用户不是本合同当事人。</div>`;
+        } else {
+            const noticesHtml = LICENSE_CONTRACT_NOTICES.map(n => `
+                <div class="license-notice">
+                    <div class="license-notice-title">${escapeHtml(n.id)}　${escapeHtml(n.title)}　<span class="license-notice-tag">特别注意</span></div>
+                    <div class="license-notice-text">${escapeHtml(n.text)}</div>
+                </div>`).join('');
+            terms.innerHTML = intro + noticesHtml + `
+                <div class="license-contract-note">完整条款以本合同正文为准，签署后固化快照不可变更；终端用户不是本合同当事人。</div>`;
+        }
     }
 
     const tbody = document.querySelector('#license-contract-tiers tbody');
@@ -658,8 +677,21 @@ export async function loadLicenseContracts(forceAll = false) {
     try {
         const data = await request(url);
         const list = (data && data.list) ? data.list : [];
-        const statusLabel = (s) => ({ draft: '草稿', signed: '已签署', active: '生效中', void: '已作废' }[s] || s || '-');
-        const syncLabel = (s) => ({ synced: '已同步', pending: '待同步', failed: '同步失败' }[s] || s || '-');
+        // 后端实际取值：status = draft/effective/void；sync_status = pending/archived。
+        // 旧映射只认 signed/active、synced，导致 effective/archived 露出英文原值。
+        const statusLabel = (s) => ({ draft: '草稿', signed: '已签署', active: '生效中', effective: '已生效', void: '已作废' }[s] || s || '-');
+        const syncLabel = (s) => ({ synced: '已同步', archived: '已同步', pending: '待同步', failed: '同步失败' }[s] || s || '-');
+        // 同步状态：所有状态都渲染成可点击按钮，已同步也能再次点击重新推送。
+        // 背景：历史归档合同的完整正文此前未落盘到 B 端，需借幂等重推补存；若已同步态是纯文字就无法补登。
+        const syncCell = (c) => {
+            const st = c.sync_status;
+            const done = (st === 'archived' || st === 'synced');
+            return '<button class="btn btn-sm btn-default" data-action="license-sync-contract" '
+                + 'data-no="' + escapeHtml(c.contract_no || '') + '" '
+                + (done ? 'style="color:var(--success);" ' : '')
+                + 'title="' + (done ? '已同步，点击可重新推送（补登完整合同正文）' : '点击推送合同到授权中心') + '">'
+                + (done ? '✓ ' : '⟳ ') + escapeHtml(syncLabel(st)) + '</button>';
+        };
         tbody.innerHTML = list.length ? list.map(c => `
             <tr>
                 <td data-label="合同编号"><code>${escapeHtml(c.contract_no || '-')}</code></td>
@@ -667,7 +699,7 @@ export async function loadLicenseContracts(forceAll = false) {
                 <td data-label="签署人">${escapeHtml(c.signer_name || '-')}</td>
                 <td data-label="签署时间">${escapeHtml(c.signed_at || '-')}</td>
                 <td data-label="状态">${escapeHtml(statusLabel(c.status))}</td>
-                <td data-label="同步状态">${escapeHtml(syncLabel(c.sync_status))}</td>
+                <td data-label="同步状态">${syncCell(c)}</td>
                 <td data-label="操作" data-actions>
                     <button class="btn btn-default" data-action="license-view-signature" data-no="${escapeHtml(c.contract_no || '')}">签名</button>
                 </td>
@@ -675,6 +707,32 @@ export async function loadLicenseContracts(forceAll = false) {
             : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">暂无合同记录</td></tr>';
     } catch (e) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);">加载失败：' + escapeHtml(e.message) + '</td></tr>';
+    }
+}
+
+/**
+ * 手动重新同步单个合同：点击「待同步 / 已同步」按钮均可触发（幂等重推），成功后刷新列表。
+ */
+export async function licenseSyncContract(contractNo) {
+    if (!contractNo) { showToast('合同编号缺失'); return; }
+    // 找到被点的按钮，进入 loading 态防重复点击
+    const escNo = (window.CSS && CSS.escape) ? CSS.escape(contractNo) : contractNo;
+    const btn = document.querySelector(
+        '#license-contracts-table [data-action="license-sync-contract"][data-no="' + escNo + '"]'
+    );
+    if (btn && btn.disabled) return;
+    const original = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '同步中...'; }
+    try {
+        await request('/admin/license/contract-sync', {
+            method: 'POST',
+            body: { contract_no: contractNo },
+        });
+        showToast('同步成功，合同已归档');
+        await loadLicenseContracts();
+    } catch (e) {
+        showToast(e.message || '同步失败，请检查远程地址/验签公钥配置');
+        if (btn) { btn.disabled = false; btn.innerHTML = original; }
     }
 }
 

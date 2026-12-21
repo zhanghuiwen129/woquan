@@ -576,6 +576,7 @@ $router->group('/api/admin', function ($router) {
     $router->get('/license/contract-preview', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractPreview']);
     $router->post('/license/contract-confirm', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractConfirm']);
     $router->get('/license/contracts', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContracts']);
+    $router->post('/license/contract-sync', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractSync']);
     $router->get('/license/contract-signature', [Hublog\Controllers\AdminLicenseContractController::class, 'licenseContractSignature']);
     // V38 新增：私信管理
     $router->get('/chat/conversations', [Hublog\Controllers\AdminChatController::class, 'chatConversations']);

@@ -32,7 +32,9 @@ trait PostFeedTrait
     public function timeline(Request $request): Response
     {
         $currentUser = Auth::user($request);
-        ['page' => $page, 'limit' => $limit, 'offset' => $offset] = $request->pagination(10, 20);
+        // 问答站 navqa 一次取全量问题（每类10条×20类=200）用于分类统计/聚合，上限放到 200。
+        // 默认 limit 仍为 10，仅显式传更大 limit 的请求受影响，App 端默认行为不变。
+        ['page' => $page, 'limit' => $limit, 'offset' => $offset] = $request->pagination(10, 200);
         $username = $request->getString('username');
 
         // V66：推荐流（sort=recommend）——登录用户专属，游客自动退回最新。

@@ -174,7 +174,7 @@ class AdminAiController extends AdminController
         if (!$this->autoInstallAllowed()) {
             $this->auditAutoInstall($adminId, 'ai.ollama_install_denied', $model, $os, 'switch=off; command=none', $request);
             return Response::error(
-                '后台远程自动安装默认关闭，请先在后台设置页开启「允许 AI 远程自动安装」后重试（Linux 还需 config.php 的 ALLOW_REMOTE_INSTALLER=true）',
+                '一键安装未开启：请先到后台「系统设置 → 安全限流 → 系统维护」打开「允许后台远程自动安装」开关，保存后回到本页重试。',
                 403
             );
         }
@@ -330,15 +330,13 @@ class AdminAiController extends AdminController
             $version = trim(shell_exec('ollama --version 2>/dev/null') ?? '');
             if ($version) $logs[] = $now() . '当前版本：' . $version;
         } else {
-            // S10：把远程脚本直接 `curl ... | sh` 以 Web 进程权限执行，等于把站点
-            // 命运交给第三方 CDN 与 DNS（供应链 RCE）。默认 fail-closed；
-            // 确需后台一键安装时，运维须在 config.php 显式开启开关。
-            if (!(defined('ALLOW_REMOTE_INSTALLER') && ALLOW_REMOTE_INSTALLER === true)) {
-                $logs[] = $now() . '已禁用远程脚本自动安装（供应链风险）';
-                $logs[] = $now() . '请在服务器上手动执行：curl -fsSL https://ollama.com/install.sh | sh';
-                $logs[] = $now() . '如确需后台一键安装，请在后台设置开启 ai_auto_install，并在 config.php 设置 ALLOW_REMOTE_INSTALLER=true';
+            // 授权闸门统一收敛到后台开关 ai_auto_install（进入本方法前已校验）。
+            // config.php 的 ALLOW_REMOTE_INSTALLER 仅作为运维「硬禁用」兜底：
+            // 未定义或 true 都放行；仅当显式设为 false 时拒绝，方便无法登录后台的运维锁死远程脚本。
+            if (defined('ALLOW_REMOTE_INSTALLER') && ALLOW_REMOTE_INSTALLER === false) {
+                $logs[] = $now() . '运维已在 config.php 显式设置 ALLOW_REMOTE_INSTALLER=false，硬禁用远程脚本安装';
                 return Response::error(
-                    '出于安全考虑已禁用远程脚本自动安装，请手动安装 Ollama 后重试；如需开启请在 config.php 设置 ALLOW_REMOTE_INSTALLER=true',
+                    '运维已在 config.php 禁用远程脚本安装（ALLOW_REMOTE_INSTALLER=false），如需开启请修改该文件',
                     403,
                     ['logs' => $logs]
                 );

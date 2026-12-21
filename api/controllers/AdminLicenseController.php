@@ -437,6 +437,13 @@ class AdminLicenseController extends AdminController
             $raw = $request->get($k, null);
             if ($raw === null) continue;
             $val = (string)$raw;
+            // 远程授权地址留空时写入内置默认地址：管理员大多只为保存 RSA 公钥而来，
+            // 远程验签区块默认隐藏（验证模式=local 时不可见），地址输入框往往是空的。
+            // 若照原样写入空串，合同归档(syncOne)/吊销清单同步会永久失败且无从配置。
+            // 默认值仅在该项为空时兜底，管理员显式填入的地址仍然照常生效。
+            if ($k === 'license_remote_url' && trim($val) === '') {
+                $val = \Hublog\Core\License::DEFAULT_REMOTE_URL;
+            }
             $this->upsertSetting($k, Security::purify($val), $now);
             $updatedCount++;
         }

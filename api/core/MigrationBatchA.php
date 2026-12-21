@@ -730,8 +730,8 @@ SQL;
             'license_last_check' => '0',
             // 验证模式：local=本地离线验证, remote=远程服务器验证
             'license_verify_mode' => 'local',
-            // 远程授权验证服务器URL（remote模式）
-            'license_remote_url' => '',
+            // 远程授权验证服务器URL（remote模式）——内置默认地址，避免合同归档/吊销同步因空地址永久失败
+            'license_remote_url' => 'https://woquan.com.cn',
             // 远程验证公钥（remote模式，留空使用内置公钥）
             'license_remote_pubkey' => '',
             // 防盗：绑定域名（留空=允许任意域名）

@@ -59,6 +59,11 @@ final class HeartbeatReporter
                 return;
             }
 
+            // 合同归档补偿：独立于心跳间隔与成败（两者端点配置不同）。
+            // 激活那一刻若网络/配置未就绪导致合同停留 pending，由前台常规请求周期重试。
+            // 内部自带 5 分钟门控 + 全吞异常，不影响心跳主流程与页面性能。
+            ContractSyncService::syncPendingBestEffort();
+
             $now = time();
             $interval = self::intervalSeconds();
             if (!self::isDue($now, $interval)) {

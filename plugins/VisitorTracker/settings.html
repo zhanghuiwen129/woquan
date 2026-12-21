@@ -1,0 +1,56 @@
+<div class="card">
+    <h3 style="margin:0 0 12px;">访客记录与网站统计设置</h3>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;line-height:1.75;">
+        启用后自动在前台页面注入统计脚本，无需修改任何主题文件；详细报表统一展示在
+        <strong>后台 → 概览与数据 → 数据统计 → 访客记录</strong>。<br>
+        仅统计页面路径（自动丢弃 URL 查询参数），后台默认对 IP 脱敏显示；停用插件后统计脚本即不再输出，已有历史记录保留。
+    </p>
+
+    <div class="form-group">
+        <label class="form-label">统计总开关</label>
+        <select class="form-input" data-config-key="visitor_tracker_enabled">
+            <option value="1">开启（默认）</option>
+            <option value="0">关闭</option>
+        </select>
+        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;">关闭后前台不再注入统计脚本，后台数据统计页自动隐藏访客记录区块。</p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">同页面 PV 去重间隔（秒）</label>
+        <input type="number" class="form-input" data-config-key="visitor_tracker_dedupe_sec" min="1" max="600">
+        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;">同一访客在间隔内重复刷新或停留心跳不重复计 PV，默认 30 秒。</p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">停留心跳间隔（秒）</label>
+        <input type="number" class="form-input" data-config-key="visitor_tracker_heartbeat_sec" min="15" max="600">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">在线人数判定窗口（分钟）</label>
+        <input type="number" class="form-input" data-config-key="visitor_tracker_online_min" min="1" max="60">
+        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;">近 N 分钟内有访问或心跳活动的独立访客计为在线，默认 5 分钟。</p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">访客记录保留天数</label>
+        <input type="number" class="form-input" data-config-key="visitor_tracker_retention_days" min="1" max="3650">
+        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;">保留期仅用于后台「清理旧记录」的默认值，也可在数据统计页手动清理或清空。</p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">统计爬虫访问</label>
+        <select class="form-input" data-config-key="visitor_tracker_count_bots">
+            <option value="0">不统计（默认）</option>
+            <option value="1">统计</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">后台 IP 脱敏显示</label>
+        <select class="form-input" data-config-key="visitor_tracker_mask_ip">
+            <option value="1">脱敏显示（默认，如 123.45.*.*）</option>
+            <option value="0">显示完整 IP</option>
+        </select>
+    </div>
+</div>

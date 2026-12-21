@@ -13,9 +13,9 @@ registerActions({
 
 // ============ 数据统计 ============
 export async function loadStats() {
+    const startDate = document.getElementById('stats-start-date')?.value || '';
+    const endDate = document.getElementById('stats-end-date')?.value || '';
     try {
-        const startDate = document.getElementById('stats-start-date')?.value || '';
-        const endDate = document.getElementById('stats-end-date')?.value || '';
         const params = new URLSearchParams();
         if (startDate) params.set('start_date', startDate);
         if (endDate) params.set('end_date', endDate);
@@ -48,7 +48,23 @@ export async function loadStats() {
         document.getElementById('stats-topics-table').innerHTML = topics.map((t, i) => `
             <tr><td data-label="排名">${i + 1}</td><td data-label="话题">${escapeHtml(t.name)}</td><td data-label="动态数">${t.post_count || 0}</td></tr>
         `).join('') || '<tr><td colspan="3" style="text-align:center;padding:40px;">暂无数据</td></tr>';
+
     } catch(e) { showToast(e.message); }
+
+    // 访客记录（插件提供，独立于核心 /admin/stats 授权状态；未安装/禁用时静默隐藏）
+    await loadVisitorPanel(startDate, endDate);
+}
+
+async function loadVisitorPanel(startDate, endDate) {
+    const host = document.getElementById('stats-visitor-host');
+    if (!host) return;
+    try {
+        const mod = await import('../../plugins/VisitorTracker/stats-panel.js?v=1.0.0');
+        await mod.mountVisitorPanel(host, { startDate, endDate });
+    } catch (e) {
+        host.innerHTML = '';
+        console.warn('[VisitorTracker] 访客统计面板加载失败：', e);
+    }
 }
 
 export function renderTrendChart(trend) {

@@ -30,10 +30,17 @@ class License
     public const REPORT_KEY_SEED = 'd570994d805a04e3f54a746f8e754155e0ec1d8a9e33025d5ff93a67eec3daba';
 
     /**
+     * 默认授权中心站点地址（站点根，不含路径）。
+     * 合同归档会在其后拼 /remote_verify.php，吊销清单拼 /revoked.php。
+     * 与 DEFAULT_REPORT_ENDPOINT 共用同一域名，改域名只改这一处。
+     */
+    public const DEFAULT_REMOTE_URL = 'https://woquan.com.cn';
+
+    /**
      * 默认上报端点：授权中心独立域名。
      * 优先级：settings.license_report_endpoint > license_remote_url > 本常量。
      */
-    public const DEFAULT_REPORT_ENDPOINT = 'https://woquan.com.cn/remote_verify.php';
+    public const DEFAULT_REPORT_ENDPOINT = self::DEFAULT_REMOTE_URL . '/remote_verify.php';
 
     /** 授权缓存键 */
     private const CACHE_KEY = 'license_status_v1';
