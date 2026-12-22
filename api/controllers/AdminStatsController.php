@@ -35,12 +35,14 @@ class AdminStatsController extends AdminController
         // 四条纯 COUNT 与 AdminRepository 既有方法 SQL 逐字一致，直接复用
         $totalPosts = AdminRepository::countActivePosts();
         $totalComments = AdminRepository::countAllComments();
+        $totalAnswers = AdminRepository::countAllQuestionAnswers();
         $totalLikes = AdminRepository::countAllLikes();
         $totalUsers = AdminRepository::countActiveUsers();
 
         return Response::success([
             'total_posts' => $totalPosts,
             'total_comments' => $totalComments,
+            'total_answers' => $totalAnswers,
             'total_likes' => $totalLikes,
             'total_users' => $totalUsers,
         ]);

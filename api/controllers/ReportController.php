@@ -15,7 +15,7 @@ use Hublog\Core\Security;
 
 class ReportController extends BaseController
 {
-    private const ALLOWED_REASONS = ['spam', 'porn', 'abuse', 'other'];
+    private const ALLOWED_REASONS = ['spam', 'porn', 'abuse', 'copyright', 'other'];
     /**
      * V56：举报对象类型
      * circle = 圈子（垃圾圈子/违规圈主）、message = 私信（骚扰消息）

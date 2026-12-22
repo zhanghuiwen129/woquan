@@ -69,6 +69,12 @@ class AdminRepository
         return (int)Database::fetchColumn("SELECT COUNT(*) FROM comments");
     }
 
+    /** siteStats() —— 问答帖回答总数（question_answers 独立表，与 comments 区分） */
+    public static function countAllQuestionAnswers(): int
+    {
+        return (int)Database::fetchColumn("SELECT COUNT(*) FROM question_answers");
+    }
+
     /** dashboard() —— 今日新增评论 */
     public static function countTodayComments(): int
     {

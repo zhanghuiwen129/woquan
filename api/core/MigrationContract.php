@@ -20,7 +20,7 @@
  * （migrate92 的 DDL 被 catch 吞掉）用前三个维度查不出来，而它直接决定
  * 重复支付回调会不会重复入账。见 REQUIRED_UNIQUE_INDEXES。
  *
- * 生成依据：100 张表 / 110 个列名
+ * 生成依据：103 张表 / 110 个列名
  * 已排除被 DROP 的表：checkins
  */
 
@@ -38,6 +38,8 @@ final class MigrationContract
         'activities',
         'activity_registrations',
         'admin_audit_logs',
+        'ai_audit_keywords',
+        'ai_content_audit',
         'ai_usage_logs',
         'app_crash_logs',
         'app_versions',
@@ -65,6 +67,7 @@ final class MigrationContract
         'content_orders',
         'content_pay_notices',
         'content_products',
+        'content_simhash',
         'conversation_members',
         'conversations',
         'drafts',

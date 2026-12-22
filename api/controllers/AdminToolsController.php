@@ -395,6 +395,13 @@ class AdminToolsController extends AdminController
      */
     public function sitemap(Request $request): Response
     {
+        header('Content-Type: application/xml; charset=utf-8');
+        // 后台手动生成的静态快照优先；未生成时动态生成（老部署行为不变）。
+        $snapshot = Sitemap::readSnapshot();
+        if ($snapshot !== null) {
+            echo $snapshot;
+            exit;
+        }
         $settings = Cache::remember('site_settings', function () {
             $rows = SettingsRepository::fetchKeyValueRows();
             $result = [];
@@ -404,9 +411,47 @@ class AdminToolsController extends AdminController
             return $result;
         }, 300);
 
-        header('Content-Type: application/xml; charset=utf-8');
         echo Sitemap::xml($settings, PathResolver::baseUrl());
         exit;
+    }
+
+    /** 后台：查询 sitemap 快照状态 */
+    public function sitemapStatus(Request $request): Response
+    {
+        $this->requireAdmin($request);
+        return Response::success(Sitemap::snapshotStatus());
+    }
+
+    /** 后台：手动生成 sitemap 静态快照 */
+    public function sitemapGenerate(Request $request): Response
+    {
+        $this->requireAdmin($request);
+        $settings = Cache::remember('site_settings', function () {
+            $rows = SettingsRepository::fetchKeyValueRows();
+            $result = [];
+            foreach ($rows as $row) {
+                $result[$row['key']] = $row['value'];
+            }
+            return $result;
+        }, 300);
+        try {
+            $result = Sitemap::generateSnapshot($settings, PathResolver::baseUrl());
+        } catch (\Throwable $e) {
+            return Response::error('生成失败：' . $e->getMessage(), 500);
+        }
+        return Response::success($result, 'sitemap 快照已生成并生效');
+    }
+
+    /** 后台：删除静态快照，恢复实时动态生成 */
+    public function sitemapDelete(Request $request): Response
+    {
+        $this->requireAdmin($request);
+        try {
+            Sitemap::deleteSnapshot();
+        } catch (\Throwable $e) {
+            return Response::error('删除失败：' . $e->getMessage(), 500);
+        }
+        return Response::success(['exists' => false], '已恢复实时生成');
     }
 
     /**

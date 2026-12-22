@@ -562,6 +562,10 @@ $router->group('/api/admin', function ($router) {
     $router->post('/backup/auto', [Hublog\Controllers\AdminToolsController::class, 'autoBackup']);
     // V36 新增：邮件测试
     $router->post('/mail/test', [Hublog\Controllers\AdminToolsController::class, 'testMail']);
+    // sitemap 静态快照：后台手动生成 / 状态 / 删除恢复动态（2026-12-21）
+    $router->get('/sitemap/status', [Hublog\Controllers\AdminToolsController::class, 'sitemapStatus']);
+    $router->post('/sitemap/generate', [Hublog\Controllers\AdminToolsController::class, 'sitemapGenerate']);
+    $router->post('/sitemap/delete', [Hublog\Controllers\AdminToolsController::class, 'sitemapDelete']);
     // V37 新增：授权系统
     $router->get('/license', [Hublog\Controllers\AdminLicenseController::class, 'licenseStatus']);
     $router->post('/license/activate', [Hublog\Controllers\AdminLicenseController::class, 'licenseActivate']);

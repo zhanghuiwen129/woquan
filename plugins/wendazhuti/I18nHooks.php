@@ -76,10 +76,17 @@ final class I18nHooks
         );
     }
 
-    /** sitemap 追加英文版 URL */
+    /** sitemap 追加英文版 URL（仅翻译真正启用时，避免收录中文伪英文页） */
     public static function onSitemapUrls(array $urls, array $settings, string $base): array
     {
         if (($settings['active_theme'] ?? '') !== self::THEME) {
+            return $urls;
+        }
+        // /en/ 页加入 sitemap 由独立开关 sitemap_include_en 控制，默认关闭。
+        // 翻译"开关打开 + 配了地址"不等于真实生效（API 不可用时仍回退中文），
+        // 此时 /en/ 正文是中文但 canonical 指向自身，属重复内容，会稀释抓取预算。
+        // 只有管理员确认翻译确实生效并主动开启本开关后才收录，避免误判。
+        if (($settings['sitemap_include_en'] ?? '0') !== '1') {
             return $urls;
         }
         $extra = [];

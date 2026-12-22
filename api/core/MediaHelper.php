@@ -134,6 +134,42 @@ class MediaHelper
      * 将单个相对路径转为绝对 URL
      * 已是绝对 URL（http/https 开头）或 data URI 则原样返回
      */
+    /**
+     * 当前激活主题的默认头像（相对主题目录），可在 theme.json 里用 default_avatar 声明。
+     * 缺省 assets/images/default-avatar.svg；仅允许 assets/ 下的安全相对图片路径。
+     */
+    public static function defaultAvatarAsset(): string
+    {
+        $theme = Theme::current();
+        $manifest = Theme::rootPath() . $theme . DIRECTORY_SEPARATOR . 'theme.json';
+        if (is_file($manifest)) {
+            $raw = @file_get_contents($manifest);
+            $meta = $raw === false ? null : json_decode($raw, true);
+            $custom = is_array($meta) ? ($meta['default_avatar'] ?? null) : null;
+            if (is_string($custom)
+                && !str_contains($custom, '..')
+                && preg_match('#^assets/[A-Za-z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp)$#i', $custom)) {
+                return $custom;
+            }
+        }
+        return 'assets/images/default-avatar.svg';
+    }
+
+    /** 当前主题默认头像的完整 URL（站点根绝对路径 → 绝对 URL） */
+    public static function defaultAvatarUrl(): string
+    {
+        return self::buildAbsoluteUrl(Theme::dir(Theme::current()) . self::defaultAvatarAsset());
+    }
+
+    /** 是否为历史写死主题的默认头像路径（需跟随当前主题重解析） */
+    private static function isLegacyDefaultAvatar(string $path): bool
+    {
+        $p = ltrim($path, '/');
+        return (bool)preg_match('#^templates/[^/]+/assets/images/default-avatar\.svg$#i', $p)
+            || (bool)preg_match('#^assets/images/default-avatar\.svg$#i', $p)
+            || (bool)preg_match('#^uploads/avatars/default\.svg$#i', $p);
+    }
+
     public static function absoluteUrl(?string $path): ?string
     {
         if (empty($path)) {
@@ -142,6 +178,13 @@ class MediaHelper
         // 已是完整 URL 或 data URI
         if (preg_match('#^(https?://|data:|//)#', $path)) {
             return $path;
+        }
+
+        // 默认头像跟随当前激活主题：安装时的默认主题是 moments，历史数据/后端默认值
+        // 写死了 /templates/moments/assets/images/default-avatar.svg，切主题后会失效；
+        // 输出时统一重解析为当前主题声明的默认头像，无需迁移数据库存量值。
+        if (self::isLegacyDefaultAvatar($path)) {
+            $path = self::defaultAvatarAsset();
         }
 
         // 【兼容历史数据】早期版本往 DB 里写的是裸 'assets/images/xxx.svg'（相对站点根），

@@ -402,6 +402,34 @@
                     </div>
                 </div>
 
+                <div id="setting-tab-sitemap" class="hidden">
+                    <div class="notice" style="margin-bottom:16px;">
+                        <span class="ico"><i data-icon="link"></i></span>
+                        <div>
+                            <strong>Sitemap 站点地图</strong><br>
+                            用于告知搜索引擎站内可收录的页面地址（导航站点、文章、分类、用户主页等）。
+                        </div>
+                    </div>
+                    <div class="form-group" id="sitemap-snapshot-box">
+                        <label>Sitemap 生成方式</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:0 0 8px;line-height:1.6;">
+                            <span id="sitemap-snapshot-status">加载中…</span><br>
+                            默认实时生成（每次访问自动查库，内容始终最新）。可手动生成静态快照固定一份给搜索引擎；生成后新增内容需再次点击生成才会进入 sitemap。网址规则、站点名称或英文页收录开关变更后请重新生成。
+                        </p>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-primary" data-action="sitemap-generate">生成静态 sitemap</button>
+                            <button type="button" class="btn" data-action="sitemap-delete">恢复实时生成</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>访问地址与使用说明</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:0;line-height:1.6;">
+                            站点地图地址为 <code>/sitemap.xml</code>，robots.txt 会自动追加该地址，无需重复填写。<br>
+                            是否把 <code>/en/</code> 英文页加入 sitemap，由「外部服务 → AI 服务 → 将 /en/ 英文页加入 sitemap」开关控制；翻译未确认生效前请保持关闭。
+                        </p>
+                    </div>
+                </div>
+
                 <div id="setting-tab-feature" class="hidden">
                     <!-- 站点模式：独立保存三键，不并入底部「保存设置」大表单 -->
                     <div class="card" style="margin-bottom:20px;">
@@ -1198,6 +1226,12 @@ ollama pull llama3.2</pre>
                     </p>
                     <div class="form-group">
                         <label><input type="checkbox" id="setting-i18n_translate_enabled"> 启用英文版内容自动翻译</label>
+                    </div>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="setting-sitemap_include_en"> 将 /en/ 英文页加入 sitemap</label>
+                        <p style="font-size:12px;color:var(--text-muted,#888);margin:6px 0 0;line-height:1.6;">
+                            默认关闭。仅在英文翻译确认生效后开启——否则 /en/ 页面仍是中文，会被搜索引擎判为重复内容，反而稀释收录。开启后请到「站点与界面 → 生成静态 sitemap」重新生成。
+                        </p>
                     </div>
                     <div class="form-group">
                         <label>API 接口地址（留空则沿用 AI 自动评论）</label>

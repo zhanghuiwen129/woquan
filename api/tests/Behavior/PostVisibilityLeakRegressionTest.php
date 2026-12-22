@@ -560,7 +560,7 @@ SQL);
     public function testPopularAndSsrWireVisibilityAndScrubInCorrectOrder(): void
     {
         $feed = file_get_contents(dirname(__DIR__, 2) . '/controllers/PostFeedTrait.php');
-        $this->assertStringContainsString('popular_v4_v', $feed);
+        $this->assertStringContainsString('popular_v5_v', $feed);
         $this->assertStringContainsString('$rawForScrub[] = $postMap[$id];', $feed);
         $this->assertStringContainsString('ContentPayService::scrubBatch($list, $rawForScrub, $userId)', $feed);
         $this->assertStringContainsString(

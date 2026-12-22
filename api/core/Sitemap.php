@@ -167,8 +167,16 @@ class Sitemap
                     continue;
                 }
                 $lastmod = !empty($site['updated_at']) ? $site['updated_at'] : $site['created_at'];
+                // 网址自定义：与 canonical / 301 目标同源——用 UrlRule::render('site') 产出
+                // 当前规范路径（NEUTRAL 为 /site/{id}，ACTIVE 为用户自定义模板），
+                // 绝不再用 pageUrl('/site', ['id'=>...]) 产出会被 301 的 /site?id=N 旧链接。
                 $item = [
-                    'loc' => PathResolver::pageUrl('/site', $settings, ['id' => (int)$site['id']], $base),
+                    'loc' => PathResolver::pageUrl(
+                        UrlRule::render('site', ['id' => (int)$site['id']], $settings),
+                        $settings,
+                        [],
+                        $base
+                    ),
                     'changefreq' => 'weekly',
                     'priority' => '0.7',
                 ];
@@ -257,6 +265,90 @@ class Sitemap
         }
         $xml .= "</urlset>\n";
         return $xml;
+    }
+
+    // ===== 静态 sitemap 快照（后台手动生成，2026-12-21）=====
+    // 前台 /sitemap.xml 优先读快照；快照不存在时动态生成，保证老部署零行为变化。
+    // 快照落在 data/ 下（非公开目录），由路由读文件后输出，不依赖 web 服务器重写规则。
+
+    /** 快照文件绝对路径 */
+    public static function snapshotPath(): string
+    {
+        return dirname(__DIR__, 2) . '/data/sitemap.xml';
+    }
+
+    /**
+     * 快照状态：是否存在、生成时间、URL 数、字节数
+     *
+     * @return array{exists:bool,generated_at:string,urls:int,bytes:int}
+     */
+    public static function snapshotStatus(): array
+    {
+        $path = self::snapshotPath();
+        if (!is_file($path)) {
+            return ['exists' => false, 'generated_at' => '', 'urls' => 0, 'bytes' => 0];
+        }
+        $xml = @file_get_contents($path);
+        return [
+            'exists' => true,
+            'generated_at' => date('Y-m-d H:i:s', (int)@filemtime($path)),
+            'urls' => is_string($xml) ? substr_count($xml, '<url>') : 0,
+            'bytes' => (int)@filesize($path),
+        ];
+    }
+
+    /**
+     * 读取已生成的快照；不存在或不可读返回 null（调用方回退动态生成）
+     */
+    public static function readSnapshot(): ?string
+    {
+        $path = self::snapshotPath();
+        if (!is_file($path) || !is_readable($path)) {
+            return null;
+        }
+        $xml = @file_get_contents($path);
+        return is_string($xml) && $xml !== '' ? $xml : null;
+    }
+
+    /**
+     * 生成静态快照：原子写入（临时文件 + rename），避免半截文件被前台读到。
+     *
+     * @return array{urls:int,bytes:int,generated_at:string}
+     * @throws \RuntimeException 目录不可写或写入失败
+     */
+    public static function generateSnapshot(array $settings = [], string $base = ''): array
+    {
+        $xml = self::xml($settings, $base);
+        $path = self::snapshotPath();
+        $dir = dirname($path);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new \RuntimeException('快照目录不可创建：' . $dir);
+        }
+        $tmp = $path . '.tmp.' . getmypid();
+        if (@file_put_contents($tmp, $xml, LOCK_EX) === false) {
+            @unlink($tmp);
+            throw new \RuntimeException('快照写入失败，请检查 data/ 目录写权限');
+        }
+        // Windows 下 rename 到已存在文件会失败，先移除旧文件
+        if (is_file($path)) {
+            @unlink($path);
+        }
+        if (!@rename($tmp, $path)) {
+            @unlink($tmp);
+            throw new \RuntimeException('快照替换失败，请检查 data/ 目录写权限');
+        }
+        return [
+            'urls' => substr_count($xml, '<url>'),
+            'bytes' => strlen($xml),
+            'generated_at' => date('Y-m-d H:i:s'),
+        ];
+    }
+
+    /** 删除快照，恢复动态生成 */
+    public static function deleteSnapshot(): bool
+    {
+        $path = self::snapshotPath();
+        return is_file($path) ? @unlink($path) : true;
     }
 
     /**

@@ -18,6 +18,7 @@ use Hublog\Core\AdminRepository;
 use Hublog\Core\Database;
 use Hublog\Core\FinanceRepository;
 use Hublog\Core\PointRepository;
+use Hublog\Core\SystemAccount;
 use PDO;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -546,6 +547,64 @@ SQL);
         $this->assertSame([], AdminRepository::fetchRankingPosts('day', 0), 'limit=0 负例');
     }
 
+    public function testSystemAccountsNeverEnterAnyLeaderboard(): void
+    {
+        $this->seedRankingData();
+        $now = date('Y-m-d H:i:s');
+        foreach ([
+            [11, 'site_admin', '管理员', 'admin'],
+            [12, 'ai_assistant', 'AI评论家', 'user'],
+            [13, 'system_notice', '系统通知', 'user'],
+        ] as [$id, $username, $nickname, $role]) {
+            $this->seed('users', [
+                'id' => $id, 'username' => $username, 'nickname' => $nickname,
+                'avatar' => '/sys.png', 'bio' => '', 'role' => $role, 'status' => 1,
+                'created_at' => '2020-01-01 00:00:00',
+            ]);
+            $postId = 1000 + $id;
+            $this->seed('posts', [
+                'id' => $postId, 'user_id' => $id, 'post_type' => 'normal', 'content' => 'sys',
+                'images' => '', 'circle_id' => 1, 'status' => 1, 'comment_count' => 20,
+                'visibility' => 'public', 'created_at' => $now,
+            ]);
+            for ($i = 1; $i <= 5; $i++) {
+                $rowId = $postId * 100 + $i;
+                $this->seed('likes', ['id' => $rowId, 'post_id' => $postId, 'user_id' => $i, 'created_at' => $now]);
+                $this->seed('comments', [
+                    'id' => $rowId, 'post_id' => $postId, 'user_id' => $i,
+                    'content' => 'c', 'created_at' => $now,
+                ]);
+            }
+        }
+
+        foreach ([11, 12, 13] as $id) {
+            $this->assertTrue(SystemAccount::is([
+                'id' => $id,
+                'role' => $id === 11 ? 'admin' : 'user',
+                'username' => $id === 11 ? 'site_admin' : ($id === 12 ? 'ai_assistant' : 'system_notice'),
+                'nickname' => $id === 11 ? '管理员' : ($id === 12 ? 'AI评论家' : '系统通知'),
+            ]), "id={$id} 必须被识别为系统账号");
+        }
+
+        $userIds = static fn(array $rows): array => array_map(static fn(array $r): int => (int)$r['id'], $rows);
+        foreach ([AdminRepository::fetchUserRanking(50), AdminRepository::fetchRankingUsers('all', 50)] as $rows) {
+            $ids = $userIds($rows);
+            $this->assertNotContains(11, $ids, '管理员不得进入综合活跃榜');
+            $this->assertNotContains(12, $ids, 'AI评论家不得进入综合活跃榜');
+            $this->assertNotContains(13, $ids, '系统通知不得进入综合活跃榜');
+        }
+
+        foreach (['all', 'day', 'week', 'month'] as $period) {
+            $postIds = array_map(
+                static fn(array $r): int => (int)$r['id'],
+                AdminRepository::fetchRankingPosts($period, 50)
+            );
+            foreach ([1011, 1012, 1013] as $pid) {
+                $this->assertNotContains($pid, $postIds, "{$period} 热帖榜不得出现系统账号发布的帖子 {$pid}");
+            }
+        }
+    }
+
     /** @return array<string,array{string}> */
     public static function periodProvider(): array
     {
@@ -910,7 +969,7 @@ SQL);
                             (SELECT COUNT(*) FROM follows WHERE following_id = u.id) * 3
                         ) AS score
                     FROM users u
-                    WHERE u.status = 1
+                    WHERE u.status = 1 AND " . SystemAccount::where('u') . "
                     HAVING score > 0
                     ORDER BY score DESC, u.created_at ASC
                     LIMIT ?"
@@ -935,7 +994,7 @@ SQL);
                         (SELECT COUNT(*) FROM follows WHERE following_id = u.id) * 3
                     ) AS score
                 FROM users u
-                WHERE u.status = 1
+                WHERE u.status = 1 AND " . SystemAccount::where('u') . "
                 HAVING score > 0
                 ORDER BY score DESC, u.created_at ASC
                 LIMIT ?"
@@ -955,7 +1014,7 @@ SQL);
                     (SELECT COUNT(*) FROM favorites WHERE post_id = p.id) AS fav_count
                 FROM posts p
                 INNER JOIN users u ON u.id = p.user_id
-                WHERE p.status = 1{$w}
+                WHERE p.status = 1{$w} AND " . SystemAccount::where('u') . "
                 ORDER BY (like_count * 3 + comment_count * 2 + fav_count * 5) DESC, p.created_at DESC
                 LIMIT ?"
         );

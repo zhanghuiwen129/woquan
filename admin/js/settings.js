@@ -28,6 +28,9 @@ export function initSettingsPage() {
     // 网址自定义：即时校验 + 实时预览的 input/change 绑定（幂等）
     initUrlRules();
 
+    // sitemap 生成方式：加载快照状态（静态快照优先于实时生成）
+    loadSitemapStatus();
+
     // 首页封面拖拽上传：选择文件即上传，无中间"保存"按钮
     // （与全局"保存设置"按钮的语义不冲突——"保存设置"仅提交表单字段，与封面图片无关）
     const dropZone = document.getElementById('cover-drop-zone');
@@ -65,7 +68,7 @@ export function initSettingsPage() {
  * 这样合并不需要搬动任何 HTML 结构，也就不会碰坏字段 id 和保存逻辑。
  */
 export const SETTING_TAB_PANELS = {
-    site:     ['site', 'cover', 'url-rules'], // 站点信息 + 首页封面 + URL 伪静态/网址规则（站点技术配置，归站点与界面）
+    site:     ['site', 'cover', 'url-rules', 'sitemap'], // 站点信息 + 首页封面 + URL 伪静态/网址规则 + Sitemap（站点技术配置，归站点与界面）
     member:   ['member'],                 // 货币命名（V111 独立成 tab）
     content:  ['permission', 'content-rules', 'interaction'], // 基础权限 + 内容规则 + 互动功能
     storage:  ['upload', 'cloud'],        // 上传设置 + 云存储直传
@@ -77,7 +80,7 @@ export const SETTING_TAB_PANELS = {
 // V174（自 yigengan 移植）：双层标签——主标签 → 子标签（一子页一面板）。
 // 映射按本站（www2）实际面板结构适配：只有多面板的主标签才出子标签条。
 const SETTING_SUBTABS = {
-    site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }, { sub: 'url-rules', label: 'URL 伪静态' }],
+    site:     [{ sub: 'site', label: '站点信息' }, { sub: 'cover', label: '首页封面' }, { sub: 'url-rules', label: 'URL 伪静态' }, { sub: 'sitemap', label: 'Sitemap' }],
     content:  [{ sub: 'permission', label: '基础权限' }, { sub: 'content-rules', label: '内容规则' }, { sub: 'interaction', label: '互动功能' }],
     storage:  [{ sub: 'upload', label: '上传设置' }, { sub: 'cloud', label: '云存储' }],
     security: [{ sub: 'security', label: '安全限流' }],
@@ -141,7 +144,48 @@ registerActions({
     'reset-site-mode': () => resetSiteMode(),
     // 网址自定义：恢复默认（二次确认后立即写回 4 个配置键）
     'reset-url-rules': () => resetUrlRules(),
+    // sitemap 静态快照：生成 / 删除恢复实时
+    'sitemap-generate': () => generateSitemap(),
+    'sitemap-delete': () => deleteSitemap(),
 });
+
+// ===== sitemap 静态快照管理（2026-12-21）=====
+function fmtSize(bytes) {
+    const n = Number(bytes) || 0;
+    return n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' KB';
+}
+export async function loadSitemapStatus() {
+    const el = document.getElementById('sitemap-snapshot-status');
+    if (!el) return;
+    try {
+        const d = await request('/admin/sitemap/status');
+        el.textContent = d.exists
+            ? '当前：静态快照（生成于 ' + d.generated_at + '，' + d.urls + ' 条 URL / ' + fmtSize(d.bytes) + '）'
+            : '当前：实时生成（每次访问自动更新，无需手动操作）';
+    } catch (e) {
+        el.textContent = '状态加载失败：' + e.message;
+    }
+}
+async function generateSitemap() {
+    if (!await confirmModal('生成静态 sitemap 快照？生成后搜索引擎看到的将是这份固定内容，新增文章需再次点击生成才会进入。')) return;
+    try {
+        const d = await request('/admin/sitemap/generate', { method: 'POST', body: {} });
+        showToast('已生成：' + d.urls + ' 条 URL / ' + fmtSize(d.bytes));
+        await loadSitemapStatus();
+    } catch (e) {
+        showToast(e.message || '生成失败');
+    }
+}
+async function deleteSitemap() {
+    if (!await confirmModal('删除静态快照，恢复实时生成？')) return;
+    try {
+        await request('/admin/sitemap/delete', { method: 'POST', body: {} });
+        showToast('已恢复实时生成');
+        await loadSitemapStatus();
+    } catch (e) {
+        showToast(e.message || '删除失败');
+    }
+}
 
 // ============================================================
 // 站点模式：一键切换（预设填充 → 确认 → 落库）+ 依赖联动 + 独立微调
@@ -439,6 +483,8 @@ export function switchSettingSubTab(tab, sub) {
             b.classList.toggle('active', b.getAttribute('data-sub') === sub);
         });
     }
+    // 切到 Sitemap 子页时刷新快照状态，避免页面停留久了看到过期信息
+    if (tab === 'site' && sub === 'sitemap') loadSitemapStatus();
 }
 
 /**
@@ -840,6 +886,7 @@ export async function loadSettings() {
         document.getElementById('setting-ai_audit_custom_words').value = data.ai_audit_custom_words || '';
         // 英文版翻译
         document.getElementById('setting-i18n_translate_enabled').checked = (data.i18n_translate_enabled == '1' || data.i18n_translate_enabled === true);
+        if (document.getElementById('setting-sitemap_include_en')) document.getElementById('setting-sitemap_include_en').checked = (data.sitemap_include_en == '1' || data.sitemap_include_en === true);
         document.getElementById('setting-i18n_translate_api_url').value = data.i18n_translate_api_url || '';
         document.getElementById('setting-i18n_translate_api_key').value = data.i18n_translate_api_key || '';
         document.getElementById('setting-i18n_translate_model').value = data.i18n_translate_model || '';
@@ -1130,6 +1177,7 @@ export async function saveSettings() {
             ai_audit_custom_words: document.getElementById('setting-ai_audit_custom_words').value,
             // 英文版翻译
             i18n_translate_enabled: document.getElementById('setting-i18n_translate_enabled').checked ? '1' : '0',
+            sitemap_include_en: (document.getElementById('setting-sitemap_include_en')?.checked) ? '1' : '0',
             i18n_translate_api_url: document.getElementById('setting-i18n_translate_api_url').value,
             i18n_translate_api_key: document.getElementById('setting-i18n_translate_api_key').value,
             i18n_translate_model: document.getElementById('setting-i18n_translate_model').value,

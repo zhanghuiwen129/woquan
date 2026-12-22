@@ -114,6 +114,12 @@ final class I18nHooks
         if (!in_array(($settings['active_theme'] ?? ''), ['daohangzhuti', 'navqa'], true)) {
             return $urls;
         }
+        // /en/ 页加入 sitemap 由独立开关 sitemap_include_en 控制，默认关闭。
+        // 翻译未真实生效时 /en/ 正文仍是中文但 canonical 指向自身，属重复内容，
+        // 会稀释抓取预算与站点质量评分。确认翻译生效并主动开启后才收录。
+        if (($settings['sitemap_include_en'] ?? '0') !== '1') {
+            return $urls;
+        }
         $extra = [];
         foreach ($urls as $url) {
             $loc = (string)($url['loc'] ?? '');

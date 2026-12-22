@@ -23,8 +23,8 @@
  *         · MigrationBatchC3.php：migrate82 ~ migrate89
  *         · MigrationBatchC4.php：migrate90 ~ migrate97
  *         · MigrationBatchC5.php：migrate98 ~ migrate108（批次 C 合计 migrate66 ~ migrate108）
- *         · MigrationBatchC6~C13.php：migrate109 ~ migrate118（逐批次一枚版本）
- *         主类通过 `use MigrationBatchA, ... MigrationBatchC13` 引入，编译期展平进主类，零行为差异。
+ *         · MigrationBatchC6~C14.php：migrate109 ~ migrate119（逐批次一枚版本）
+ *         主类通过 `use MigrationBatchA, ... MigrationBatchC14` 引入，编译期展平进主类，零行为差异。
  *   ④ 辅助方法（now() / log() 等）
  * V1~V25 的历史迁移在 MigrationHistory.php（trait），通过 `use MigrationHistory` 引入。
  *
@@ -58,7 +58,7 @@ namespace Hublog\Core;
 class Migration
 {
     use MigrationHistory;
-    use MigrationBatchA, MigrationBatchB, MigrationBatchC1, MigrationBatchC2, MigrationBatchC3, MigrationBatchC4, MigrationBatchC5, MigrationBatchC6, MigrationBatchC7, MigrationBatchC8, MigrationBatchC9, MigrationBatchC10, MigrationBatchC11, MigrationBatchC12, MigrationBatchC13;
+    use MigrationBatchA, MigrationBatchB, MigrationBatchC1, MigrationBatchC2, MigrationBatchC3, MigrationBatchC4, MigrationBatchC5, MigrationBatchC6, MigrationBatchC7, MigrationBatchC8, MigrationBatchC9, MigrationBatchC10, MigrationBatchC11, MigrationBatchC12, MigrationBatchC13, MigrationBatchC14;
     private static string $versionFile = __DIR__ . '/../../cache/.schema_version';
     // P0-9：本地「已验证」标记文件（version + 时间戳）。原实现每个请求都要
     // GET_LOCK + MAX(version) + information_schema ×15+ ≈ 19 次 SQL 才发现
@@ -107,7 +107,8 @@ class Migration
     // V115: 内容付费直接支付闭环（content_orders.channel/expire_at + content_pay_notices 表），DDL 落在 MigrationBatchC10
     // V116: 内容付费提现单表与冻结余额（withdrawals 表 + users.frozen + 六项提现策略），DDL 落在 MigrationBatchC11
     // V117: 打款通道适配层（withdrawals 收款账户/通道状态/响应留痕 + 微信支付宝转账开关），DDL 落在 MigrationBatchC12
-    private static int $currentVersion = 118;
+    // V119: AI问答内容规模化基础设施（ai_content_audit 隐式标识审计 / content_simhash 去重指纹 / ai_audit_keywords 违规词），DDL 落在 MigrationBatchC14
+    private static int $currentVersion = 119;
     private static bool $checked = false;
     /** 全新安装快速路径同请求只跑一次（install.php 只调用一次，这里防重放） */
     private static bool $freshChecked = false;

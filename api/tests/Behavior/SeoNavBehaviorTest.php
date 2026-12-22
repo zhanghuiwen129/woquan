@@ -55,6 +55,31 @@ final class SeoNavBehaviorTest extends BehaviorTestCase
         $_GET = [];
     }
 
+    public function testThemeBrandNameOverridesNavTdk(): void
+    {
+        $env = [
+            'base' => '', 'path' => '/', 'theme' => 'daohangzhuti',
+            'themeDir' => dirname(__DIR__, 2) . '/templates/daohangzhuti/',
+            'siteSettings' => [
+                'site_url' => 'https://woquan.top', 'url_rewrite' => '0',
+                'theme_opts_daohangzhuti' => json_encode([
+                    'seo_brand_name' => '小智AI导航', 'seo_home_title' => '',
+                ], JSON_UNESCAPED_UNICODE),
+            ],
+            'siteName' => '我圈', 'siteDesc' => 'AI导航', 'siteKeywords' => 'AI工具',
+            'siteDescription' => '全站描述', 'siteIcp' => '', 'statsCode' => '', 'executionTime' => '1',
+        ];
+        $injector = new SeoInjector($env, new HeadInjector());
+        $html = '<html><head></head><body>{{PAGE_TITLE}}</body></html>';
+        $baseRoute = ['postDetail' => null, 'categoryDetail' => null, 'isUnknownPath' => null];
+
+        $home = $injector->inject($html, $baseRoute + ['navMeta' => ['type' => 'home']])['html'];
+        $sites = $injector->inject($html, $baseRoute + ['navMeta' => ['type' => 'sites']])['html'];
+        $this->assertStringContainsString('小智AI导航 - 精选AI工具与网站 | 我圈', $home);
+        $this->assertStringContainsString('全部AI工具 - 小智AI导航 | 我圈', $sites);
+        $this->assertStringNotContainsString('AI工具导航 - 精选AI工具与网站', $home);
+    }
+
     public function testNavSearchResultNoindex(): void
     {
         $_GET = ['q' => 'AI'];

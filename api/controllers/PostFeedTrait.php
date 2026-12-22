@@ -787,7 +787,7 @@ trait PostFeedTrait
         if ($limit <= 0) {
             $limit = 6;
         }
-        $limit = min($limit, 30);
+        $limit = min($limit, 100);
         $keyword = trim($request->getString('keyword'));
 
         $list = [];

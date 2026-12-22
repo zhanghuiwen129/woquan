@@ -19,6 +19,7 @@ namespace Hublog\Tests\Behavior;
 use Hublog\Core\PostRepository;
 use Hublog\Core\UploadRepository;
 use Hublog\Core\Database;
+use Hublog\Core\SystemAccount;
 use PDO;
 use PDOStatement;
 use ReflectionProperty;
@@ -1079,8 +1080,9 @@ SQL);
             'favorites' => '(SELECT COUNT(*) FROM favorites WHERE post_id = p.id)',
             default => '(SELECT COUNT(*) FROM comments WHERE post_id = p.id)',
         };
+        $systemWhere = SystemAccount::notExists('p.user_id');
         $stmt = $this->pdo()->prepare(
-            "SELECT p.id FROM posts p WHERE p.status = 1 AND {$visWhere} ORDER BY {$orderField} DESC, p.created_at DESC LIMIT ?"
+            "SELECT p.id FROM posts p WHERE p.status = 1 AND {$visWhere} AND {$systemWhere} ORDER BY {$orderField} DESC, p.created_at DESC LIMIT ?"
         );
         $stmt->execute(array_merge($visParams, [$limit]));
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

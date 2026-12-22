@@ -2,7 +2,7 @@
 /**
  * 全新安装终态 DDL 基线 —— 由 scripts/build_fresh_schema.php 从终态库生成，勿手工编辑。
  *
- * 用途：install.php 的全新安装路径一次性建出全部 100 张表，
+ * 用途：install.php 的全新安装路径一次性建出全部 103 张表，
  *      不再循环执行 66 个 migrateNN（它们在大数据字典服务器上会发出上百次
  *      information_schema 探测，实测占安装耗时 90%）。
  *
@@ -18,7 +18,7 @@ namespace Hublog\Core;
 final class FreshInstallSchema
 {
     /** 基线对应的 schema 版本，必须与 Migration::$currentVersion 一致 */
-    public const SCHEMA_VERSION = 118;
+    public const SCHEMA_VERSION = 119;
 
     /** @var array<string,string> 表名 => CREATE TABLE IF NOT EXISTS 语句 */
     public const STATEMENTS = array (
@@ -69,6 +69,32 @@ final class FreshInstallSchema
       KEY `idx_action` (`action`),
       KEY `idx_created_at` (`created_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'后台操作审计日志表\'',
+      'ai_audit_keywords' => 'CREATE TABLE IF NOT EXISTS `ai_audit_keywords` (
+      `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+      `keyword` varchar(128) NOT NULL,
+      `category` varchar(32) NOT NULL DEFAULT \'illegal\' COMMENT \'political/porn/gambling/illegal/medical/legal/finance\',
+      `action` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'1=拦截 2=加免责声明待复核\',
+      `enabled` tinyint(1) NOT NULL DEFAULT \'1\',
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_kw` (`keyword`,`category`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'AI内容初审违规词表\'',
+      'ai_content_audit' => 'CREATE TABLE IF NOT EXISTS `ai_content_audit` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `post_id` int(10) unsigned NOT NULL COMMENT \'关联 posts.id\',
+      `batch_id` varchar(64) NOT NULL COMMENT \'生成批次号\',
+      `model` varchar(128) NOT NULL DEFAULT \'\' COMMENT \'生成模型标识\',
+      `prompt_hash` char(64) NOT NULL DEFAULT \'\' COMMENT \'prompt SHA256，自证独立创作\',
+      `content_hash` char(64) NOT NULL DEFAULT \'\' COMMENT \'答案正文 SHA256\',
+      `seed_topic` varchar(255) NOT NULL DEFAULT \'\' COMMENT \'知识点种子\',
+      `decl_type` tinyint(1) NOT NULL DEFAULT \'1\' COMMENT \'显式标识类型：1=AI辅助创作\',
+      `risk_level` tinyint(1) NOT NULL DEFAULT \'0\' COMMENT \'0=普通 1=高风险待复核 2=已复核\',
+      `generated_at` datetime NOT NULL,
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_audit_post` (`post_id`),
+      KEY `idx_audit_batch` (`batch_id`),
+      KEY `idx_audit_hash` (`content_hash`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'AI生成内容标识审计（隐式标识+溯源）\'',
       'ai_usage_logs' => 'CREATE TABLE IF NOT EXISTS `ai_usage_logs` (
       `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
       `user_id` int(10) unsigned NOT NULL COMMENT \'调用用户\',
@@ -492,6 +518,16 @@ final class FreshInstallSchema
       UNIQUE KEY `uk_product` (`product_type`,`target_id`),
       KEY `idx_cp_status` (`status`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'内容付费商品表\'',
+      'content_simhash' => 'CREATE TABLE IF NOT EXISTS `content_simhash` (
+      `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+      `post_id` int(10) unsigned NOT NULL,
+      `simhash` bigint(20) NOT NULL COMMENT \'64位SimHash（有符号存储）\',
+      `normalized_len` int(10) unsigned NOT NULL DEFAULT \'0\' COMMENT \'归一化后文本长度\',
+      `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_sim_post` (`post_id`),
+      KEY `idx_sim_hash` (`simhash`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT=\'答案SimHash指纹（去重比对）\'',
       'conversation_members' => 'CREATE TABLE IF NOT EXISTS `conversation_members` (
       `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
       `conversation_id` bigint(20) unsigned NOT NULL,

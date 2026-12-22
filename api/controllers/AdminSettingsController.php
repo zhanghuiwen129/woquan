@@ -117,6 +117,8 @@ class AdminSettingsController extends AdminController
             'watermark_image', 'watermark_image_scale', 'watermark_min_size', 'watermark_apply_avatar', 'watermark_font_path', 'ai_comment_enabled', 'ai_comment_provider', 'ai_comment_api_url', 'ai_comment_api_key', 'ai_comment_model', 'ai_comment_prompt', 'ai_comment_max_length', 'ai_comment_timeout', 'ai_audit_enabled', 'ai_audit_provider', 'ai_audit_api_url', 'ai_audit_api_key', 'ai_audit_model', 'ai_audit_custom_words',
             // 英文版 UGC 机器翻译：留空自动沿用 AI 自动评论的 API 配置
             'i18n_translate_enabled', 'i18n_translate_api_url', 'i18n_translate_api_key', 'i18n_translate_model',
+            // sitemap 是否收录 /en/ 英文页（默认关闭，翻译确认生效后才开）
+            'sitemap_include_en',
             // P0-3：后台远程自动安装总开关，默认关闭；仅 admin 可改，写入 admin_audit_logs。
             'ai_auto_install',
             // 云存储直传（settings 同名配置覆盖 config.php 常量）

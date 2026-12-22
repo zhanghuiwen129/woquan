@@ -97,9 +97,8 @@ class Response
         if (is_array($value)) {
             foreach ($value as $k => $v) {
                 if ($fillAvatar && $k === 'avatar' && ($v === null || (is_string($v) && trim($v) === ''))) {
-                    // 走 MediaHelper::absoluteUrl('assets/images/default-avatar.svg') 而非硬编码，
-                    // 这样会命中它在 MediaHelper 里的历史数据兜底分支 → 自动补上 templates/{模板}/ 前缀。
-                    $value[$k] = MediaHelper::absoluteUrl('assets/images/default-avatar.svg');
+                    // 跟随当前激活主题的默认头像（theme.json 可声明 default_avatar 覆盖）
+                    $value[$k] = MediaHelper::defaultAvatarUrl();
                     continue;
                 }
                 $value[$k] = self::normalizePayload($v, $fillAvatar, (string)$k);
